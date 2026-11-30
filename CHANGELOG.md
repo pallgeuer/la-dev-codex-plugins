@@ -58,6 +58,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+#### Timed check-ins
+
+- Added reusable token-free deadline/condition waiting, automatic same-chat check-ins or notify-only reminders, generation-bound cancellation, and persistent KDE notifications identifying the chat and delivery outcome.
+- Documented reuse from future chats and administration-workspace instructions without changing daemon, authentication or approval settings.
+
 #### Codex notifications
 
 - Added opt-in local diagnostic logging to distinguish duplicate event delivery from audio-player fallback, with live activation for installed handlers and no conversation-text logging.

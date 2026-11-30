@@ -27,6 +27,7 @@ Both plugins execute locally through the user's Codex session and permissions; n
 | Format or check Markdown tables                                      | [Markdown table formatting](docs/markdown_tables.md)             | Python distribution                      | `la-dev-markdown-tables --check`                                     |
 | Isolate pytest working directories                                   | [Pytest working-directory isolation](docs/pytest_isolation.md)   | Optional Python integration              | `pytest -p la_dev_codex_plugins.pytest_isolation.plugin`             |
 | Generate and verify release checksum manifests                       | [Release checksum manifests](docs/release_checksums.md)          | Python distribution                      | `la-dev-release-checksums --output dist/SHA256SUMS dist/package.whl` |
+| Wait for long-running work and check back into the same chat         | [Timed and conditional check-ins](docs/codex_check_ins.md)       | Standalone helper with KDE notifications | `python3 scripts/codex_check_in.py --help`                           |
 
 The marketplace plugins and the Python distribution are installed separately. Installing one plugin does not require installing the other plugin or the Python package.
 

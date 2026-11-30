@@ -9,6 +9,7 @@
 - [Plugin compatibility and stability](compatibility.md) defines public plugin interfaces, independent versioning, and breaking-change documentation.
 - [Privacy policy](../PRIVACY.md), [terms of use](../TERMS.md), and [security policy](../SECURITY.md) document the plugins' local execution, data handling, user responsibilities, and private vulnerability-reporting process.
 - [Codex attention sounds](codex_notifications.md) covers optional completion, approval, and question sounds with stable per-chat pitches, audio previews, and Linux/macOS setup.
+- [Timed and conditional Codex check-ins](codex_check_ins.md) reuses token-free waiting, scripted conditions, same-chat continuation or notify-only reminders, cancellation and persistent KDE notifications identifying the chat.
 - [Recommended Codex setup](recommended_setup.md) collects optional user-level instructions and configuration that complement the plugins.
 - [Language-agnostic project setup](project_setup_agnostic.md) covers project documents, editor settings, Git hooks, and CI.
 - [Python project setup](project_setup_python.md) covers uv, packaging, pytest, Ruff, pydocformatter, ty, CI, and PyPI releases.

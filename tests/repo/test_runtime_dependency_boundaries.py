@@ -14,6 +14,7 @@ STANDALONE_RUNTIME_FILES = (
     REPO_ROOT / "package_scripts" / "codex-perform",
     REPO_ROOT / "source_launcher" / "codex_perform.py",
     REPO_ROOT / "scripts" / "codex_turn_ding.py",
+    REPO_ROOT / "scripts" / "codex_check_in.py",
 )
 PYTEST_PLUGIN = SRC_ROOT / "la_dev_codex_plugins" / "pytest_isolation" / "plugin.py"
 STRICT_STDLIB_ROOTS = (

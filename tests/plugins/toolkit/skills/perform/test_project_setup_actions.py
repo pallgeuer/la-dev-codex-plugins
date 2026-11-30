@@ -33,6 +33,7 @@ SETUP_DOCUMENTS = (
     "docs/templates/computer_workspace/maintenance.md",
     "docs/templates/computer_workspace/maintainer.md",
     "docs/codex_notifications.md",
+    "docs/codex_check_ins.md",
     "docs/project_setup_agnostic.md",
     "docs/project_setup_python.md",
     "docs/ai_supported_development.md",
