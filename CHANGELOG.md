@@ -47,6 +47,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+#### Background watches
+
+- Made desktop alerts explain triggers, delivery outcomes and how to open the chat in readable sentences, using condition summaries and preserving known delivery results through internal failures.
+- Distinguished custom event names from built-in deadline/error reasons and preserved existing sentence punctuation before closing quotes and brackets.
+
 #### Codex notifications
 
 - Allowed four seconds per audio player so normal cold-start playback can finish within the existing eight-second total budget, while continuing to stop fallback after uncertain timeouts.

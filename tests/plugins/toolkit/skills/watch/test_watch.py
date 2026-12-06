@@ -136,6 +136,7 @@ def test_timer_queues_compact_event_and_discards_runtime(watch, store, tools, ma
     armed = watch.arm(store, manager, THREAD, definition(watch, tools))
     record = finished(store, armed["id"])
     assert record["phase"] == "queued"
+    assert record["trigger_kind"] == "deadline"
     assert record["queue_accepted"]
     assert record["wake_clean"]
     assert record["notification_error"]
@@ -170,6 +171,7 @@ def test_broken_probe_triggers_error_immediately(watch, store, tools, manager, s
     armed = watch.arm(store, manager, THREAD, spec)
     record = finished(store, armed["id"])
     assert record["trigger"] == "monitoring-error"
+    assert record["trigger_kind"] == "monitoring-error"
     assert record["diagnostic"]
     assert record["queue_accepted"]
 
@@ -1880,3 +1882,187 @@ def test_notification_cleanup_imports_a_replacement_waiting_for_sql_recovery(wat
     assert clears == [new]
     assert store.notification_closed(old)
     assert store.notification_closed(new)
+
+
+@pytest.mark.parametrize(
+    ("event", "reason"),
+    [
+        ({"trigger": "deadline", "trigger_kind": "deadline"}, "The wait deadline was reached."),
+        ({"trigger": "build-ready", "summary": "The CI build passed."}, "Condition met: The CI build passed."),
+        ({"trigger": "CI_build.ready"}, "Condition met: CI build ready."),
+        ({"trigger": "condition"}, "The watched condition was met."),
+        ({"trigger": "monitoring-error", "trigger_kind": "monitoring-error", "summary": "Custom condition failed"}, "Monitoring the condition failed."),
+    ],
+)
+@pytest.mark.parametrize(
+    ("delivery", "status"),
+    [
+        ({"phase": "queued", "queue_accepted": True, "wake_clean": True}, "Codex was asked to resume working."),
+        ({"phase": "queued", "queue_accepted": True, "wake_clean": False}, "Chat message queued. Open the chat to check whether Codex resumed working."),
+        ({"phase": "submission-failed", "queue_accepted": False}, "Chat message could not be sent. Open the chat to check."),
+        ({"phase": "submission-uncertain", "queue_accepted": False}, "Chat message delivery could not be confirmed. Open the chat to check."),
+    ],
+)
+def test_notification_trigger_and_delivery_matrix(watch, event, reason, delivery, status):
+    record = dict(event, **delivery, label="Build monitoring", thread=THREAD, diagnostic="private diagnostic", queue_diagnostic="private queue diagnostic")
+    original = dict(record)
+    title, body = watch.notification_text(record)
+    assert title == "Codex Watch: Build monitoring"
+    assert body.splitlines() == [reason, status, "Open chat: codex resume " + THREAD]
+    assert record == original
+
+
+@pytest.mark.parametrize(
+    "delivery",
+    [
+        {"phase": "waiting"},
+        {"phase": "firing"},
+        {"phase": "failed"},
+        {"phase": "submission-failed"},
+        {"phase": "submission-uncertain"},
+        {"phase": "queued", "queue_accepted": True, "wake_clean": True},
+        {"phase": "queued", "queue_accepted": True, "wake_clean": False},
+    ],
+)
+def test_fatal_notification_preserves_delivery_evidence(watch, delivery):
+    record = dict(delivery, label="Build monitoring", thread=THREAD, trigger="deadline", error="private failure diagnostic")
+    original = dict(record)
+    title, body = watch.notification_text(record, failure=True)
+    assert title == "Codex Watch: Build monitoring"
+    lines = body.splitlines()
+    assert lines[0] == "Something went wrong. Open the chat to check what happened."
+    assert lines[-1] == "Open chat: codex resume " + THREAD
+    if delivery["phase"] in ("waiting", "firing", "failed"):
+        assert len(lines) == 2
+    else:
+        assert lines[1] == watch.notification_text(record)[1].splitlines()[1]
+    assert "private failure diagnostic" not in body
+    assert record == original
+
+
+def test_notification_text_preserves_supplied_spelling_and_bounds(watch):
+    record = {"thread": THREAD, "label": "eBay: CI cache", "trigger": "opaque-event-name", "summary": "rsync preserved /mnt/CaseSensitive!", "phase": "queued", "wake_clean": True}
+    title, body = watch.notification_text(record)
+    assert title.endswith(record["label"])
+    assert body.splitlines()[0] == "Condition met: " + record["summary"]
+    assert record["trigger"] not in body
+    record.update(label="x" * 500, summary="y" * 500)
+    title, body = watch.notification_text(record)
+    assert title == "Codex Watch: " + "x" * 80
+    assert body.splitlines()[0] == "Condition met: " + "y" * 160 + "."
+    assert body.splitlines()[-1].endswith(THREAD)
+
+
+def test_notification_text_handles_missing_optional_metadata(watch):
+    title, body = watch.notification_text({"thread": THREAD})
+    assert title == "Codex Watch: Background wait"
+    assert body.splitlines()[0] == "The watched condition was met."
+    assert "could not be confirmed" in body
+    _, body = watch.notification_text({"thread": THREAD, "phase": "queued"})
+    assert "Chat message queued." in body
+    assert "was asked to resume" not in body
+
+
+@pytest.mark.parametrize("persistent", [True, False])
+@pytest.mark.parametrize("failure", [True, False])
+def test_native_notification_adapters_share_safe_content(watch, monkeypatch, persistent, failure):
+    record = {"label": "eBay <CI> \U0001f680", "summary": "Artifact <ready> & verified", "trigger": "custom", "phase": "queued", "queue_accepted": True, "wake_clean": True, "thread": THREAD}
+    calls = []
+    monkeypatch.setattr(watch, "notification_identity", lambda *_args: ["bus", ":1.1"])
+    monkeypatch.setattr(watch, "checked", lambda argv, **_kwargs: calls.append(argv) or "(uint32 42,)")
+    monkeypatch.setattr(watch.sys, "platform", "linux")
+    watch.notify(record, persistent=persistent, failure=failure)
+    linux = calls.pop()
+    title, body = watch.notification_text(record, failure=failure)
+    assert json.loads(linux[linux.index("org.freedesktop.Notifications.Notify") + 4]) == title
+    assert json.loads(linux[linux.index("org.freedesktop.Notifications.Notify") + 5]) == watch.html.escape(body, quote=False)
+    assert linux[-1] == ("0" if persistent else "10000")
+    monkeypatch.setattr(watch.sys, "platform", "darwin")
+    watch.notify(record, persistent=persistent, failure=failure)
+    mac = calls.pop()
+    assert mac[-2:] == [title, body]
+    assert record["summary"] not in mac[2]
+
+
+@pytest.mark.parametrize("outcome", ["queued", "submission-failed", "submission-uncertain"])
+@pytest.mark.parametrize("failed_publication", ["journal", "database"])
+def test_fatal_alert_keeps_delivery_result_when_publication_fails(watch, store, tools, manager, monkeypatch, outcome, failed_publication):
+    generation = reserved(watch, store, tools, manager, monkeypatch, "--after", "0.01s")
+    original_command = watch.command
+    original_write = watch.atomic_json
+    queued = []
+    alerts = []
+
+    def command(argv, **kwargs):
+        if "queue" in argv:
+            queued.append(argv)
+            return {"stdout": "", "stderr": "", "returncode": 0 if outcome == "queued" else 2, "stop": "timeout" if outcome == "submission-uncertain" else None}
+        return original_command(argv, **kwargs)
+
+    def write(path, value):
+        if failed_publication == "journal" and path.name == "delivery.json" and "queue_stop" in value:
+            raise PermissionError("delivery journal unavailable")
+        return original_write(path, value)
+
+    def delivered(*_args):
+        raise sqlite3.OperationalError("readonly database")
+
+    monkeypatch.setattr(watch, "command", command)
+    monkeypatch.setattr(watch, "atomic_json", write)
+    if failed_publication == "database":
+        monkeypatch.setattr(store, "delivered", delivered)
+    monkeypatch.setattr(watch, "notify", lambda record, **kwargs: alerts.append((dict(record), kwargs)))
+    with pytest.raises((PermissionError, sqlite3.OperationalError)):
+        watch.worker(store, manager, generation)
+    assert len(queued) == 1
+    assert len(alerts) == 1
+    record, options = alerts[0]
+    assert options["failure"]
+    assert record["phase"] == outcome
+    assert record["queue_accepted"] == (outcome == "queued")
+    assert watch.notification_text(record, failure=True)[1].splitlines()[1] == watch.notification_text(record)[1].splitlines()[1]
+
+
+@pytest.mark.parametrize("trigger", ["deadline", "monitoring-error"])
+@pytest.mark.parametrize("summary", ["", "The remote checkpoint was reached."])
+def test_custom_event_names_do_not_imply_builtin_trigger_origin(watch, trigger, summary):
+    event = watch.event_record(json.dumps({"ready": True, "trigger": trigger, "summary": summary}).encode())
+    record = dict(event, thread=THREAD, phase="queued", wake_clean=True)
+    reason = watch.notification_text(record)[1].splitlines()[0]
+    assert reason.startswith("Condition met: ")
+    if summary:
+        assert reason == "Condition met: " + summary
+
+
+@pytest.mark.parametrize("mode", ["probe", "stream"])
+@pytest.mark.parametrize("trigger", ["deadline", "monitoring-error"])
+def test_worker_records_custom_trigger_origin_without_changing_chat_event(watch, store, tools, manager, mode, trigger):
+    event = {"ready": True, "trigger": trigger, "summary": "The remote checkpoint was reached."}
+    source = "import json; print(json.dumps({!r}),flush=True)".format(event)
+    spec = definition(watch, tools, "--after", "5s", "--" + mode + "-argv", json.dumps([sys.executable, "-c", source]))
+    armed = watch.arm(store, manager, THREAD, spec)
+    record = finished(store, armed["id"])
+    assert record["trigger_kind"] == "condition"
+    assert record["trigger"] == trigger
+    assert record["triggered"] < record["deadline"]
+    assert watch.notification_text(record)[1].splitlines()[0] == "Condition met: " + event["summary"]
+    message = json.loads(record["prompt"])
+    assert set(message) == {"toolkit_watch", "id", "topic", "trigger", "summary"}
+    assert message["trigger"] == trigger
+
+
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        ('"Deployment finished."', '"Deployment finished."'),
+        ("\u201cDeployment finished!\u201d", "\u201cDeployment finished!\u201d"),
+        ("'Deployment finished?'", "'Deployment finished?'"),
+        ("Deployment finished (success.)", "Deployment finished (success.)"),
+        ('"Deployment finished"', '"Deployment finished".'),
+        ("Deployment finished (success)", "Deployment finished (success)."),
+    ],
+)
+def test_notification_sentence_punctuation_handles_closing_delimiters(watch, summary, expected):
+    event = watch.event_record(json.dumps({"ready": True, "summary": summary}).encode())
+    _, body = watch.notification_text(dict(event, thread=THREAD))
+    assert body.splitlines()[0] == "Condition met: " + expected

@@ -439,6 +439,7 @@ class Store:
             "prompt",
             "triggered",
             "trigger",
+            "trigger_kind",
             "summary",
             "error",
             "diagnostic",
@@ -1049,11 +1050,48 @@ def notification_identity(budget=None):
     return identity
 
 
-def notify(record, previous=None, clear=False, budget=None, persistent=True):
-    """Post or clear native attention; transient fallback requests expire without changing desktop settings."""
+def notification_text(record, failure=False):
+    """Format bounded desktop text from trigger and delivery evidence; failure marks an internal Watch error."""
+    title = "Codex Watch: " + (text(record.get("label") or "", 80) or "Background wait")
+    phase = record.get("phase")
+    if record.get("queue_accepted", phase == "queued"):
+        status = "Codex was asked to resume working." if record.get("wake_clean") else "Chat message queued. Open the chat to check whether Codex resumed working."
+    elif phase == "submission-failed":
+        status = "Chat message could not be sent. Open the chat to check."
+    elif phase == "submission-uncertain":
+        status = "Chat message delivery could not be confirmed. Open the chat to check."
+    else:
+        status = None
+    if failure or phase == "failed":
+        lines = ["Something went wrong. Open the chat to check what happened."]
+        if status:
+            lines.append(status)
+    else:
+        trigger = text(record.get("trigger") or "", 64)
+        summary = text(record.get("summary") or "", 160)
+        kind = record.get("trigger_kind", "condition")
+        if kind == "deadline":
+            reason = "The wait deadline was reached."
+        elif kind == "monitoring-error":
+            reason = "Monitoring the condition failed."
+        elif summary:
+            reason = "Condition met: " + summary
+        elif trigger and trigger != "condition":
+            readable = re.sub(r"[-_.]+", " ", trigger).strip()
+            reason = "Condition met: " + readable[:1].upper() + readable[1:]
+        else:
+            reason = "The watched condition was met."
+        if reason.rstrip("\"'\u201d\u2019)]}")[-1:] not in (".", "!", "?"):
+            reason += "."
+        lines = [reason, status or "Chat message delivery could not be confirmed. Open the chat to check."]
+    lines.append("Open chat: codex resume " + identifier(record["thread"]))
+    return title, "\n".join(lines)
+
+
+def notify(record, previous=None, clear=False, budget=None, persistent=True, failure=False):
+    """Post or clear native attention; failure identifies an internal Watch error and persistent selects requested alert lifetime."""
     budget = budget or Budget(20)
-    title = "Codex Watch: " + record.get("label", "")
-    body = "{}; {}\ncodex resume {}".format(record.get("trigger", ""), record.get("phase", ""), record.get("thread", ""))
+    title, body = ("", "") if clear else notification_text(record, failure=failure)
     if sys.platform == "darwin":
         if clear:
             return None
@@ -1192,13 +1230,10 @@ def post_notification(store, record):
         record = recover_state(store, record, lambda: store.run(record["id"]))
         if record is None:
             return
-        notification_record = dict(record)
-        if record.get("queue_accepted") and not record.get("wake_clean"):
-            notification_record["phase"] = "queued; wake unconfirmed"
         previous = record.get("previous_notification")
         if previous and recover_state(store, record, lambda: store.notification_closed(previous)):
             previous = None
-        reference = notify(notification_record, previous, budget=Budget(20))
+        reference = notify(record, previous, budget=Budget(20))
         atomic_json(store.root / "runs" / record["id"] / "notification.json", reference)
         recover_state(store, record, lambda: store.notification_posted(record["id"], reference))
 
@@ -1210,30 +1245,29 @@ def report_failure(store, record, error):
     with contextlib.suppress(OSError, ValueError):
         atomic_json(folder / "failure.json", {"phase": "failed", "spec": None, "error": str(error)[:RECORD_LIMIT], "finished": time.time()})
         saved = True
-    alert = dict(record, phase="failed", trigger="monitoring-error")
     try:
         if not independently_current(store, record):
             return
         if not saved:
-            notify(alert, budget=Budget(5), persistent=False)
+            notify(record, budget=Budget(5), persistent=False, failure=True)
             return
         with notification_lock(store, Budget(5)):
             if not independently_current(store, record):
                 return
             path = folder / "notification.json"
             previous = owned_json(path) if path.exists() else record.get("notification") or record.get("previous_notification")
-            reference = notify(alert, previous=previous, budget=Budget(5))
+            reference = notify(record, previous=previous, budget=Budget(5), failure=True)
             try:
                 atomic_json(path, reference)
             except (OSError, ValueError):
                 if reference:
                     with contextlib.suppress(OSError, ValueError):
-                        notify(alert, reference, clear=True, budget=Budget(3))
+                        notify(record, reference, clear=True, budget=Budget(3))
                 raise
     except (OSError, ValueError):
         with contextlib.suppress(OSError, ValueError):
             if independently_current(store, record):
-                notify(alert, budget=Budget(5), persistent=False)
+                notify(record, budget=Budget(5), persistent=False, failure=True)
 
 
 def cancel_watch(store, thread, clear=False, advance_epoch=True):
@@ -1692,6 +1726,7 @@ def worker(store, native, generation):
         recover_state(store, record, lambda: store.waiting(generation))
         next_probe = 0
         event = None
+        trigger_kind = "condition"
         diagnostic = None
         while event is None:
             stop = control()
@@ -1699,6 +1734,7 @@ def worker(store, native, generation):
                 raise WorkerCancelled()
             if stop == "deadline":
                 event = {"trigger": "deadline", "summary": ""}
+                trigger_kind = "deadline"
             elif argv and time.monotonic() >= next_probe:
                 try:
                     timeout = None if condition["stream"] else spec["probe_timeout"]
@@ -1715,6 +1751,7 @@ def worker(store, native, generation):
                         raise ValueError("condition stream closed without a trigger")
                 except (OSError, ValueError, UnicodeError, RecursionError) as exc:
                     event = {"trigger": "monitoring-error", "summary": "Custom condition failed"}
+                    trigger_kind = "monitoring-error"
                     diagnostic = str(exc)[:RECORD_LIMIT]
                 next_probe = time.monotonic() + spec["poll"]
             else:
@@ -1725,7 +1762,7 @@ def worker(store, native, generation):
         if control(force=True) == "cancelled":
             raise WorkerCancelled()
         prompt = compact(dict({"toolkit_watch": 1, "id": generation, "topic": record["label"]}, **event))
-        trigger = dict(event, prompt=prompt, triggered=time.time())
+        trigger = dict(event, trigger_kind=trigger_kind, prompt=prompt, triggered=time.time())
         if diagnostic:
             trigger["diagnostic"] = diagnostic
         atomic_json(folder / "trigger.json", dict(trigger, phase="firing"))
@@ -1747,6 +1784,8 @@ def worker(store, native, generation):
         except (OSError, ValueError) as exc:
             receipt["queue_diagnostic"] = str(exc)[:RECORD_LIMIT]
         receipt["finished"] = time.time()
+        # Retain known delivery evidence for a fatal alert even if its journal or SQL publication fails.
+        record.update(receipt)
         atomic_json(folder / "delivery.json", receipt)
         record = recover_state(store, record, lambda: store.delivered(generation, receipt))
         try:
