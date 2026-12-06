@@ -1,0 +1,27 @@
+{
+  "description": "Cancel superseded Watch waits and filter obsolete Watch events before model execution.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${PLUGIN_ROOT}/skills/watch/scripts/watch.py\" hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${PLUGIN_ROOT}/skills/watch/scripts/watch.py\" hook",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

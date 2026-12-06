@@ -69,10 +69,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Added the interactive Plan-mode `setup-computer-workspace` Perform action for recipe-led administration-workspace setup and reviewed migration, with bundled guides and templates.
 
-#### Timed check-ins
+#### Background watches
 
-- Added reusable token-free deadline/condition waiting, automatic same-chat check-ins or notify-only reminders, generation-bound cancellation, and persistent KDE notifications identifying the chat and delivery outcome.
-- Documented reuse from future chats and administration-workspace instructions without changing daemon, authentication or approval settings.
+- Added Toolkit Watch for independent OS-managed deadlines, custom probes and event streams, compact same-chat trigger messages, and native desktop notifications.
+- Added trusted-hook cancellation and stale-event filtering, reusable saved conditions, and automatically expiring private state without boot/login automation.
+- Integrated Watch setup and reuse guidance into plugin documentation and workspace templates.
+- Hardened Watch prompt-hook readiness, atomic event expiry and lifecycle transitions, cancellation receipts, independent delivery paths and stream EOF/clock handling; bounded maintenance work, reduced cancellation polling and retained rolling stream diagnostics.
+- Preserved notification ownership across repeated rearms and clearing, retained failed service-removal ownership for retries, acknowledged completed workers after concurrent cleanup, and corrected Unicode protocol/notification handling and interruption cleanup.
+- Made cancellation survive database contention through independent markers, added supervised macOS condition jobs, and guarded command process groups against orphaning and PID reuse.
+- Added repeat-safe per-chat activation and separate deactivation, recovery from temporary database contention without delivery retries, and indexed cleanup ownership with shared hook budgets.
+- Corrected nested JSON handling, subscriber-exit detection with noisy descendants, launchd domain inheritance, cross-platform test isolation, and notification cleanup after marker-only cancellation.
+- Added atomic state migrations and selectable guardian wakeups, centralized confirmed-stop cleanup, and retained fatal-alert ownership while protecting failed starts and replaced notification leases.
 
 #### Codex notifications
 

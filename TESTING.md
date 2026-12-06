@@ -113,6 +113,8 @@ uvx --python 3.8 --from pytest==8.3.5 --with pytest-xdist==3.6.1 pytest tests/pl
 uvx --python 3.8 --from pytest==8.3.5 --with pytest-xdist==3.6.1 pytest tests/plugins/toolkit/skills/perform/
 ```
 
+Watch behavior tests live under `tests/plugins/toolkit/skills/watch/` and use fake queue/notification executables. Set `TOOLKIT_WATCH_NATIVE_TESTS=1` with the same fixed-version pytest command to also exercise the host user service manager; no real chat message or desktop notification is sent. Real hook trust, idle wake and desktop presentation require separate controlled in-session acceptance.
+
 Run the Python-distribution contract:
 
 ```bash

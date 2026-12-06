@@ -14,9 +14,11 @@ Loupe launches available Codex and Claude reviewer processes under the active us
 
 Loupe does not redact secrets or confine reviewers to the captured diff. Users must run it only on material they are authorized to disclose to every enabled provider.
 
-## Perform data handling
+## Toolkit data handling
 
 Perform discovers action definitions from the bundled, system, user, and repository catalogues, previews the selected action, and executes it through the user's Codex session. Perform itself does not transmit data to a developer-operated service. An individual action may read files, write files, run tools, or access networks only according to its action definition, the active Codex session, and the permissions the user grants.
+
+Watch stores private local definitions, optional Python condition source, small per-chat invalidation markers and the latest receipt under the active Codex home. Only explicitly activated chats write prompt state. Idle enrollment and definitions expire after 30 days; receipts expire 30 days after completion. Small trigger/delivery journals support recovery from temporary database contention; execution payloads are cleaned automatically. Watch queues a short event through the user's Codex CLI and sends native desktop notifications. It does not store transcripts, credentials or full shell environments, and sends nothing to a developer-operated backend.
 
 The optional `codex-perform` companion is installed separately from the Python distribution. It launches Codex locally with the selected action prompt and does not add a developer-operated service or telemetry collector.
 

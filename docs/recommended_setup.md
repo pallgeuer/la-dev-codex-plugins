@@ -184,6 +184,10 @@ For optional sounds after completed conversation and built-in review turns, and 
 
 This is user-level setup once per machine, independent of marketplace plugin installation. Keep the helper outside project repositories, preserve an existing working setup, and use the same explicitly chosen amplitude for completion and attention sounds: 85% (the default) or 100% (full amplitude). The new-repository recipe offers full sounds, completion-only sounds, or skipping setup when no working setup exists; enabling sounds requires an explicit amplitude choice before previews or configuration changes.
 
+## Background waits
+
+When Toolkit is installed, [Watch](codex_watch.md) can wait independently for a deadline, custom condition, or event stream and return to the same chat automatically. Review/trust its bundled hooks through `/hooks`, activate the intended chat once (safe to repeat), then submit a new ordinary prompt before arming. Hooks cancel obsolete waits on ordinary prompts and filter delayed events; saved conditions can be rearmed. This needs an existing user service manager and queue-capable Codex daemon, installs no boot/login automation, and keeps automatically expiring local state. Include a short reuse recommendation in workspace instructions when useful; do not install Toolkit implicitly.
+
 ## Project trust
 
 Codex loads `.codex/config.toml` only for trusted projects. A user-level trust entry looks like:

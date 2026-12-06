@@ -99,6 +99,30 @@ def smoke_activated_launcher(environment):
     assert any(variant["name"] == "check-cross-platform" for variant in payload["variants"])
 
 
+def smoke_watch(environment, temporary_root):
+    """Exercise private Watch state, reusable snapshots, and stale-event admission."""
+    script = TOOLKIT_ROOT / "skills" / "watch" / "scripts" / "watch.py"
+    watch = load_module("platform_watch", script)
+    thread = "11111111-1111-4111-8111-111111111111"
+    store = watch.Store(temporary_root / "watch home")
+    try:
+        store.activate(thread)
+        watch.hook(store, {"session_id": thread, "hook_event_name": "UserPromptSubmit", "prompt": "Begin"})
+        condition = temporary_root / "condition.py"
+        condition.write_text('import json\nprint(json.dumps({"ready": True}), flush=True)\n', encoding="utf-8")
+        args = watch.parser().parse_args(["start", "--after", "1h", "--label", "Smoke", "--codex", sys.executable, "--probe-python", str(condition)])
+        definition = watch.build_spec(args)
+        assert definition["deadline"]["after"] == 3600
+        assert definition["condition"]["source"] == condition.read_text(encoding="utf-8")
+        result = watch.command([sys.executable, "-c", 'print(\'{"ready":true,"trigger":"finished"}\')'], env=environment)
+        assert result["returncode"] == 0
+        assert watch.event_record(result["stdout"].encode("utf-8"))["trigger"] == "finished"
+        assert watch.hook(store, {"session_id": thread, "hook_event_name": "UserPromptSubmit", "prompt": '{"toolkit_watch":1,"id":"obsolete"}'})["decision"] == "block"
+        assert watch.absolute("2026-12-06T09:00:00+01:00") == watch.absolute("2026-12-06T08:00:00Z")
+    finally:
+        store.close()
+
+
 def smoke_bounded_process(environment):
     """Exercise POSIX process-group timeout and pipe cleanup behavior."""
     sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
@@ -242,6 +266,7 @@ def main():
         )
         smoke_perform_scripts(environment, temporary_root)
         smoke_activated_launcher(environment)
+        smoke_watch(environment, temporary_root)
         smoke_bounded_process(environment)
         smoke_release_checksums(temporary_root)
         smoke_loupe_runner()
