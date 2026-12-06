@@ -4,6 +4,8 @@ Use this guide after completing [Marketplace plugin installation](https://github
 
 For Python tooling, complete this guide and then use [Python project setup](project_setup_python.md). After setup, see [AI-supported repository development](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/ai_supported_development.md) for the normal development loop. For a new empty or essentially empty repository, follow the [New repository setup recipe](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/new_repo_recipe.md). With Toolkit installed and enabled, start it in a Plan-mode chat with `$toolkit:perform setup-new-repo`.
 
+With Toolkit installed and enabled, run `$toolkit:perform audit-project-setup[agnostic]` to audit an existing repository against this guide without editing files. The action reports actionable findings and distinguishes required, conditional, and optional setup. For Python projects, use `$toolkit:perform audit-project-setup[python]` to audit both this guide and the Python guide together.
+
 ## 1. Create the root project documents
 
 Create `README.md` with the headings that apply:

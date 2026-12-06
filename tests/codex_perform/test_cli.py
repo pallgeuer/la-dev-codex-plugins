@@ -501,12 +501,14 @@ def test_exec_md_goal_rejects_implicit_json_noninteractive_frontend(capsys):
     assert "exec-md-goal[agnostic]" in payload["error"]["message"]
 
 
-def test_new_repository_setup_rejects_standalone_launch(monkeypatch, capsys, tmp_path):
+@pytest.mark.parametrize("action_name", ["setup-new-repo", "setup-computer-workspace"])
+def test_repository_setup_actions_reject_standalone_launch(monkeypatch, capsys, tmp_path, action_name):
+    """Keep recipe-led setup planning inside an existing Plan-mode chat."""
     codex_home = tmp_path / "codex-home"
     codex_home.mkdir()
     monkeypatch.setenv("CODEX_HOME", str(codex_home))
 
-    assert perform.main(local_arguments("--cwd", str(tmp_path), "setup-new-repo", "--dry-run", "--json")) == 2
+    assert perform.main(local_arguments("--cwd", str(tmp_path), action_name, "--dry-run", "--json")) == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload["error"]["code"] == "plan_mode_unavailable"
 

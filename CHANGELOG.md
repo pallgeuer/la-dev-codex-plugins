@@ -33,8 +33,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+#### Project setup
+
+- Made the read-only Toolkit setup audits discoverable in both project-setup guide introductions, including the combined Python and language-agnostic audit.
+
 #### Computer administration
 
+- Renamed and rewrote the computer workspace recipe around `~/Agents` setup, with explicit assumptions/scope, portable source conventions and Ubuntu/macOS parity; removed incidental machine-task examples and notes-application assumptions.
+- Separated the opt-in maintainer extension from the base templates and clarified prerequisite, Toolkit maintenance and approval-controlled Watch/sound setup.
 - Made evidence retention depend on concrete active/recovery needs and review checkpoints, with completion review, separately approved cleanup and explicit backup decisions.
 - Ordered completed installation procedures before planned/OLD material and established early agent/workspace/documentation bootstrap with a verified temporary-to-canonical handoff.
 
@@ -57,6 +63,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Made CLI directory/symlink rejection tests independent of the caller's repository and migrated release-validator tests to the shared Git environment isolation policy.
 
 ### Added
+
+#### Computer workspaces
+
+- Added the interactive Plan-mode `setup-computer-workspace` Perform action for recipe-led administration-workspace setup and reviewed migration, with bundled guides and templates.
 
 #### Timed check-ins
 

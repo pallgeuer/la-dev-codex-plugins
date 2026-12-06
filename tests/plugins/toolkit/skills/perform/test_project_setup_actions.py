@@ -19,7 +19,7 @@ SETUP_DOCUMENTS = (
     "docs/new_repo_recipe.md",
     "docs/installation.md",
     "docs/recommended_setup.md",
-    "docs/computer_setup_recipe.md",
+    "docs/computer_workspace_recipe.md",
     "docs/templates/computer_workspace.md",
     "docs/templates/computer_workspace/instructions.md",
     "docs/templates/computer_workspace/navigation.md",
@@ -31,7 +31,7 @@ SETUP_DOCUMENTS = (
     "docs/templates/computer_workspace/artifacts.md",
     "docs/templates/computer_workspace/installation.md",
     "docs/templates/computer_workspace/maintenance.md",
-    "docs/templates/computer_workspace/maintainer.md",
+    "docs/computer_workspace_maintainer.md",
     "docs/codex_notifications.md",
     "docs/codex_check_ins.md",
     "docs/project_setup_agnostic.md",
@@ -55,10 +55,11 @@ def test_project_setup_payload_preserves_the_selected_source_tree():
     assert {path.relative_to(SETUP_REFERENCES).as_posix() for path in SETUP_REFERENCES.rglob("*.md")} == set(SETUP_DOCUMENTS)
 
 
-def test_new_repository_setup_is_interactive_and_plan_only(load_catalog):
+@pytest.mark.parametrize("action_name", ["setup-new-repo", "setup-computer-workspace"])
+def test_repository_setup_actions_are_interactive_and_plan_only(load_catalog, action_name):
     """Expose recipe-led setup intake without allowing edits during planning."""
     catalog = load_catalog(BUNDLED_ACTIONS)
-    inspection = catalog.inspect("setup-new-repo[agnostic]")
+    inspection = catalog.inspect(action_name + "[agnostic]")
     fields = inspection.action.fields
 
     assert catalog.diagnostics == []
@@ -74,21 +75,28 @@ def test_new_repository_setup_is_interactive_and_plan_only(load_catalog):
     assert fields["custom_codex_args"] == []
 
 
-def test_copied_plugin_supports_setup_intake_from_an_empty_directory(tmp_path):
-    """Resolve the setup action and read its bundled guides without a checkout."""
+@pytest.mark.parametrize("action_name", ["setup-new-repo", "setup-computer-workspace"])
+@pytest.mark.parametrize("existing_workspace", [False, True])
+def test_copied_plugin_supports_setup_intake_without_changing_target(tmp_path, action_name, existing_workspace):
+    """Resolve setup actions offline while preserving fresh or populated targets."""
     plugin = tmp_path / "installed toolkit"
     shutil.copytree(SKILL_ROOT.parents[1], plugin, ignore=shutil.ignore_patterns("__pycache__"))
     skill = plugin / "skills" / "perform"
     target = tmp_path / "new repository"
     target.mkdir()
+    if existing_workspace:
+        (target / "README.md").write_text("Existing administration records\n", encoding="utf-8")
+        (target / "system").mkdir()
+        (target / "system" / "overview.md").write_text("Confirmed host facts\n", encoding="utf-8")
+    original = {path.relative_to(target): path.read_bytes() if path.is_file() else None for path in target.rglob("*")}
     codex_home = tmp_path / "codex-home"
     codex_home.mkdir()
     environment = {key: value for key, value in os.environ.items() if key not in ("PYTHONPATH", "PYTHONHOME", "CODEX_HOME")}
     environment["CODEX_HOME"] = str(codex_home)
 
     for script, arguments in (
-        ("list_perform_actions.py", ["--name=setup-new-repo"]),
-        ("get_perform_action.py", ["--inspect=setup-new-repo[agnostic]"]),
+        ("list_perform_actions.py", ["--name=" + action_name]),
+        ("get_perform_action.py", ["--inspect=" + action_name + "[agnostic]"]),
     ):
         completed = subprocess.run(
             [sys.executable, str(skill / "scripts" / script), *arguments], cwd=str(target), env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, check=False
@@ -98,14 +106,14 @@ def test_copied_plugin_supports_setup_intake_from_an_empty_directory(tmp_path):
         response = json.loads(completed.stdout)
         assert not response.get("diagnostics")
         if script == "list_perform_actions.py":
-            assert [variant["selector"] for variant in response["variants"]] == ["setup-new-repo[agnostic]"]
+            assert [variant["selector"] for variant in response["variants"]] == [action_name + "[agnostic]"]
         else:
             assert response["mode"] == "plan"
             assert "prompt_vars" not in response
 
     for relative_path in SETUP_DOCUMENTS:
         assert (skill / "references" / "repository_setup" / relative_path).read_bytes() == (SETUP_REFERENCES / relative_path).read_bytes()
-    assert list(target.iterdir()) == []
+    assert {path.relative_to(target): path.read_bytes() if path.is_file() else None for path in target.rglob("*")} == original
 
 
 def test_python_setup_uses_case_insensitive_pydocformatter_hook_filters():
