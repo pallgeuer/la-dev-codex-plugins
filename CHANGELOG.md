@@ -39,6 +39,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer administration
 
+- Expanded the workspace path-inventory template to cover core directories and conditional source/integration locations, grouping ordinary documents under their directories and giving distinct ownership, activation or sync/backup boundaries explicit entries.
 - Renamed and rewrote the computer workspace recipe around `~/Agents` setup, with explicit assumptions/scope, portable source conventions and Ubuntu/macOS parity; removed incidental machine-task examples and notes-application assumptions.
 - Separated the opt-in maintainer extension from the base templates and clarified prerequisite, Toolkit maintenance and approval-controlled Watch/sound setup.
 - Made evidence retention depend on concrete active/recovery needs and review checkpoints, with completion review, separately approved cleanup and explicit backup decisions.
