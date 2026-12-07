@@ -152,7 +152,7 @@ See [Recommended Codex setup](docs/recommended_setup.md) for optional user-level
 Normally, launch Codex with `codex`. The setup guide also explains model and reasoning-effort configuration; command-line overrides can be combined when needed, for example:
 
 ```bash
-codex --model gpt-5.6 -c model_reasoning_effort=medium -c plan_mode_reasoning_effort=high
+codex --model gpt-5.6 -c model_reasoning_effort=high -c plan_mode_reasoning_effort=high
 ```
 
 ## Reusable development tools

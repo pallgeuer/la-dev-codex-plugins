@@ -27,7 +27,7 @@ The following generic defaults are a practical starting point for `~/.codex/conf
 ```toml
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 plan_mode_reasoning_effort = "high"
 
 [history]
@@ -46,7 +46,7 @@ network_access = true
 
 Command network access allows package managers such as `pip`, `uv`, `npm`, and `cargo` to query registries and download dependencies. Live web search and command network access both increase exposure to untrusted external content, so enable them deliberately.
 
-Use `/model` within Codex to choose a model available to your signed-in account and set its reasoning effort. To pin a preferred model across sessions, save the selection when offered or add a top-level `model` setting using the exact available identifier. Revisit `/model` when switching to a newer model rather than copying an aging model name from a setup example. Keep default-mode reasoning at `medium` and Plan-mode reasoning at `high` as shown above.
+Use `/model` within Codex to choose a model available to your signed-in account and set its reasoning effort. To pin a preferred model across sessions, save the selection when offered or add a top-level `model` setting using the exact available identifier. Revisit `/model` when switching to a newer model rather than copying an aging model name from a setup example. Recommend `high` reasoning in both Default and Plan modes when the selected model supports it; higher effort can increase latency and token use. Check supported levels in the [configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference). Preserve existing explicit choices unless the user approves changing them; new defaults do not change an active conversation's selected effort.
 
 For projects using pre-commit, include its normal cache root. For Python development, add these writable roots to the same `[sandbox_workspace_write]` table to let `pip` and `uv` reuse their caches and let `uv` manage downloaded tools and Python installations:
 

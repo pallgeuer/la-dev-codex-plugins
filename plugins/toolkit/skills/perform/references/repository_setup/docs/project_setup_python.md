@@ -68,7 +68,7 @@ Replace the agnostic guide's illustrative `.codex/config.toml` with this complet
 
 ```toml
 approval_policy = "on-request"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 plan_mode_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 web_search = "live"

@@ -57,11 +57,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Project setup
 
+- Recommended high reasoning in both modes across user/project setup and documentation examples, preserving existing explicit choices and noting model support and latency/token costs.
 - Added permissions and command approval mode to the recommended Codex status line, placing usage allowances before token totals while retaining run state and task progress.
 - Made the read-only Toolkit setup audits discoverable in both project-setup guide introductions, including the combined Python and language-agnostic audit.
 
 #### Computer administration
 
+- Added `.idea/` exclusions, recommended project-scoped Git add/fetch allowances with explicit acceptance, conditional KDE configuration guidance and an optional Bash workspace shortcut.
+- Added graphical Linux authentication guidance for approved commands, with exact trusted executables, polkit dialog discovery and platform-aware terminal fallbacks.
 - Expanded the workspace path-inventory template to cover core directories and conditional source/integration locations, grouping ordinary documents under their directories and giving distinct ownership, activation or sync/backup boundaries explicit entries.
 - Renamed and rewrote the computer workspace recipe around `~/Agents` setup, with explicit assumptions/scope, portable source conventions and Ubuntu/macOS parity; removed incidental machine-task examples and notes-application assumptions.
 - Separated the opt-in maintainer extension from the base templates and clarified prerequisite, Toolkit maintenance and approval-controlled Watch/sound setup.
