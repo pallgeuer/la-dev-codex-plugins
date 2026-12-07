@@ -153,6 +153,7 @@ def test_timer_queues_compact_event_and_discards_runtime(watch, store, tools, ma
     assert event["trigger"] == "deadline"
     assert len(prompt) < 300
     assert record["spec"] is None
+    assert manager.processes[armed["id"]].wait(timeout=8) == 0
     assert not (store.root / "runs" / armed["id"]).exists()
     assert json.loads(store.chat(THREAD)["definition"])["deadline"] == {"after": 0.3}
 
