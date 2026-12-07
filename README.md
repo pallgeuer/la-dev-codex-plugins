@@ -33,7 +33,7 @@ The marketplace plugins and the Python distribution are installed separately. In
 
 ## Install and verify marketplace plugins
 
-Use a stable Codex CLI release at version `0.137.0` or newer. Prerelease Codex builds are supported only on a best-effort basis; see [Plugin compatibility and stability](docs/compatibility.md#codex-cli-compatibility) for the complete policy.
+Loupe and Perform require stable Codex CLI `0.137.0` or newer; Watch requires `0.166.0` or newer. Prerelease Codex builds are supported only on a best-effort basis; see [Plugin compatibility and stability](docs/compatibility.md#codex-cli-compatibility) for the complete policy.
 
 Add the marketplace from `main` once:
 
@@ -61,7 +61,7 @@ codex plugin list --marketplace la-dev-codex-plugins
 
 Restart Codex. To smoke-test Loupe without launching external reviewers, type `$la-review:loupe` and confirm that autocomplete recognizes it, but do not submit it. To smoke-test Perform, submit `$toolkit:perform` with no arguments; it should list the effective actions without executing one.
 
-See [Marketplace plugin installation](docs/installation.md) for per-plugin requirements, stable release pinning, focused troubleshooting, the optional Loupe allow rule, updates, and removal.
+See [Marketplace plugin installation](docs/installation.md) for per-skill requirements, stable release pinning, focused troubleshooting, optional Loupe/Watch allow rules, updates, and removal.
 
 ## Plugins in 30 seconds
 

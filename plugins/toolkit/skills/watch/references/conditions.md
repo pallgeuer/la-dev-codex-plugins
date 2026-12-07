@@ -36,28 +36,34 @@ Protocol output must be valid UTF-8; blank lines are not JSON records. Stream er
 
 ## Commands
 
+Codex executes the installed helper directly; these are agent calls:
+
 ```bash
-python3 /ABSOLUTE/SKILL/scripts/watch.py activate
-python3 /ABSOLUTE/SKILL/scripts/watch.py start --after 4h --label "Deployment" --probe-python /durable/ready.py
-python3 /ABSOLUTE/SKILL/scripts/watch.py start --at 2026-12-06T09:00:00Z --label "System event" --stream-argv '["/absolute/event-subscriber", "--json"]'
-python3 /ABSOLUTE/SKILL/scripts/watch.py rearm
-python3 /ABSOLUTE/SKILL/scripts/watch.py rearm --after 1h
-python3 /ABSOLUTE/SKILL/scripts/watch.py cancel
-python3 /ABSOLUTE/SKILL/scripts/watch.py clear
-python3 /ABSOLUTE/SKILL/scripts/watch.py deactivate
-python3 /ABSOLUTE/SKILL/scripts/watch.py status
-python3 /ABSOLUTE/SKILL/scripts/watch.py list
-python3 /ABSOLUTE/SKILL/scripts/watch.py gc
-python3 /ABSOLUTE/SKILL/scripts/watch.py doctor
+/ABSOLUTE/SKILL/scripts/watch.py activate
+/ABSOLUTE/SKILL/scripts/watch.py start --after 4h --label "Deployment" --probe-python /durable/ready.py
+/ABSOLUTE/SKILL/scripts/watch.py start --at 2026-12-06T09:00:00Z --label "System event" --stream-argv '["/absolute/event-subscriber", "--json"]'
+/ABSOLUTE/SKILL/scripts/watch.py rearm
+/ABSOLUTE/SKILL/scripts/watch.py rearm --after 1h
+/ABSOLUTE/SKILL/scripts/watch.py cancel
+/ABSOLUTE/SKILL/scripts/watch.py clear
+/ABSOLUTE/SKILL/scripts/watch.py deactivate
+/ABSOLUTE/SKILL/scripts/watch.py status
+/ABSOLUTE/SKILL/scripts/watch.py list
+/ABSOLUTE/SKILL/scripts/watch.py gc
+/ABSOLUTE/SKILL/scripts/watch.py doctor
 ```
 
 Durations accept positive seconds or `s`, `m`, `h`, `d` suffixes. Absolute deadlines use whole-second RFC 3339 timestamps with `Z` or an explicit `HH:MM` offset. Deadlines include sleep and follow wall-clock adjustments; an overdue watcher fires after wake, without waking the machine. Rearm retains relative/absolute intent and refuses expired absolute deadlines. A new `start` replaces the definition; `rearm` can override deadline, label, directory, condition, polling interval, timeout, or Codex executable. Each arm gets a new UUID. Failed validation leaves an existing watch intact; a service launch failure after replacement leaves a failed receipt rather than restoring the superseded run.
 
 ## Operations
 
+For regular use, follow the [optional allow-rule setup](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/installation.md#optional-auto-allow-the-watch-helper). It covers all helper arguments, including custom OS-user conditions. Codex calls the executable helper directly to match the rule; helper-path changes require updating it. Hook trust through `/hooks` remains separate. Unlike ordinary helper calls, trusted hooks and internal workers explicitly use isolated Python startup.
+
+To verify a rule without launching Watch, run `codex execpolicy check --rules ~/.codex/rules/default.rules -- /EXACT/INSTALLED/PATH/watch.py status`, substituting the active rules and helper paths. Check the matching helper rule and final decision; stricter rules can override an allow. See [Codex command rules](https://learn.chatgpt.com/docs/agent-configuration/rules). A rule trusts the file at its literal path, not a content hash; same-path refreshes retain that permission.
+
 State is local to `${CODEX_HOME:-~/.codex}/toolkit/watchers/`: private SQLite state, small per-chat invalidation markers, and temporary private runtime directories. Ordinary prompts advance their marker before opening SQLite, so database contention cannot make an earlier event valid again. If a marker cannot be written while Watch state may exist, the prompt is blocked with an error; otherwise a database failure can warn while allowing the prompt. Explicit cancellation likewise writes its marker first. Owned paths are indexed before creation. Markers and their single fixed interrupted-write file are reaped together; expiry is serialized with activation and prompt updates. One saved definition and latest receipt are kept per chat. Definitions expire after 30 inactive days; completed receipts expire 30 days after completion without inspection or cancellation extending that timestamp. Admission enforces receipt age atomically even if housekeeping has not run. A watch running for over 30 days can still deliver a newly generated event. Payloads disappear when execution ends; later helper use reaps abandoned executions/registrations, expires definitions and receipts across chats, and reclaims database space. `clear` removes reusable code immediately; the small latest receipt remains until expiry or replacement so delayed events can be classified. State migrations have explicit additive revision numbers and run atomically with ownership backfills. The compatible layout major remains readable by already-running worker snapshots; unknown revisions fail without overwriting data. Read-only diagnostics do not migrate state. No transcripts, credentials, or full shell environment are saved. The worker forwards only PATH, locale, desktop-session variables, and its pinned Codex home; custom commands needing other environment must arrange it explicitly, without embedding secrets in saved arguments.
 
-Enrollment is explicit: `activate` is idempotent and never resets an existing watch or readiness. A new enrollment requires the trusted hook to observe a subsequent real ordinary prompt. Unenrolled hooks do not create or write Watch state. `clear` preserves enrollment; `deactivate` cancels and forgets reusable code and removes enrollment. Enrollment expires after 30 inactive days while active work and pending delivery are protected.
+Enrollment is explicit: `activate` is idempotent and never resets an existing watch or readiness. A new enrollment requires the trusted hook to observe a subsequent real ordinary prompt. Unenrolled hooks check for the activation marker and return before opening SQLite, with no Watch-state writes or output for ordinary prompts; Python startup and input parsing still occur. In enrolled chats, `SessionStart` runs bounded reconciliation and cleanup on startup/resume, reporting interrupted executions without cancelling live watches or establishing readiness; compaction skips that maintenance. `clear` preserves enrollment; `deactivate` cancels and forgets reusable code and removes enrollment. Enrollment expires after 30 inactive days while active work and pending delivery are protected.
 
 Hooks run synchronously before prompts. A whole JSON object containing the exact integer marker `"toolkit_watch":1` is reserved for Watch events, even with extra fields such as a question. Ordinary prompts, including ordinary text containing event JSON, invalidate the current generation. Reserved envelopes must exactly match the current receipt and be unconsumed. Invalid, modified, old, cancelled, duplicate, and expired events are blocked before model work. Invalidation preserves completed queue/wake outcomes and any late delivery results instead of replacing their phase with cancelled. Watch event admission fails closed. Ordinary prompts may proceed after a database error only when their independent invalidation marker was written safely, or when there was no existing Watch state. Hooks add no ordinary model context and do not cancel on turn end or compaction. Review/trust them through `/hooks`; changed hook code requires renewed trust. Arming requires the current `UserPromptSubmit` hook revision to have executed in this chat; session startup alone does not establish readiness. Keep the hooks enabled while using Watch; that check cannot prevent someone disabling them later.
 
@@ -67,7 +73,7 @@ Ubuntu 18.04+ uses transient systemd user services; macOS 14+ uses one-shot laun
 
 Notification ownership is carried across successive rearms. Confirmed clearing records a short-lived ownership acknowledgment so stale execution copies cannot clear a reused desktop ID; these acknowledgments expire automatically after 30 days. Failed service removal retains execution ownership for later maintenance rather than deleting its retry record.
 
-Native notifications use the title `Codex Watch: <topic>`, a readable trigger explanation, a delivery status, and `Open chat: codex resume UUID`. A deadline says "The wait deadline was reached." A custom condition says "Condition met: <summary>", falling back to a readable event name or "The watched condition was met." A condition execution/protocol error says "Monitoring the condition failed." Supplied topics and summaries retain their spelling; generated prose uses sentence capitalization and punctuation. Exact event identifiers, raw phases and diagnostics stay in the chat/receipt.
+Native notifications use the title `Codex Watch: <topic>`, a readable trigger explanation, a delivery status, and `Open chat: codex resume UUID`. A deadline says "The wait deadline was reached." A custom condition says `Condition met: <summary>`, falling back to a readable event name or "The watched condition was met." A condition execution/protocol error says "Monitoring the condition failed." Supplied topics and summaries retain their spelling; generated prose uses sentence capitalization and punctuation. Exact event identifiers, raw phases and diagnostics stay in the chat/receipt.
 
 | Delivery outcome                              | Notification status                                                        |
 |-----------------------------------------------|----------------------------------------------------------------------------|

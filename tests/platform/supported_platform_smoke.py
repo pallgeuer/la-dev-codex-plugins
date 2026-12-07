@@ -102,6 +102,7 @@ def smoke_activated_launcher(environment):
 def smoke_watch(environment, temporary_root):
     """Exercise private Watch state, reusable snapshots, and stale-event admission."""
     script = TOOLKIT_ROOT / "skills" / "watch" / "scripts" / "watch.py"
+    run([str(script), "--help"], environment)
     watch = load_module("platform_watch", script)
     thread = "11111111-1111-4111-8111-111111111111"
     store = watch.Store(temporary_root / "watch home")

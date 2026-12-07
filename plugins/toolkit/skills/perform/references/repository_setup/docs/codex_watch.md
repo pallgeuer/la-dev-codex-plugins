@@ -6,27 +6,35 @@ Use `$toolkit:watch` to arrange an independent background wait and return automa
 
 Install the [Toolkit plugin](installation.md), restart Codex, and review/trust its bundled hooks through `/hooks`. Activate the intended chat with the helper's `activate` command, then submit a new ordinary prompt after trust so the hooks can establish readiness. Activation is safe to repeat and preserves any live watch and current readiness. Unenrolled chats perform no Watch-state writes during hooks. Perform remains explicitly invoked; Watch also supports normal implicit skill selection.
 
-Watch requires Python 3.6+ with only its standard library, a Codex CLI supporting `queue --thread --message --resume` and plugin lifecycle hooks (checked against CLI 0.174.0), and an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+. Automatic chat wake requires the existing Codex daemon. It does not need the repository's Python package. Windows and WSL are unsupported.
+For regular use, set up the [optional Watch allow rule](installation.md#optional-auto-allow-the-watch-helper) to avoid repeated command approvals. Hook trust remains separate. Codex offers to add or update the rule when needed and edits your rules only after you accept.
 
-Ask Codex, for example:
+Watch requires stable Codex CLI 0.166.0+, Python 3.6+ with only its standard library, trusted Toolkit hooks, and an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+. Automatic chat wake requires the existing Codex daemon. It does not need the repository's Python package. Windows and WSL are unsupported. See the [CLI compatibility policy](compatibility.md#codex-cli-compatibility) for the version boundary.
+
+Ask Codex explicitly:
 
 ```text
 $toolkit:watch Wait until the deployment finishes, with a maximum wait of four hours, then investigate the result and continue our approved work.
+```
+
+Or let Codex select Watch implicitly:
+
+```text
+Wait in the background until the deployment finishes, with a maximum wait of four hours. End your turn while waiting, then return to this chat to investigate the result and continue our approved work.
 ```
 
 For a non-mutating installation check, ask it to run the installed skill's `scripts/watch.py doctor`. Do not start a timer merely to check discovery.
 
 ## Use and reuse
 
-The helper takes the chat UUID from `CODEX_THREAD_ID`. Codex calls it by absolute installed-skill path:
+The helper takes the chat UUID from `CODEX_THREAD_ID`. Codex executes the installed helper directly by absolute path; these are agent calls, not commands you need to run manually:
 
 ```bash
-python3 /ABSOLUTE/SKILL/scripts/watch.py activate
-python3 /ABSOLUTE/SKILL/scripts/watch.py start --after 4h --label "Deployment monitoring"
-python3 /ABSOLUTE/SKILL/scripts/watch.py rearm
-python3 /ABSOLUTE/SKILL/scripts/watch.py cancel
-python3 /ABSOLUTE/SKILL/scripts/watch.py clear
-python3 /ABSOLUTE/SKILL/scripts/watch.py status
+/ABSOLUTE/SKILL/scripts/watch.py activate
+/ABSOLUTE/SKILL/scripts/watch.py start --after 4h --label "Deployment monitoring"
+/ABSOLUTE/SKILL/scripts/watch.py rearm
+/ABSOLUTE/SKILL/scripts/watch.py cancel
+/ABSOLUTE/SKILL/scripts/watch.py clear
+/ABSOLUTE/SKILL/scripts/watch.py status
 ```
 
 Only one generation is current per chat. Ordinary new prompts invalidate it automatically before model work; the worker observes cancellation within five seconds, and completed delivery outcomes remain visible. `cancel` keeps the definition and saved Python code, so Codex can `rearm` after handling an unrelated question without rewriting the condition. `clear` cancels and forgets the definition while preserving enrollment. `deactivate` additionally removes enrollment, invalidates late events, and stops future prompt-state writes. Enrollment expires after 30 inactive days, with active watches and pending delivery protected. After expiry, activate again and submit an ordinary prompt. New starts and rearms receive fresh UUIDs; hooks reject obsolete and duplicate event messages, including delayed messages already queued before cancellation.
@@ -36,6 +44,8 @@ Choose `--after 4h` for a fresh relative wait on every rearm, or `--at 2026-12-0
 For custom logic, use periodic probes or long-lived newline-delimited JSON event streams. Self-contained Python files are snapshotted for reuse; explicit argv supports other languages and external dependencies. Read the [condition and operations reference](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/plugins/toolkit/skills/watch/references/conditions.md) only when needed. A broken condition triggers a monitoring-error event immediately rather than retrying silently. The watcher does not launch, own, or stop the underlying job.
 
 ## Lifecycle and delivery
+
+For an unenrolled chat, both hooks return after checking for its activation marker, before opening SQLite, with no Watch-state writes or output for ordinary prompts. They still start Python and parse the hook input. In enrolled chats, `SessionStart` runs bounded cleanup and reconciliation on startup/resume, reporting interrupted executions such as watchers lost at reboot; compaction skips that maintenance. It does not cancel live watches or establish readiness. `UserPromptSubmit` establishes readiness, invalidates watches on ordinary new prompts, and admits only current, unconsumed Watch events. Hook commands and internal workers retain isolated Python startup; ordinary helper calls use its executable shebang.
 
 Ubuntu watchers are transient systemd user services; macOS watchers are one-shot launchd jobs outside login-start directories. They survive Codex/terminal closure. macOS condition attempts use additional supervised one-shot jobs; command guardians retain process-group ownership, use selectable child-exit signals, and clean up descendants when a controller dies. They do not restart after failure, logout, reboot, or manager shutdown, and install no boot/login automation. The next helper use reports interrupted executions without automatically restarting them or queueing old work. Explicit rearm remains available while the saved definition is retained.
 

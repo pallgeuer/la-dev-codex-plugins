@@ -33,6 +33,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+#### Background watches
+
+- Made the helper directly executable with a matching exact-path command allow rule and approval-controlled setup offer, while retaining isolated hooks and workers.
+- Documented per-skill requirements with Watch's stable Codex CLI 0.166.0+ minimum, concise rule setup, explicit/implicit invocation, hook roles and precise background continuation guidance.
+
 #### Project setup
 
 - Made the read-only Toolkit setup audits discoverable in both project-setup guide introductions, including the combined Python and language-agnostic audit.

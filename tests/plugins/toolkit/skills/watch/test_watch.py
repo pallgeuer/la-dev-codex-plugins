@@ -1210,6 +1210,23 @@ def wait_path(path, timeout=5):
     assert path.exists()
 
 
+@pytest.mark.parametrize("copied", [False, True])
+def test_executable_entry_point_handles_help_without_creating_state(tmp_path, copied):
+    script = SCRIPT
+    if copied:
+        folder = tmp_path / "plugin ' space \u03a9"
+        folder.mkdir()
+        script = folder / "watch.py"
+        shutil.copy2(str(SCRIPT), str(script))
+    home = tmp_path / "unused home"
+    result = subprocess.run([str(script), "--help"], cwd=str(tmp_path), env=dict(os.environ, CODEX_HOME=str(home)), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10, check=False)
+    assert result.returncode == 0
+    assert b"--thread" in result.stdout
+    assert b"--after" in result.stdout
+    assert not result.stderr
+    assert not home.exists()
+
+
 def test_unenrolled_hooks_do_not_create_or_modify_state(watch, tmp_path, monkeypatch, capsys):
     home = tmp_path / "unused home"
     monkeypatch.setenv("CODEX_HOME", str(home))
