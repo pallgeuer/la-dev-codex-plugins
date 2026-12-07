@@ -51,6 +51,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Project setup
 
+- Added permissions and command approval mode to the recommended Codex status line, placing usage allowances before token totals while retaining run state and task progress.
 - Made the read-only Toolkit setup audits discoverable in both project-setup guide introductions, including the combined Python and language-agnostic audit.
 
 #### Computer administration

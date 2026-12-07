@@ -64,13 +64,15 @@ The following is one possible TUI setup for a detailed status line and informati
 
 ```toml
 [tui]
-status_line = ["project-name", "git-branch", "model-with-reasoning", "run-state", "task-progress", "context-used", "total-input-tokens", "total-output-tokens", "five-hour-limit", "weekly-limit", "thread-title", "session-id"]
+status_line = ["project-name", "git-branch", "model-with-reasoning", "permissions", "approval-mode", "run-state", "task-progress", "context-used", "five-hour-limit", "weekly-limit", "total-input-tokens", "total-output-tokens", "thread-title", "session-id"]
 terminal_title = ["activity", "project-name"]
 theme = "catppuccin-mocha"
 show_tooltips = false
 copy_on_select = "auto"
 right_click_paste = "off"
 ```
+
+The status line shows project and branch, model and reasoning, permissions and command approval mode, run state and task progress, context used, five-hour and weekly allowances remaining, input/output token totals, then chat title and ID. `permissions` shows the active permission profile or sandbox mode; `approval-mode` shows how command approvals are handled.
 
 These are optional personal preferences. Use `/theme` to preview and save another theme; `show_tooltips = false` hides welcome-screen onboarding tips. `copy_on_select = "auto"` copies mouse selections on release where Codex's terminal detection enables it. `right_click_paste = "off"` disables Codex's fullscreen right-click paste fallback, while the terminal's own paste binding remains available. Both mouse settings are current settings defined in [Codex's TUI configuration](https://github.com/openai/codex/blob/main/codex-rs/config/src/types.rs). Newer optional TUI settings may require a CLI newer than the marketplace's minimum supported version; update the CLI or omit an unsupported preference. See [CLI customization](https://learn.chatgpt.com/docs/cli-customization).
 
