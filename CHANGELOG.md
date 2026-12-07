@@ -64,6 +64,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer administration
 
+- Added Git branch housekeeping to spring-clean planning, with per-run upstream/remote scope choices and individual review of unused local work.
+
 - Added canonical workspace configuration, independent recurring maintenance with separate verified-setup/cleanup provenance, and a read-only portable checker; expanded the local spring-clean action and grouped owned sources under automation/.
 
 - Added `.idea/` exclusions, recommended project-scoped Git add/fetch allowances with explicit acceptance, conditional KDE configuration guidance and an optional Bash workspace shortcut.
