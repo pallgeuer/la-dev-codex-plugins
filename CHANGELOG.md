@@ -37,6 +37,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Made the helper directly executable with a matching exact-path command allow rule and approval-controlled setup offer, while retaining isolated hooks and workers.
 - Documented per-skill requirements with Watch's stable Codex CLI 0.166.0+ minimum, concise rule setup, explicit/implicit invocation, hook roles and precise background continuation guidance.
+- Organized Watch around its complete activation-to-cleanup workflow, with targeted links to separate lifecycle, trigger-authoring, operations and implementation references.
 
 #### Project setup
 

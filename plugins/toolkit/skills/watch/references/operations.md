@@ -1,0 +1,92 @@
+# Watch operations
+
+Read this to inspect watches, understand receipts, diagnose problems or request cleanup. For lifecycle changes, read the relevant [workflow section](workflow.md); implementation explanations live in [internals](internals.md).
+
+- [Status and list](#status-and-list)
+- [Doctor](#doctor)
+- [Garbage collection](#garbage-collection)
+- [Delivery receipts and notifications](#delivery-receipts-and-notifications)
+- [Troubleshooting](#troubleshooting)
+- [Command approvals](#command-approvals)
+
+## Status and list
+
+Codex calls the installed helper directly:
+
+```bash
+/ABSOLUTE/SKILL/scripts/watch.py status
+/ABSOLUTE/SKILL/scripts/watch.py list
+```
+
+`status` reports the current chat (or an explicitly selected `--thread UUID`). `list` returns a `watches` array for registered chats in the active Codex home's Watch state, including saved definitions and completed receipts. It is not limited to running workers.
+
+| Field        | Interpretation                                                                                              |
+|--------------|-------------------------------------------------------------------------------------------------------------|
+| `thread`     | Exact owning chat UUID.                                                                                     |
+| `activated`  | The chat has an activation marker.                                                                          |
+| `hook_ready` | The required prompt-hook revision and genuine-prompt observation match.                                     |
+| `saved`      | A reusable definition exists.                                                                               |
+| `valid`      | The generation is still current and has not been invalidated; this does not mean a worker is still waiting. |
+| `admitted`   | The current generation's event passed the prompt hook; this does not establish successful development work. |
+| `receipt`    | Latest execution/delivery record, or null if absent.                                                        |
+
+Use the receipt's `id` and `label` (topic) to identify the execution, and its `phase` to distinguish waiting, queued, cancelled, failed or interrupted work. Delivery outcomes include `queued`, `submission-failed` and `submission-uncertain`. Inspect errors/diagnostics and the queue/wake fields when present; validity alone is not proof of delivery or event admissibility.
+
+Both commands perform opportunistic housekeeping and may report `maintenance.interrupted` or `maintenance.diagnostics`. `status` also refreshes this enrolled chat's activity timestamp, which can extend saved-definition retention; completed receipt expiry remains fixed. For a read-only prerequisite check, use [doctor](#doctor). See [storage and retention](internals.md#storage-and-retention) for expiry details.
+
+## Doctor
+
+```bash
+/ABSOLUTE/SKILL/scripts/watch.py doctor
+```
+
+`doctor` checks the native manager and required Codex queue options, reports the notification backend and state location, and reports activation/readiness for the selected chat. It does not enroll a chat, start a timer, send a message, run cleanup or migrate persistent state. Missing prerequisites produce a diagnostic instead of a successful report.
+
+The chat defaults to `CODEX_THREAD_ID`; without a selected chat, activation/readiness fields are false. Supply `--codex /ABSOLUTE/PATH/codex` when Codex is not on the launch PATH. Do not interpret prerequisite success as proof of actual idle wake or desktop presentation. Follow [activation](workflow.md#activate-a-chat) for readiness; never simulate the hook.
+
+## Garbage collection
+
+```bash
+/ABSOLUTE/SKILL/scripts/watch.py gc
+```
+
+Routine helper use already performs bounded cross-chat maintenance. `gc` requests a full sweep: reconcile registered executions and ownership, expire eligible definitions/receipts/markers, retry deferred service/notification cleanup and reclaim database space. Active work and pending delivery remain protected. Native calls are individually bounded, but a full sweep has no single short overall maintenance budget.
+
+Cleanup is opportunistic, not a periodic daemon or boot task; it does not depend on chats acknowledging triggers. Failed native cleanup retains ownership for a later retry. Neither maintenance nor reboot recovery replays delivery or rearms old work. See [retention](internals.md#storage-and-retention) and [maintenance budgets](internals.md#maintenance-budgets).
+
+## Delivery receipts and notifications
+
+A trigger causes one queue-submission attempt. `queue_accepted` distinguishes acceptance from failed or uncertain submission; `wake_clean` distinguishes a clean resume request from a warning. A queued receipt or admitted event does not establish that a model turn ran or completed its intended work. Investigate actual task state before continuing. Open the chat manually if wake is unavailable; do not retry an uncertain submission and risk duplication. For persistence and recovery, see [delivery internals](internals.md#delivery-and-recovery).
+
+Native notifications use the title `Codex Watch: <topic>`, a readable trigger explanation, a delivery status, and `Open chat: codex resume UUID`. A deadline says "The wait deadline was reached." A custom condition says `Condition met: <summary>`, falling back to a readable event name or "The watched condition was met." A condition execution/protocol error says "Monitoring the condition failed." Supplied topics and summaries retain their spelling; generated prose uses sentence capitalization and punctuation. Exact event identifiers, raw phases and diagnostics stay in the chat/receipt.
+
+| Delivery outcome                              | Notification status                                                        |
+|-----------------------------------------------|----------------------------------------------------------------------------|
+| Chat message accepted; wake request succeeded | Codex was asked to resume working.                                         |
+| Chat message accepted; wake unconfirmed       | Chat message queued. Open the chat to check whether Codex resumed working. |
+| Submission failed                             | Chat message could not be sent. Open the chat to check.                    |
+| Submission uncertain                          | Chat message delivery could not be confirmed. Open the chat to check.      |
+
+An internal Watch failure says "Something went wrong. Open the chat to check what happened." and includes any known delivery result, without presenting a known successful delivery as a failure. Tracked persistent alerts and transient fallback alerts use the same presentation. Open the chat with the displayed command; if Codex is still idle, ask it to continue the approved task. Cancellation, supersession, and interruption discovered after reboot do not post desktop alerts. Notification-backend failures remain in receipts without recursively generating alerts.
+
+Linux requests resident, non-expiring Freedesktop notifications through `gdbus`; persistence remains desktop-controlled. macOS uses `osascript`; enable alerts in macOS notification settings if desired. Neither adapter changes settings or installs dependencies. Notification failure does not undo queue delivery.
+
+Notifications are an attention aid, not the durable delivery receipt. Clearing/replacement limitations are explained under [notification ownership](internals.md#notification-ownership).
+
+## Troubleshooting
+
+| Symptom                                                              | Next step                                                                                                                                                                                                  |
+|----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Starting is refused or `needs_prompt` is true                        | Review `/hooks`, activate, and obtain a genuine ordinary prompt as described under [activation](workflow.md#activate-a-chat).                                                                              |
+| Native manager, queue command or notification backend is unavailable | Run [doctor](#doctor), follow its diagnostic and respect existing installation permissions. Do not bypass hook trust or install/reconfigure services to force a start.                                     |
+| A condition fails or a stream ends before readiness                  | Inspect the receipt's diagnostics and check [protocol/failure rules](conditions.md#event-protocol-and-failures), timeouts and [execution context](conditions.md#files-dependencies-and-execution-context). |
+| A message is queued but the chat stays idle                          | Check the queue/wake receipt and existing daemon availability; open the chat manually. Queue acceptance is separate from wake success.                                                                     |
+| A delayed event is blocked                                           | Compare its ID with the current receipt. Cancelled, superseded, duplicate, modified and expired events are intentionally blocked; see [invalidation](internals.md#hooks-and-invalidation).                 |
+| Work was interrupted after logout/reboot                             | Inspect the receipt and actual job state, then explicitly [rearm](workflow.md#rearm-or-replace-a-watch) if still authorized.                                                                               |
+| Cleanup reports remaining diagnostics                                | Use [gc](#garbage-collection) when a full sweep is needed; failed cleanup ownership is preserved for retry.                                                                                                |
+
+## Command approvals
+
+If a helper launch needed manual approval, or its rule is known to be missing/outdated, offer the [optional exact-path rule](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/installation.md#optional-auto-allow-the-watch-helper). Do not edit the active Codex home's `rules/default.rules` unless the user accepts. It covers all helper arguments, including custom OS-user conditions. Codex calls the executable helper directly to match the rule; helper-path changes require updating it. Hook trust through `/hooks` remains separate.
+
+To verify a rule without launching Watch, run `codex execpolicy check --rules ~/.codex/rules/default.rules -- /EXACT/INSTALLED/PATH/watch.py status`, substituting the active rules and helper paths. Check the matching helper rule and final decision; stricter rules can override an allow. See [Codex command rules](https://learn.chatgpt.com/docs/agent-configuration/rules). A rule trusts the file at its literal path, not a content hash; same-path refreshes retain that permission.

@@ -1,0 +1,48 @@
+# Watch internals
+
+Read only the section relevant to a question about implementation or guarantees. Routine use belongs in [workflow](workflow.md); practical diagnosis and receipt interpretation belong in [operations](operations.md).
+
+- [Hooks and invalidation](#hooks-and-invalidation)
+- [Process supervision and interruption](#process-supervision-and-interruption)
+- [Delivery and recovery](#delivery-and-recovery)
+- [Storage and retention](#storage-and-retention)
+- [Notification ownership](#notification-ownership)
+- [Maintenance budgets](#maintenance-budgets)
+
+## Hooks and invalidation
+
+Unenrolled hooks check for the activation marker and return before opening SQLite, with no Watch-state writes or output for ordinary prompts; Python startup and input parsing still occur. In enrolled chats, `SessionStart` runs bounded reconciliation and cleanup on startup/resume, reporting interrupted executions without cancelling live watches or establishing readiness; compaction skips that maintenance.
+
+Hooks run synchronously before prompts. A whole JSON object containing the exact integer marker `"toolkit_watch":1` is reserved for Watch events, even with extra fields such as a question. Ordinary prompts, including ordinary text containing event JSON, invalidate the current generation. Reserved envelopes must exactly match the current receipt and be unconsumed. Invalid, modified, old, cancelled, duplicate, and expired events are blocked before model work. Invalidation preserves completed queue/wake outcomes and any late delivery results instead of replacing their phase with cancelled. Watch event admission fails closed. Ordinary prompts may proceed after a database error only when their independent invalidation marker was written safely, or when there was no existing Watch state. Hooks add no ordinary model context and do not cancel on turn end or compaction. Review/trust them through `/hooks`; changed hook code requires renewed trust. Arming requires the current `UserPromptSubmit` hook revision to have executed in this chat; session startup alone does not establish readiness. Keep the hooks enabled while using Watch; that check cannot prevent someone disabling them later.
+
+Ordinary prompts advance their marker before opening SQLite, so database contention cannot make an earlier event valid again. If a marker cannot be written while Watch state may exist, the prompt is blocked with an error; otherwise a database failure can warn while allowing the prompt. Explicit cancellation likewise writes its marker first.
+
+## Process supervision and interruption
+
+Ubuntu 18.04+ uses transient systemd user services; macOS 14+ uses one-shot launchd jobs outside login-start directories. Missing managers cause an explicit failure, without detached-process fallback. On macOS, each custom-condition attempt is also a separately tracked one-shot launchd job. Its supervisor checks the watcher service, cancellation marker, and deadline; an absent watcher ends the condition. Every command uses a process-group guardian that keeps its group ID reserved until cleanup and selects on controller-pipe closure and POSIX child-exit notification, with a five-second fallback check. It terminates descendants if the controller dies. Native condition ownership and payloads remain tracked until result consumption and confirmed service removal. Neither service restarts, survives reboot, nor installs startup automation. Terminal closure is supported; desktop logout or manager shutdown can interrupt execution. External SIGTERM/SIGINT before delivery is recorded as interruption, distinct from deliberate generation cancellation; already known delivery outcomes remain intact. A later helper invocation reports interrupted watches without queueing old work or rearming them. `rearm` is an explicit new start.
+
+Unlike ordinary executable helper calls, trusted hook commands, worker bootstraps and Python condition subprocesses explicitly use isolated Python startup. For dependencies and inherited environment, see [execution context](conditions.md#files-dependencies-and-execution-context).
+
+## Delivery and recovery
+
+The worker submits one compact JSON event using `codex queue --thread UUID --message TEXT --resume`. No workflow instructions or raw condition output are appended. Receipt fields distinguish queue acceptance, a clean wake request, submission failure, and uncertainty. CLI exit zero with a resume warning still means queued; it does not prove a model turn ran. No submission is retried, including timeout cases where acceptance is uncertain. Transient SQLite locks are retried while independent generation markers preserve cancellation and replacement. Observed triggers and delivery/notification outcomes are journaled privately until persistence succeeds; permanent storage errors independently attempt a failure record and a current-generation alert. Successfully posted alerts retain ownership journals. If journaling is unavailable, the fallback requests a transient alert (ten seconds on Linux); native desktop settings, especially macOS notification style, still control presentation. Recovery never replays queue delivery after worker death or reboot. Open the chat manually if necessary. Automatic wake requires an existing daemon; the helper neither starts nor reconfigures one. Only local Codex sessions are supported in this version.
+
+Queue delivery uses the durable Watch state directory, so removal of the condition directory does not prevent returning to the chat.
+
+## Storage and retention
+
+State is local to `${CODEX_HOME:-~/.codex}/toolkit/watchers/`: private SQLite state, small per-chat invalidation markers, and temporary private runtime directories.
+
+Owned paths are indexed before creation. Markers and their single fixed interrupted-write file are reaped together; expiry is serialized with activation and prompt updates. One saved definition and latest receipt are kept per chat. Definitions expire after 30 inactive days; completed receipts expire 30 days after completion without inspection or cancellation extending that timestamp. Admission enforces receipt age atomically even if housekeeping has not run. A watch running for over 30 days can still deliver a newly generated event. Payloads disappear when execution ends; later helper use reaps abandoned executions/registrations, expires definitions and receipts across chats, and reclaims database space. `clear` removes reusable code immediately; the small latest receipt remains until expiry or replacement so delayed events can be classified. State migrations have explicit additive revision numbers and run atomically with ownership backfills. The compatible layout major remains readable by already-running worker snapshots; unknown revisions fail without overwriting data. Read-only diagnostics do not migrate state. No transcripts, credentials, or full shell environment are saved.
+
+## Notification ownership
+
+Notification ownership is carried across successive rearms. Confirmed clearing records a short-lived ownership acknowledgment so stale execution copies cannot clear a reused desktop ID; these acknowledgments expire automatically after 30 days. Failed service removal retains execution ownership for later maintenance rather than deleting its retry record.
+
+Linux notification IDs are scoped to the bus and unique notification-server owner before clearing/replacement; macOS does not promise programmatic clearing or replacement.
+
+Presentation and delivery-status wording are documented under [delivery receipts and notifications](operations.md#delivery-receipts-and-notifications).
+
+## Maintenance budgets
+
+Cancellation invalidates a generation immediately; monitoring checks cancellation at intervals of up to five seconds. Workers wake earlier for probes and deadlines. An already-started queue submission may finish after cancellation; hooks block its obsolete event. Notification clearing has a one-second shared budget and failed clearing is queued for later housekeeping. Posting and clearing use one private lock so cleanup cannot close a concurrently replaced notification. Automatic cross-chat maintenance reads indexed batches, advances each item before external work, and uses a one-second work budget; session-start maintenance gets two seconds. Targeted cancellation runs first. Explicit `gc` performs a full sweep with bounded individual native calls. `doctor` does not run cleanup. Prompt hooks share one four-second internal budget including marker locks and notification cleanup; session hooks share eight seconds, leaving headroom below their external timeouts.
