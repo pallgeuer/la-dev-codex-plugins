@@ -29,6 +29,7 @@ def watch(monkeypatch):
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "inspect_session", lambda *_args, **_kwargs: module.SessionInspection({"state": "unknown"}))
     monkeypatch.setattr(module, "hook_inventory", lambda *_args, **_kwargs: {"state": "unknown", "diagnostic": "Isolated lifecycle test"})
     return module
 
@@ -1549,7 +1550,8 @@ def test_doctor_does_not_create_state_or_enroll_a_chat(watch, tmp_path, tools, m
 def test_cli_readiness_reports_the_appropriate_setup_step(watch, store, tools, manager, monkeypatch, capsys, action):
     monkeypatch.setenv("CODEX_HOME", str(store.home))
     monkeypatch.setattr(watch, "Native", lambda _store: manager)
-    monkeypatch.setattr(watch, "hook_inventory", lambda *_args: {"state": "needs-review"})
+    monkeypatch.setattr(watch, "hook_inventory", lambda *_args, **_kwargs: {"state": "needs-review"})
+    monkeypatch.setattr(watch, "inspect_session", lambda *_args, **_kwargs: watch.SessionInspection({"state": "needs-review"}))
     assert watch.main([action, "--thread", THREAD, "--codex", str(tools[0])]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["hook_ready"]

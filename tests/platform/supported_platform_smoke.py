@@ -134,6 +134,18 @@ def smoke_watch(environment, temporary_root):
     finally:
         connection.close()
         right.close()
+    bootstrap_home = temporary_root / "watch bootstrap home"
+    assert watch.unenrolled_prompt(bootstrap_home, {"session_id": thread, "turn_id": thread})
+    cache = watch.Bootstrap(bootstrap_home)
+    receipt = cache.candidate(thread)
+    assert receipt is not None
+    assert not (cache.root / "state.sqlite").exists()
+    with contextlib.closing(watch.Store(bootstrap_home)) as state:
+        state.activate(thread)
+        evidence = watch.VerifiedBootstrap(receipt, state.epochs.read(thread), watch.SessionInspection({"state": "trusted"}, thread))
+        assert state.adopt_bootstrap(thread, evidence)
+        assert state.ready(thread)
+    assert cache.candidate(thread) is None
 
 
 def smoke_bounded_process(environment):

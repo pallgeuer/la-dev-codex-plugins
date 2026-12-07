@@ -43,6 +43,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Background watches
 
+- Enabled first use during the original prompt using bounded, expiring hook-execution receipts verified against the current running turn, with automatic repair of malformed cache data and the existing extra-prompt fallback when verification is unavailable.
 - Made the helper directly executable with a matching exact-path command allow rule and approval-controlled setup offer, while retaining isolated hooks and workers.
 - Documented per-skill requirements with Watch's stable Codex CLI 0.166.0+ minimum, concise rule setup, explicit/implicit invocation, hook roles and precise background continuation guidance.
 - Organized Watch around its complete activation-to-cleanup workflow, with targeted links to separate lifecycle, trigger-authoring, operations and implementation references.

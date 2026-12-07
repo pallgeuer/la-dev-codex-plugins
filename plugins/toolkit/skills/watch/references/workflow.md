@@ -22,15 +22,17 @@ Codex activates the intended chat and follows the returned `readiness.next_actio
 
 Activation enrolls the chat and is safe to repeat: it preserves a live watch and current readiness. The [readiness result](operations.md#readiness-results) distinguishes missing/disabled hooks, actual approval needs, enrollment and prompt observation. Do not infer missing trust from `hook_ready: false` or `needs_prompt: true`. Reviewing and trusting hooks in `/hooks` is the user's responsibility, requested only when indicated by the result or an actual hook-approval failure.
 
-For `send-prompt`, end the turn and ask the user to submit a new ordinary prompt. Only a genuine `UserPromptSubmit` hook establishes readiness; session startup alone does not. Never manufacture a prompt or invoke the hook manually. Keep Toolkit's hooks enabled while using Watch. For hook mechanics, see [hooks and invalidation](internals.md#hooks-and-invalidation).
+Activation can establish readiness during the original turn by verifying a cached receipt from its genuine `UserPromptSubmit` hook against the chat's current running turn. When it reports `start`, proceed immediately without requesting another prompt. The receipt is bounded metadata, not enrollment or permission. For cache limits and the handoff, see [first-use evidence](internals.md#first-use-evidence).
 
-The helper takes the exact chat UUID from `CODEX_THREAD_ID`; use `--thread UUID` only when explicitly targeting another chat. Idle enrollment expires after 30 inactive days, with active watches and pending delivery protected. After expiry, activate again and ask the user to submit an ordinary prompt. Definitions and receipts have separate [retention rules](internals.md#storage-and-retention).
+For `send-prompt`, the evidence was absent or could not be verified. End the turn and ask the user to submit a new ordinary prompt; once enrolled, the ordinary prompt hook establishes readiness through the existing path. Session startup alone does not. Never manufacture a prompt or invoke the hook manually. Keep Toolkit's hooks enabled while using Watch. For hook mechanics, see [hooks and invalidation](internals.md#hooks-and-invalidation).
+
+The helper takes the exact chat UUID from `CODEX_THREAD_ID`; use `--thread UUID` only when explicitly targeting another chat. Idle enrollment expires after 30 inactive days, with active watches and pending delivery protected. After expiry, activate again and follow the reported next action. Definitions and receipts have separate [retention rules](internals.md#storage-and-retention).
 
 ### Review updated hooks
 
 After a plugin update, `/hooks` sometimes does not offer review/trust for the updated hooks in an already-open chat. The most reliable recovery in that situation is for the user to close and resume the current chat, then complete the hook review/trust prompt shown at startup. Give the user `codex resume UUID` with this chat's actual UUID, taken from `CODEX_THREAD_ID`.
 
-Codex must direct the user to perform the review. It cannot grant the user's hook trust or manufacture the subsequent ordinary prompt. After review, Codex can repeat `activate` safely if needed, then ask the user to send a new ordinary prompt before starting a watch. Resuming the chat alone does not establish Watch readiness.
+Codex must direct the user to perform the review. It cannot grant the user's hook trust or manufacture a prompt. After review, Codex can repeat `activate` safely and follow its next action. The user's ordinary prompt after startup review can supply first-use evidence, avoiding a second prompt solely for activation. Resuming alone does not establish Watch readiness.
 
 ## Start a watch
 
@@ -86,11 +88,11 @@ A new `start` replaces the definition. Only one generation is current per chat; 
 /ABSOLUTE/SKILL/scripts/watch.py deactivate
 ```
 
-| Command      | Monitoring                     | Saved definition/code | Chat enrollment                   |
-|--------------|--------------------------------|-----------------------|-----------------------------------|
-| `cancel`     | Cancel the current generation. | Keep for rearm.       | Keep.                             |
-| `clear`      | Cancel the current generation. | Forget.               | Keep.                             |
-| `deactivate` | Cancel the current generation. | Forget.               | Remove; stop prompt-state writes. |
+| Command      | Monitoring                     | Saved definition/code | Chat enrollment                                          |
+|--------------|--------------------------------|-----------------------|----------------------------------------------------------|
+| `cancel`     | Cancel the current generation. | Keep for rearm.       | Keep.                                                    |
+| `clear`      | Cancel the current generation. | Forget.               | Keep.                                                    |
+| `deactivate` | Cancel the current generation. | Forget.               | Remove; retain only the optional first-use receipt path. |
 
 Ordinary new prompts invalidate the current generation automatically before model work. Rearm explicitly if the approved task still needs a wait. Cancellation invalidates immediately; monitoring observes it within five seconds and stops condition descendants, never the underlying job. Cancellation also attempts to clear owned notifications. An already-started queue submission may finish later; the hooks block its obsolete message. For races and ownership, see [hooks](internals.md#hooks-and-invalidation) and [notification ownership](internals.md#notification-ownership).
 

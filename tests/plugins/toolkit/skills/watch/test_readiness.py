@@ -120,7 +120,7 @@ def server_frame(data, opcode=1, final=True):
 
 
 @contextlib.contextmanager
-def daemon(watch, tmp_path, monkeypatch, loaded, fresh, mode="normal"):
+def daemon(watch, tmp_path, monkeypatch, loaded, fresh, mode="normal", turns=None):
     path = tmp_path / "ws"
     listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     listener.bind(str(path))
@@ -148,13 +148,17 @@ def daemon(watch, tmp_path, monkeypatch, loaded, fresh, mode="normal"):
                 connection.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + digest + b"\r\n\r\n")
                 if mode == "bad-handshake":
                     return
-                for payload in ({"userAgent": "test/0.174.0"}, {"data": [loaded]}, {"data": [fresh]}):
+                responses = [{"userAgent": "test/0.174.0"}, {"data": [loaded]}, {"data": [fresh]}]
+                if turns is not None:
+                    responses.append({"data": turns})
+                for payload in responses:
                     request = client_frame(connection)
                     if request.get("method") == "initialized":
                         calls.append(request)
                         request = client_frame(connection)
                     calls.append(request)
-                    response = {"error": {"code": -32600}} if mode == "rpc-error" and request["method"] == "hooks/list" else {"result": payload}
+                    failed = (mode == "rpc-error" and request["method"] == "hooks/list") or (mode == "turn-error" and request["method"] == "thread/turns/list")
+                    response = {"error": {"code": -32600}} if failed else {"result": payload}
                     response["id"] = request["id"]
                     data = json.dumps(response).encode()
                     if mode == "fragmented":
@@ -294,3 +298,36 @@ def test_unsafe_socket_is_not_connected(watch, tmp_path, monkeypatch):
     path.write_text("not a socket")
     monkeypatch.setattr(watch, "command", lambda *_args, **_kwargs: {"stdout": json.dumps({"status": "running", "socketPath": str(path)}), "returncode": 0, "stop": None})
     assert watch.hook_inventory(tmp_path, THREAD, "/fake/codex")["state"] == "unknown"
+
+
+def test_activation_turn_lookup_returns_no_conversation_items(watch, tmp_path, monkeypatch):
+    turn = {"id": THREAD, "status": "inProgress", "itemsView": "notLoaded", "items": []}
+    with daemon(watch, tmp_path, monkeypatch, inventory(), inventory(content=True), turns=[turn]) as calls:
+        result = watch.inspect_session(tmp_path / "home", THREAD, "/fake/codex", need_turn=True)
+    assert result.hooks == {"state": "trusted"}
+    assert result.turn == THREAD
+    assert calls[-1] == {"id": 4, "method": "thread/turns/list", "params": {"threadId": THREAD, "limit": 1, "sortDirection": "desc", "itemsView": "notLoaded"}}
+
+
+@pytest.mark.parametrize(
+    "turns",
+    [
+        [],
+        [{"id": THREAD, "status": "completed", "itemsView": "notLoaded", "items": []}],
+        [{"id": THREAD, "status": "inProgress", "itemsView": "full", "items": []}],
+        [{"id": "invalid", "status": "inProgress", "itemsView": "notLoaded", "items": []}],
+    ],
+)
+def test_invalid_or_inactive_turn_cannot_supply_bootstrap_proof(watch, tmp_path, monkeypatch, turns):
+    with daemon(watch, tmp_path, monkeypatch, inventory(), inventory(content=True), turns=turns):
+        result = watch.inspect_session(tmp_path / "home", THREAD, "/fake/codex", need_turn=True)
+    assert result.hooks["state"] == "trusted"
+    assert result.turn is None
+
+
+def test_turn_rpc_failure_preserves_successful_hook_trust(watch, tmp_path, monkeypatch):
+    with daemon(watch, tmp_path, monkeypatch, inventory(), inventory(content=True), mode="turn-error", turns=[]):
+        result = watch.inspect_session(tmp_path / "home", THREAD, "/fake/codex", need_turn=True)
+    assert result.hooks == {"state": "trusted"}
+    assert result.turn is None
+    assert result.turn_diagnostic

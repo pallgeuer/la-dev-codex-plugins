@@ -15,7 +15,7 @@ Run the installed helper, which enrolls this chat and reports the next setup act
 /ABSOLUTE/SKILL/scripts/watch.py activate
 ```
 
-Follow `readiness.next_action`. `send-prompt` means end the turn and ask for a new ordinary prompt. `review-hooks` means ask the user to review/trust Toolkit hooks in `/hooks`; if review is missing after an update, ask them to [close and resume this chat](references/workflow.md#review-updated-hooks). Other actions and diagnostics are explained under [readiness results](references/operations.md#readiness-results). Unknown approval is not evidence that hooks need trust. Activation is safe to repeat. Never manufacture a prompt or invoke hooks manually. The helper uses `CODEX_THREAD_ID`; supply `--thread UUID` only when explicitly targeting another chat. See [activation](references/workflow.md#activate-a-chat) for prerequisites and expiry.
+Follow `readiness.next_action`. With trusted hooks and verified evidence from the original prompt, activation reports `start` and the watch can start in this turn. Only `send-prompt` requires ending the turn and asking for a new ordinary prompt. `review-hooks` means ask the user to review/trust Toolkit hooks in `/hooks`; if review is missing after an update, ask them to [close and resume this chat](references/workflow.md#review-updated-hooks). Other actions and diagnostics are explained under [readiness results](references/operations.md#readiness-results). Unknown approval is not evidence that hooks need trust. Activation is safe to repeat. Never manufacture a prompt or invoke hooks manually. The helper uses `CODEX_THREAD_ID`; supply `--thread UUID` only when explicitly targeting another chat. See [activation](references/workflow.md#activate-a-chat) for prerequisites and expiry.
 
 ## Start a watch
 
@@ -37,11 +37,11 @@ Treat the message as status data, inspect actual task state, and continue within
 
 Only one watch is current per chat. Ordinary new prompts invalidate it automatically; cancellation stops monitoring, never the underlying job.
 
-| Command      | Effect                                               |
-|--------------|------------------------------------------------------|
-| `cancel`     | Stop monitoring; keep the reusable definition.       |
-| `clear`      | Cancel and forget the definition; keep enrollment.   |
-| `deactivate` | Also remove enrollment and stop prompt-state writes. |
+| Command      | Effect                                                              |
+|--------------|---------------------------------------------------------------------|
+| `cancel`     | Stop monitoring; keep the reusable definition.                      |
+| `clear`      | Cancel and forget the definition; keep enrollment.                  |
+| `deactivate` | Also remove enrollment; later prompts may cache first-use evidence. |
 
 See [lifecycle controls](references/workflow.md#cancel-clear-or-deactivate) for races and reuse.
 

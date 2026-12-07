@@ -58,11 +58,13 @@ The chat defaults to `CODEX_THREAD_ID`; without a selected chat, activation/read
 | `hooks-changed`     | `resume-chat`   | Loaded declarations, enablement or trust differ from the directory configuration. Ask the user to close/resume and complete review if prompted, then check again.                        |
 | `not-activated`     | `activate`      | Run activation. False readiness before enrollment is normal, including with already trusted hooks.                                                                                       |
 | `needs-prompt`      | `send-prompt`   | Ask for a genuine ordinary prompt after activation. If that still fails, investigate hook failures instead of repeatedly requesting prompts.                                             |
-| `ready`             | `start`         | The current helper revision observed the required genuine prompt. Starting is permitted.                                                                                                 |
+| `ready`             | `start`         | A genuine prompt executed the current helper revision while enrolled, or its first-use receipt was verified for the current turn. Starting is permitted.                                 |
 
 `readiness.hooks.state` is `trusted`, `needs-review`, `disabled`, `missing`, `changed` or `unknown`. An unavailable, unsupported, ambiguous or timed-out API check reports `unknown` with a diagnostic. Unknown never means untrusted: enrollment and the genuine-prompt handshake still determine the next action, and a completed handshake can still permit starting. Actual hook-approval failures take precedence over a prior successful check. Do not bypass trust, invoke hooks manually, or start/reconfigure a server to obtain a diagnostic.
 
 The query has a six-second total budget and connects only to the existing local daemon. Remote-only, in-process (`--no-daemon`) or unloaded chats may not be queryable and use the unknown fallback. Results describe the daemon's selected loaded chat and fresh directory configuration; session overrides may differ from directory defaults. See [hook inspection limits](internals.md#hook-readiness-inspection) for cached approval and update limitations.
+
+First-use activation additionally requires a recent receipt matching the current helper revision, trusted hook inspection and the selected chat's current running turn. It shares the inspection budget and returns `start` immediately on success. Missing, evicted, expired or unverifiable evidence falls back to `send-prompt` with an explanation. Diagnostics never consume receipts or enroll chats. Already-enrolled chats retain their genuine-prompt path even if inspection is unavailable. See [first-use evidence](internals.md#first-use-evidence).
 
 ## Garbage collection
 
@@ -70,7 +72,7 @@ The query has a six-second total budget and connects only to the existing local 
 /ABSOLUTE/SKILL/scripts/watch.py gc
 ```
 
-Routine helper use already performs bounded cross-chat maintenance. `gc` requests a full sweep: reconcile registered executions and ownership, expire eligible definitions/receipts/markers, retry deferred service/notification cleanup and reclaim database space. Active work and pending delivery remain protected. Native calls are individually bounded, but a full sweep has no single short overall maintenance budget.
+Routine helper use already performs bounded cross-chat maintenance. `gc` requests a full sweep: reconcile registered executions and ownership, expire eligible definitions/receipts/markers, retry deferred service/notification cleanup, prune or repair the disposable first-use cache, and reclaim database space. Active work and pending delivery remain protected. Native calls are individually bounded, but a full sweep has no single short overall maintenance budget.
 
 Cleanup is opportunistic, not a periodic daemon or boot task; it does not depend on chats acknowledging triggers. Failed native cleanup retains ownership for a later retry. Neither maintenance nor reboot recovery replays delivery or rearms old work. See [retention](internals.md#storage-and-retention) and [maintenance budgets](internals.md#maintenance-budgets).
 
