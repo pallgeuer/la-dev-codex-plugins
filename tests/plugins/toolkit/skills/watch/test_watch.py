@@ -1,6 +1,7 @@
 """Behavioral coverage for independent Watch lifecycles and prompt admission."""
 
 import base64
+import contextlib
 import importlib.util
 import io
 import json
@@ -1556,6 +1557,29 @@ def test_cli_readiness_reports_the_appropriate_setup_step(watch, store, tools, m
     result = json.loads(capsys.readouterr().out)
     assert result["hook_ready"]
     assert result["readiness"]["next_action"] == "review-hooks"
+    assert result["readiness"]["activated"]
+
+
+@pytest.mark.parametrize(
+    ("state", "action"), [("trusted", "activate"), ("unknown", "activate"), ("needs-review", "review-hooks"), ("disabled", "enable-hooks"), ("missing", "inspect-hooks"), ("changed", "resume-chat")]
+)
+def test_start_without_activation_identifies_missing_enrollment(watch, tmp_path, tools, monkeypatch, capsys, state, action):
+    home = tmp_path / "never activated"
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    monkeypatch.setattr(watch, "Native", lambda _store: object())
+    monkeypatch.setattr(watch, "hook_inventory", lambda *_args: {"state": state})
+    assert watch.main(["start", "--thread", THREAD, "--codex", str(tools[0]), "--after", "30s", "--label", "Activation required"]) == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["error"]
+    assert result["readiness"]["activated"] is False
+    assert result["readiness"]["next_action"] == action
+    if action == "activate":
+        assert result["readiness"]["code"] == "not-activated"
+    with contextlib.closing(watch.Store(home, readonly=True)) as state_store:
+        assert state_store.epochs.read(THREAD) is None
+        assert state_store.chat(THREAD) is None
+        assert not state_store.execute("SELECT id FROM runs").fetchall()
+    assert not tools[1].exists()
 
 
 def test_refused_start_reports_readiness_and_preserves_a_live_watch(watch, store, tools, manager, monkeypatch, capsys):

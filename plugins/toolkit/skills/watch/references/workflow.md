@@ -14,13 +14,15 @@ Read this for activation, deadlines, lifecycle commands and continuation. For co
 
 Watch requires stable Codex CLI 0.166.0+, Python 3.6+ with the standard library, trusted Toolkit hooks, and an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+. Automatic chat continuation requires an existing Codex daemon. For installation, use the [product guide](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_watch.md#setup); [doctor](operations.md#doctor) checks local prerequisites without starting a watch.
 
-Codex activates the intended chat and follows the returned `readiness.next_action`:
+Activation is setup **once per chat**, not once per watch. A previous successful watch directly proves enrollment unless the chat was subsequently deactivated or enrollment expired. When that proof applies, go directly to `start` or `rearm`. Triggering, ordinary new prompts, `cancel` and `clear` preserve enrollment.
+
+For first use or lost enrollment, Codex activates the intended chat and follows the returned `readiness.next_action`:
 
 ```bash
 /ABSOLUTE/SKILL/scripts/watch.py activate
 ```
 
-Activation enrolls the chat and is safe to repeat: it preserves a live watch and current readiness. The [readiness result](operations.md#readiness-results) distinguishes missing/disabled hooks, actual approval needs, enrollment and prompt observation. Do not infer missing trust from `hook_ready: false` or `needs_prompt: true`. Reviewing and trusting hooks in `/hooks` is the user's responsibility, requested only when indicated by the result or an actual hook-approval failure.
+Repeated activation is technically safe and preserves a live watch and current readiness. Use that fallback only when the chat's enrollment history is genuinely uncertain, not as a routine preflight for each start or rearm. `status` can also confirm `activated` when needed. The [readiness result](operations.md#readiness-results) distinguishes missing/disabled hooks, actual approval needs, enrollment and prompt observation. Do not infer missing trust from `hook_ready: false` or `needs_prompt: true`. Reviewing and trusting hooks in `/hooks` is the user's responsibility, requested only when indicated by the result or an actual hook-approval failure.
 
 Activation can establish readiness during the original turn by verifying a cached receipt from its genuine `UserPromptSubmit` hook against the chat's current running turn. When it reports `start`, proceed immediately without requesting another prompt. The receipt is bounded metadata, not enrollment or permission. For cache limits and the handoff, see [first-use evidence](internals.md#first-use-evidence).
 
@@ -32,7 +34,7 @@ The helper takes the exact chat UUID from `CODEX_THREAD_ID`; use `--thread UUID`
 
 After a plugin update, `/hooks` sometimes does not offer review/trust for the updated hooks in an already-open chat. The most reliable recovery in that situation is for the user to close and resume the current chat, then complete the hook review/trust prompt shown at startup. Give the user `codex resume UUID` with this chat's actual UUID, taken from `CODEX_THREAD_ID`.
 
-Codex must direct the user to perform the review. It cannot grant the user's hook trust or manufacture a prompt. After review, Codex can repeat `activate` safely and follow its next action. The user's ordinary prompt after startup review can supply first-use evidence, avoiding a second prompt solely for activation. Resuming alone does not establish Watch readiness.
+Codex must direct the user to perform the review. It cannot grant the user's hook trust or manufacture a prompt. Hook updates and chat resumption do not themselves remove enrollment, so retain known enrollment and use `start` or `rearm` directly. Activate only if enrollment is missing or expired, or repeat safely when history is genuinely uncertain. The user's ordinary prompt after startup review updates enrolled readiness or supplies first-use evidence, avoiding a second prompt solely for activation. Resuming alone does not establish Watch readiness.
 
 ## Start a watch
 
@@ -41,6 +43,8 @@ Start a deadline-only wait:
 ```bash
 /ABSOLUTE/SKILL/scripts/watch.py start --after 4h --label "Deployment monitoring"
 ```
+
+If enrollment is missing, a valid `start` returns exit status 1 with a structured readiness diagnostic instead of launching a worker. `readiness.next_action: activate` and `code: not-activated` mean activate once, follow that result, then retry the original `start`. `readiness.activated: false` also exposes missing enrollment when a hook problem takes precedence. Resolve that problem before activation. A response with `activated: true` and a hook/prompt-readiness issue does not call for reactivation.
 
 Both a concrete deadline and readable `--label` topic are required for a new definition. Supplied spelling is preserved. Supply one custom condition, or none for a timer: [polled probes](conditions.md#write-a-polled-probe) test for readiness; [event streams](conditions.md#write-an-event-stream) subscribe to events. [System events](conditions.md#watch-system-events) use these same interfaces. The deadline bounds every condition wait. A broken condition triggers a monitoring-error event immediately rather than retrying silently.
 
@@ -77,6 +81,8 @@ Queue acceptance and automatic wake are separate outcomes. If wake is unavailabl
 ```
 
 `rearm` reuses the saved definition and Python snapshots after triggering or cancellation; the original Python source file is no longer needed. It can override the deadline, label, directory, condition, polling interval, probe timeout or Codex executable. A relative deadline restarts; an absolute deadline stays fixed and requires an override if expired. Cleared or expired definitions cannot be rearmed.
+
+Do not run `activate` before rearming or replacing a watch in an already-enrolled chat. A prior successful watch establishes that prerequisite unless followed by deactivation or enrollment expiry.
 
 A new `start` replaces the definition. Only one generation is current per chat; each successful arm gets a fresh UUID. Failed validation leaves an existing watch intact. A service launch failure after replacement leaves a failed receipt rather than restoring the superseded run. See [execution context](conditions.md#files-dependencies-and-execution-context) before changing directories or condition commands on rearm.
 

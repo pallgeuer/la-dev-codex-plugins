@@ -1768,6 +1768,7 @@ def readiness(store, thread, executable=None, inspection=None):
     """Give the next action, optionally reusing activation's bounded session inspection."""
     inventory = inspection if inspection is not None else hook_inventory(store.home, thread, executable) if thread else {"state": "unknown"}
     state = inventory["state"]
+    activated = bool(thread and store.epochs.read(thread) is not None)
     resume = "codex resume {}".format(thread)
     if not thread:
         code, action, message = "no-chat", "select-thread", "Select a chat with CODEX_THREAD_ID or --thread UUID."
@@ -1793,8 +1794,8 @@ def readiness(store, thread, executable=None, inspection=None):
                 resume
             ),
         )
-    elif store.epochs.read(thread) is None:
-        code, action, message = "not-activated", "activate", "Run Watch activate for this chat."
+    elif not activated:
+        code, action, message = "not-activated", "activate", "Watch is not activated in this chat. Run this helper with `activate` once before starting a watch, then follow the reported next action."
     elif not store.ready(thread):
         code, action, message = (
             "needs-prompt",
@@ -1805,7 +1806,9 @@ def readiness(store, thread, executable=None, inspection=None):
         code, action, message = "ready", "start", "The current helper revision observed a genuine prompt for this chat. A watch can be started."
     if state == "unknown" and thread:
         message += " Hook approval could not be checked. This does not mean hooks are untrusted."
-    return {"code": code, "next_action": action, "message": message, "hooks": inventory}
+    if thread and not activated and action != "activate":
+        message += " This chat also needs activation. After resolving the hook issue, run this helper with `activate` before starting a watch."
+    return {"code": code, "next_action": action, "message": message, "activated": activated, "hooks": inventory}
 
 
 class VerifiedBootstrap:

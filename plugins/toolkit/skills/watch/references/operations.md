@@ -49,6 +49,10 @@ The chat defaults to `CODEX_THREAD_ID`; without a selected chat, activation/read
 
 `activate`, `status` and `doctor` return a `readiness` object. A refused `start`/`rearm` also returns it alongside `error`. Follow `readiness.next_action` and its human-readable `message`; the older `hook_ready` field describes only the prompt handshake, not Codex hook trust. `list` retains its inexpensive state-only report without querying every chat.
 
+Activation is setup once per chat. If a watch already succeeded and enrollment has not been deactivated or expired, use `start` or `rearm` directly without another activation or routine diagnostic preflight. If history is unclear, `status.activated` can confirm enrollment, or repeating `activate` is technically safe. Hook-trust or prompt-readiness problems do not by themselves mean enrollment is missing.
+
+A readiness refusal from `start` has exit status 1 and includes `error` plus `readiness`. `readiness.activated: false` always identifies missing enrollment. When hooks are otherwise usable, its `code` is `not-activated` and `next_action` is `activate`: activate once, follow that command's result, then retry the original `start`. If hook repair takes precedence, its next action identifies that repair and the message also explains the activation requirement. `activated: true` distinguishes those issues from missing enrollment.
+
 | `code`              | `next_action`   | Meaning and response                                                                                                                                                                     |
 |---------------------|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `no-chat`           | `select-thread` | Select the intended chat UUID.                                                                                                                                                           |

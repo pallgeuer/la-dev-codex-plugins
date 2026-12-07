@@ -4,7 +4,7 @@ Use `$toolkit:watch` to arrange an independent background wait and return automa
 
 ## Setup
 
-Install the [Toolkit plugin](installation.md), restart Codex, and review/trust its bundled hooks through `/hooks`. Ask Codex to activate the intended chat. With trusted hooks, it can verify evidence from your original prompt and start the watch in the same turn. Only if the helper reports `send-prompt` should it ask for another ordinary prompt. Hook review/trust and ordinary prompt submission are user actions. Codex runs the helper commands. Activation is safe to repeat and preserves any live watch and current readiness. Unenrolled chats can cache a small receipt of genuine prompt-hook execution without opening SQLite or enrolling the chat. Perform remains explicitly invoked; Watch also supports normal implicit skill selection.
+Install the [Toolkit plugin](installation.md), restart Codex, and review/trust its bundled hooks through `/hooks`. Ask Codex to activate the intended chat once before its first watch. With trusted hooks, it can verify evidence from your original prompt and start the watch in the same turn. Only if the helper reports `send-prompt` should it ask for another ordinary prompt. Hook review/trust and ordinary prompt submission are user actions. Codex runs the helper commands. Repeating activation is technically safe if enrollment history is genuinely unclear, but it is unnecessary when an earlier successful watch proves enrollment. Unenrolled chats can cache a small receipt of genuine prompt-hook execution without opening SQLite or enrolling the chat. Perform remains explicitly invoked; Watch also supports normal implicit skill selection.
 
 After a plugin update, `/hooks` sometimes does not offer review/trust for updated hooks in the current chat. The most reliable recovery is to close and resume that chat with `codex resume UUID`, using its actual UUID, then complete the startup hook review/trust prompt. Send a new ordinary prompt afterward. The error `plugin contents changed; hook approval required` comes from Codex before Watch runs. See [updated-hook recovery](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/plugins/toolkit/skills/watch/references/workflow.md#review-updated-hooks) for the agent/user handoff.
 
@@ -28,6 +28,8 @@ For a non-mutating installation check, ask it to run the installed skill's `scri
 
 ## Use and reuse
 
+Activation is setup once per chat. After a successful watch, use `start` or `rearm` directly unless the chat was subsequently deactivated or enrollment expired. Triggers, ordinary prompts, `cancel` and `clear` preserve enrollment. Do not make activation a routine preflight for each watch.
+
 The helper takes the chat UUID from `CODEX_THREAD_ID`. Codex executes the installed helper directly by absolute path; these are agent calls, not commands you need to run manually:
 
 ```bash
@@ -38,6 +40,8 @@ The helper takes the chat UUID from `CODEX_THREAD_ID`. Codex executes the instal
 /ABSOLUTE/SKILL/scripts/watch.py clear
 /ABSOLUTE/SKILL/scripts/watch.py status
 ```
+
+If `start` is refused because activation is missing, its structured response has `readiness.activated: false`. With usable hooks, `code: not-activated` and `next_action: activate` explicitly direct Codex to activate once, follow that result, then retry the original `start`. Hook issues can take precedence and are reported separately.
 
 Only one generation is current per chat. Ordinary new prompts invalidate it automatically before model work; the worker observes cancellation within five seconds, and completed delivery outcomes remain visible. `cancel` keeps the definition and saved Python code, so Codex can `rearm` after handling an unrelated question without rewriting the condition. `clear` cancels and forgets the definition while preserving enrollment. `deactivate` additionally removes enrollment, invalidates late events, and stops enrolled prompt-state updates. Later ordinary prompts can still cache first-use evidence, allowing one-prompt reactivation. Enrollment expires after 30 inactive days, with active watches and pending delivery protected. After expiry, activate again and follow the reported next action. New starts and rearms receive fresh UUIDs; hooks reject obsolete and duplicate event messages, including delayed messages already queued before cancellation.
 
