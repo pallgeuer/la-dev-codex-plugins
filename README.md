@@ -143,6 +143,8 @@ The bundled `audit-test-performance[agnostic]` action measures a repository's te
 
 ## Recommended further setup
 
+For Git configuration and optional terminal/desktop tools, see [Recommended Git setup](docs/git_setup.md): core defaults, Delta for ordinary diffs, a safe native `git word-diff` alias, editors and a workflow cheatsheet. This guide works independently of Codex, the plugins and an administration workspace.
+
 For an optional development IDE, see [PyCharm setup](docs/pycharm_setup.md): Toolbox installation on Ubuntu/macOS, Git staging, editor preferences, plugins and project configuration.
 
 To establish a persistent `~/Agents` knowledgebase for later computer administration, follow the [Computer workspace recipe](docs/computer_workspace_recipe.md). It creates or migrates an independent private repository using [workspace templates](docs/templates/computer_workspace.md), with current references, dated history, active tasks, installation-document integration and evidence/source lifecycle conventions. Ubuntu 18.04+ and macOS 14+ are first-class targets. With Toolkit installed and enabled, invoke `$toolkit:perform setup-computer-workspace` in a Plan-mode chat with high or xhigh reasoning, then switch to Default mode and request implementation of the agreed setup or migration plan. Without Toolkit, follow the recipe directly. Toolkit supplies the general `loupe-fixes` action and enables workspace-local task, reboot/login, documentation-maintenance and wrap-up actions when available; the recipe asks before installing missing tools or configuring recommended Watch/sound integrations. Actual machine-administration tasks are separately requested. The [maintainer extension](docs/computer_workspace_maintainer.md) is a separate explicit opt-in.

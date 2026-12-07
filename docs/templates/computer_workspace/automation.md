@@ -18,7 +18,15 @@ Read this README and the relevant deployment note before changing helper sources
 - Privileged automation executes reviewed root-owned deployed copies with trusted interpreters/configuration, not user-writable repository sources or links into home. Source edits do not authorize deployment implicitly.
 - Record service/schedule activation, reload requirements and stop/disable steps. Source changes, deployment and activation are separate approval scopes; the workspace layout authorizes none of them.
 - Declare actual interpreter requirements and use explicit paths or resolve from known locations rather than the caller's working directory. Prefer an available Python 3.6+ and its standard library for small Python helpers, without assuming macOS provides system Python. Additional environments/dependencies need agreement; never modify system Python implicitly. Do not assume Linux shell features, utility flags or live installation paths on macOS.
-- Use host-compatible syntax and isolated behavioral checks before later approved use; never test destructive behavior on real data. Verify effective results and limitations and ask before installing missing tools. Keep credentials in existing stores or separately protected configuration, maintained sources trackable, generated state/caches/logs in documented ignored locations, and task evidence in local/ bundles.
+- Use language-appropriate, host-compatible syntax/compilation/import and isolated behavioral checks for affected executable paths before later approved use; record skipped or unverified coverage. Never test destructive behavior on real data. Verify effective results and limitations and ask before installing missing tools. Keep credentials in existing stores or separately protected configuration, maintained sources trackable, generated state/caches/logs in documented ignored locations, and task evidence in local/ bundles.
+
+## Verification and outcomes
+
+Scale these checks to the affected helper features; a simple launcher can be qualified with a small file/interpreter check.
+
+- Before approved activation, verify that affected source, required dependencies/assets and generated configuration form one consistent reviewed set. Check resolved destinations, permissions and rendered output; reconcile partial or unexpected state under the existing deployment approval/drift rules.
+- Where status/progress exists, distinguish actual activity, completed work and uncertainty using meaningful labels/units. Keep observations low impact and independent of starting work or changing policy; slow or failed reporting must not obstruct stopping or cleanup.
+- Report partial results, warnings and missing verification explicitly. Preserve useful original errors and recovery information; recheck actual state before retrying or claiming restoration/completion.
 
 ## Configuration and read-only maintenance
 

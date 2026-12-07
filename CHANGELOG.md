@@ -35,6 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Development setup
 
+- Added an independent Git setup guide covering core defaults, Delta, safe native word diffs, editors and an optional cross-platform toolbox, linked from general and computer-workspace setup; added a portable word-diff reminder to global instructions.
 - Added a portable PyCharm guide covering Toolbox installation on Ubuntu/macOS, Git staging, language-specific indentation, editing plugins, optional AI integration and project verification, with bundled setup references.
 
 ### Changed
@@ -63,6 +64,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Made the read-only Toolkit setup audits discoverable in both project-setup guide introductions, including the combined Python and language-agnostic audit.
 
 #### Computer administration
+
+- Added proportionate helper verification guidance for effective settings, consistent deployment, trustworthy status and incomplete outcomes.
 
 - Added Git branch housekeeping to spring-clean planning, with per-run upstream/remote scope choices and individual review of unused local work.
 

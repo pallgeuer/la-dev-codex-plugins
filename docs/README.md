@@ -11,6 +11,7 @@
 - [Codex attention sounds](codex_notifications.md) covers optional completion, approval, and question sounds with stable per-chat pitches, audio previews, and Linux/macOS setup.
 - [Codex Watch](codex_watch.md) covers independent background waits, reusable custom conditions/event streams, automatic same-chat continuation, trusted-hook cancellation, native notifications and automatic cleanup.
 - [Recommended Codex setup](recommended_setup.md) collects optional user-level instructions and configuration that complement the plugins.
+- [Recommended Git setup](git_setup.md) covers core defaults, Delta, safe native word diffs, editors and an optional toolbox, independently of Codex or an administration workspace.
 - [Language-agnostic project setup](project_setup_agnostic.md) covers project documents, editor settings, Git hooks, and CI.
 - [Python project setup](project_setup_python.md) covers uv, packaging, pytest, Ruff, pydocformatter, ty, CI, and PyPI releases.
 - [PyCharm setup](pycharm_setup.md) covers Toolbox installation on Ubuntu/macOS, Git staging, editor defaults, plugins and project configuration.

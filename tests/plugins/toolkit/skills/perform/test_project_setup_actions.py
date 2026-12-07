@@ -20,6 +20,7 @@ SETUP_RESOURCES = (
     "docs/new_repo_recipe.md",
     "docs/installation.md",
     "docs/recommended_setup.md",
+    "docs/git_setup.md",
     "docs/computer_workspace_recipe.md",
     "docs/templates/computer_workspace.md",
     "docs/templates/computer_workspace/instructions.md",

@@ -4,6 +4,10 @@ These optional user-level instructions and configuration defaults complement the
 
 For a new empty or essentially empty repository, follow the [New repository setup recipe](new_repo_recipe.md). With Toolkit installed and enabled, start it in a Plan-mode chat with `$toolkit:perform setup-new-repo`.
 
+## Git setup
+
+Follow [Recommended Git setup](git_setup.md) for user-selected core defaults, Delta for ordinary terminal diffs, a dedicated `git word-diff` alias through `less -R`, editor guidance and an optional terminal/desktop toolbox. It works independently of Codex, the plugins and an administration workspace. Preserve existing preferences and review global changes before applying them.
+
 ## Computer workspace
 
 To establish `~/Agents` as a knowledgebase for later computer administration, follow the [Computer workspace recipe](computer_workspace_recipe.md) and its [templates](templates/computer_workspace.md). Each computer has an independent private Git repository with current references, confirmed preferences, dated history, active tasks, installation-document integration and ignored task evidence. The recipe sets general source/deployment and cleanup conventions; it does not carry out the administration tasks recorded there. Ubuntu 18.04+ and macOS 14+ are first-class targets, with no notes application or project environment required.
