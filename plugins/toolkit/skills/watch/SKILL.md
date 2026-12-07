@@ -7,18 +7,6 @@ description: Run an independent background wait for a deadline, custom condition
 
 Arrange an independent OS-managed wait without keeping a Codex turn running. On a trigger, the worker makes one attempt to queue a compact message identifying the watch and trigger to this chat, requests continuation, and attempts a desktop notification. Execute the bundled `scripts/watch.py` directly by absolute installed-skill path.
 
-## Activate once per chat
-
-Activate **once per chat**, before its first watch. A previous successful watch is direct proof that activation is already done: use `start` or `rearm` directly unless the chat was subsequently deactivated or its enrollment expired. Triggers, ordinary prompts, `cancel`, and `clear` preserve enrollment.
-
-Only when enrollment is needed, run the installed helper:
-
-```bash
-/ABSOLUTE/SKILL/scripts/watch.py activate
-```
-
-Follow `readiness.next_action`. With trusted hooks and verified evidence from the original prompt, activation reports `start` and the watch can start in this turn. Only `send-prompt` requires ending the turn and asking for a new ordinary prompt. `review-hooks` means ask the user to review/trust Toolkit hooks in `/hooks`; if review is missing after an update, ask them to [close and resume this chat](references/workflow.md#review-updated-hooks). Other actions and diagnostics are explained under [readiness results](references/operations.md#readiness-results). Unknown approval is not evidence that hooks need trust. Repeating `activate` is technically safe when history is genuinely uncertain, not a routine per-watch step. Never manufacture a prompt or invoke hooks manually. The helper uses `CODEX_THREAD_ID`; supply `--thread UUID` only when explicitly targeting another chat. See [activation](references/workflow.md#activate-a-chat) for prerequisites and expiry.
-
 ## Start a watch
 
 Choose a readable topic and a concrete deadline within the authorized task:
@@ -27,7 +15,9 @@ Choose a readable topic and a concrete deadline within the authorized task:
 /ABSOLUTE/SKILL/scripts/watch.py start --after 4h --label "Build monitoring"
 ```
 
-If `start` refuses with `readiness.next_action: activate` (`code: not-activated`), activate this chat, follow its readiness result, then retry the original `start`. `readiness.activated: false` explicitly identifies missing enrollment even when a hook issue must be resolved first. Other readiness failures do not imply reactivation is needed.
+`start` enrolls this chat automatically when needed, including after deactivation or idle expiry. `rearm` also enrolls automatically if its saved definition still exists; otherwise use `start`. With trusted hooks and verified evidence from the original prompt, the watch can start in this turn. Do not run `activate` or diagnostic preflights routinely. The helper uses `CODEX_THREAD_ID`; supply `--thread UUID` only when explicitly targeting another chat.
+
+If readiness blocks launching, follow `readiness.next_action`, then retry the intended command. Enrollment is retained without starting a watch. Only `send-prompt` requires ending the turn and asking for a new ordinary prompt. `review-hooks` means ask the user to review/trust Toolkit hooks in `/hooks`; if review is missing after an update, ask them to [close and resume this chat](references/workflow.md#review-updated-hooks). Unknown approval is not evidence that hooks need trust. Never manufacture a prompt or invoke hooks manually. See [readiness results](references/operations.md#readiness-results) for other actions and [setup](references/workflow.md#setup-and-first-use) for prerequisites.
 
 Every watch needs a [deadline](references/workflow.md#deadlines), including custom-condition watches. Wait for the deadline alone, add a [Python probe](references/conditions.md#write-a-polled-probe) with `--probe-python FILE`, or an [event stream](references/conditions.md#write-an-event-stream) with `--stream-python FILE`. Argv alternatives support other languages/dependencies; [system events](references/conditions.md#watch-system-events) need a custom probe or subscriber. Supply a short user-facing condition summary. Condition failures trigger `monitoring-error`.
 

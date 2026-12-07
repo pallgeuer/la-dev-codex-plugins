@@ -8,7 +8,9 @@ import os
 import pathlib
 import sqlite3
 import stat
+import sys
 import time
+import types
 import uuid
 
 import pytest
@@ -84,7 +86,7 @@ def test_activation_adopts_current_turn_without_another_prompt(watch, home, monk
     prompt(watch, monkeypatch)
     calls = trusted(watch, monkeypatch)
     with contextlib.closing(watch.Store(home)) as store:
-        result = watch.activate_chat(store, THREAD)
+        result = watch.activate_chat(store, THREAD).result
         assert result["hook_ready"]
         assert not result["needs_prompt"]
         assert result["readiness"]["next_action"] == "start"
@@ -92,20 +94,23 @@ def test_activation_adopts_current_turn_without_another_prompt(watch, home, monk
         assert store.ready(THREAD)
         assert watch.Bootstrap(home).candidate(THREAD) is None
         marker = store.epochs.read(THREAD)
-        repeated = watch.activate_chat(store, THREAD)
+        repeated = watch.activate_chat(store, THREAD).result
         assert repeated["hook_ready"]
         assert store.epochs.read(THREAD) == marker
     assert calls == [(THREAD, None, True), (THREAD, None, False)]
 
 
-@pytest.mark.parametrize("case", ["absent", "wrong-turn", "completed-turn", "expired", "future", "old-revision", "unknown", "disabled", "needs-review"])
-def test_unverifiable_evidence_enrolls_and_keeps_the_genuine_prompt_fallback(watch, home, monkeypatch, case):
+@pytest.mark.parametrize("operation", ["activate", "start"])
+@pytest.mark.parametrize("case", ["absent", "wrong-turn", "completed-turn", "expired", "future", "old-revision", "consumed", "unknown", "disabled", "needs-review"])
+def test_unverifiable_evidence_enrolls_and_keeps_the_genuine_prompt_fallback(watch, home, monkeypatch, case, operation):
     if case != "absent":
         prompt(watch, monkeypatch)
     cache = watch.Bootstrap(home)
-    if case in ("expired", "future", "old-revision"):
+    if case in ("expired", "future", "old-revision", "consumed"):
         receipts = cache.read()
-        if case == "old-revision":
+        if case == "consumed":
+            receipts[THREAD]["consumed"] = True
+        elif case == "old-revision":
             receipts[THREAD]["revision"] = "0" * 64
         else:
             receipts[THREAD]["observed"] += -watch.BOOTSTRAP_RETENTION if case == "expired" else 86400
@@ -113,12 +118,19 @@ def test_unverifiable_evidence_enrolls_and_keeps_the_genuine_prompt_fallback(wat
     state = case if case in ("unknown", "disabled", "needs-review") else "trusted"
     turn = str(uuid.uuid4()) if case == "wrong-turn" else None if case == "completed-turn" else TURN
     trusted(watch, monkeypatch, turn=turn, state=state)
+    monkeypatch.setattr(watch, "queue_supported", lambda _executable: True)
     with contextlib.closing(watch.Store(home)) as store:
-        result = watch.activate_chat(store, THREAD)
-        assert result["needs_prompt"]
+        if operation == "activate":
+            result = watch.activate_chat(store, THREAD).result["readiness"]
+        else:
+            args = watch.parser().parse_args(["start", "--after", "1h", "--label", "Fallback", "--codex", sys.executable])
+            with pytest.raises(watch.ReadinessError) as refused:
+                watch.arm(store, types.SimpleNamespace(available=lambda: None), THREAD, watch.build_spec(args))
+            result = refused.value.readiness
+            assert not store.execute("SELECT id FROM runs").fetchall()
         assert not store.ready(THREAD)
         assert store.epochs.read(THREAD) is not None
-        assert result["readiness"]["next_action"] == ({"disabled": "enable-hooks", "needs-review": "review-hooks"}.get(case, "send-prompt"))
+        assert result["next_action"] == ({"disabled": "enable-hooks", "needs-review": "review-hooks"}.get(case, "send-prompt"))
         watch.hook(store, {"session_id": THREAD, "hook_event_name": "UserPromptSubmit", "prompt": "Continue"})
         assert store.ready(THREAD)
 
@@ -144,7 +156,7 @@ def test_receipt_replacement_during_inspection_cannot_be_adopted(watch, home, mo
 
     monkeypatch.setattr(watch, "inspect_session", inspect)
     with contextlib.closing(watch.Store(home)) as store:
-        assert watch.activate_chat(store, THREAD)["needs_prompt"]
+        assert watch.activate_chat(store, THREAD).result["needs_prompt"]
         assert not store.ready(THREAD)
 
 
@@ -158,7 +170,7 @@ def test_receipt_expiring_during_inspection_cannot_be_adopted(watch, home, monke
 
     monkeypatch.setattr(watch, "inspect_session", inspect)
     with contextlib.closing(watch.Store(home)) as store:
-        assert watch.activate_chat(store, THREAD)["needs_prompt"]
+        assert watch.activate_chat(store, THREAD).result["needs_prompt"]
 
 
 def test_handoff_rechecks_enrollment_and_invalidates_the_prompt_epoch(watch, home, monkeypatch):
@@ -183,7 +195,7 @@ def test_deactivation_allows_fresh_one_prompt_reactivation(watch, home, monkeypa
         store.deactivate(THREAD)
         prompt(watch, monkeypatch)
         assert watch.Bootstrap(home).candidate(THREAD)
-        assert watch.activate_chat(store, THREAD)["hook_ready"]
+        assert watch.activate_chat(store, THREAD).result["hook_ready"]
 
 
 def test_cache_capacity_and_cleanup_have_a_fixed_file_count(watch, home, monkeypatch):
@@ -225,7 +237,7 @@ def test_bad_cache_is_not_overwritten_or_allowed_to_block_prompts(watch, home, m
     assert cache.path.read_bytes() == corruption
     trusted(watch, monkeypatch)
     with contextlib.closing(watch.Store(home)) as store:
-        assert watch.activate_chat(store, THREAD)["needs_prompt"]
+        assert watch.activate_chat(store, THREAD).result["needs_prompt"]
 
 
 @pytest.mark.parametrize("corruption", [b"", b"not json", b"\xff", b"[]", b'{"version":1,"receipts":[]}', b'{"version":1,"receipts":{"bad":{}}}'])
@@ -241,7 +253,7 @@ def test_genuine_prompt_repairs_disposable_corruption_without_an_archive(watch, 
     assert cache.candidate(THREAD)["turn"] == TURN
     trusted(watch, monkeypatch)
     with contextlib.closing(watch.Store(home)) as store:
-        assert watch.activate_chat(store, THREAD)["hook_ready"]
+        assert watch.activate_chat(store, THREAD).result["hook_ready"]
     assert not list(cache.root.glob("*backup*"))
 
 
@@ -314,7 +326,7 @@ def test_read_only_checks_never_consume_bootstrap_evidence(watch, home, monkeypa
     before = cache.path.read_bytes()
     trusted(watch, monkeypatch)
     with contextlib.closing(watch.Store(home, readonly=True)) as store:
-        assert watch.readiness(store, THREAD)["next_action"] == "activate"
+        assert watch.readiness(store, THREAD)["next_action"] == "start"
     assert cache.path.read_bytes() == before
     assert not (cache.root / "state.sqlite").exists()
 
@@ -405,10 +417,10 @@ def test_consumed_receipt_cannot_be_reused_after_cleanup_failure(watch, home, mo
 
     monkeypatch.setattr(watch.Bootstrap, "consume", unavailable)
     with contextlib.closing(watch.Store(home)) as store:
-        assert watch.activate_chat(store, THREAD)["hook_ready"]
+        assert watch.activate_chat(store, THREAD).result["hook_ready"]
         assert watch.Bootstrap(home).read()[THREAD]["consumed"]
         store.deactivate(THREAD)
-        assert watch.activate_chat(store, THREAD)["needs_prompt"]
+        assert watch.activate_chat(store, THREAD).result["needs_prompt"]
 
 
 def test_overflowing_timestamp_remains_a_cache_validation_error(watch, home, monkeypatch, capsys):
@@ -445,5 +457,5 @@ def test_prompt_timing_out_during_initial_publication_is_checked_after_enrollmen
     monkeypatch.setattr(watch, "atomic_json", publish)
     monkeypatch.setattr(watch, "inspect_session", inspect)
     with contextlib.closing(watch.Store(home)) as store:
-        assert watch.activate_chat(store, THREAD)["needs_prompt"]
+        assert watch.activate_chat(store, THREAD).result["needs_prompt"]
         assert not store.ready(THREAD)

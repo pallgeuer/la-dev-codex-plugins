@@ -1795,7 +1795,7 @@ def readiness(store, thread, executable=None, inspection=None):
             ),
         )
     elif not activated:
-        code, action, message = "not-activated", "activate", "Watch is not activated in this chat. Run this helper with `activate` once before starting a watch, then follow the reported next action."
+        code, action, message = "not-activated", "start", "Start a watch directly. The helper enrolls this chat automatically and checks readiness before launching."
     elif not store.ready(thread):
         code, action, message = (
             "needs-prompt",
@@ -1806,8 +1806,8 @@ def readiness(store, thread, executable=None, inspection=None):
         code, action, message = "ready", "start", "The current helper revision observed a genuine prompt for this chat. A watch can be started."
     if state == "unknown" and thread:
         message += " Hook approval could not be checked. This does not mean hooks are untrusted."
-    if thread and not activated and action != "activate":
-        message += " This chat also needs activation. After resolving the hook issue, run this helper with `activate` before starting a watch."
+    if thread and not activated and action != "start":
+        message += " After resolving the hook issue, retry the intended start. The helper enrolls this chat automatically."
     return {"code": code, "next_action": action, "message": message, "activated": activated, "hooks": inventory}
 
 
@@ -1821,8 +1821,16 @@ class VerifiedBootstrap:
         self.marker = dict(marker)
 
 
+class Enrollment:
+    """Public activation fields paired with the private epoch verified for reservation."""
+
+    def __init__(self, result, marker):
+        self.result = result
+        self.marker = dict(marker)
+
+
 def activate_chat(store, thread, executable=None):
-    """Enroll before inspecting optional evidence, then adopt only the unchanged enrollment epoch."""
+    """Return enrollment fields and their verified epoch without exposing it in CLI output."""
     receipt = None
     issue = ""
     if store.epochs.read(thread) is None:
@@ -1837,7 +1845,7 @@ def activate_chat(store, thread, executable=None):
     eligible = receipt is not None and result["phase"] == "activated" and marker is not None and marker.get("prompt") is None
     inspection = inspect_session(store.home, thread, executable, need_turn=eligible)
     if store.epochs.read(thread) != marker:
-        raise ValueError("A new prompt changed Watch enrollment during activation. Continue from the current prompt instead of arming from this activation.")
+        raise ValueError("Watch enrollment changed during preparation. Continue from the current prompt before starting a watch.")
     if eligible:
         if inspection.hooks["state"] != "trusted":
             issue = "First-use evidence requires successful trusted-hook inspection."
@@ -1851,14 +1859,14 @@ def activate_chat(store, thread, executable=None):
             except (OSError, ValueError, TypeError, RecursionError):
                 pass
     if store.epochs.read(thread) != marker:
-        raise ValueError("A new prompt changed Watch enrollment during activation. Continue from the current prompt instead of arming from this activation.")
+        raise ValueError("Watch enrollment changed during preparation. Continue from the current prompt before starting a watch.")
     result["hook_ready"] = store.ready(thread)
     result["needs_prompt"] = not result["hook_ready"]
     guidance = readiness(store, thread, executable, inspection=inspection.hooks)
     if guidance["next_action"] == "send-prompt" and issue:
         guidance["message"] += " " + issue
     result["readiness"] = guidance
-    return result
+    return Enrollment(result, marker)
 
 
 def unenrolled_prompt(home, payload, marker_path=None):
@@ -1940,14 +1948,25 @@ def build_spec(args, saved=None):
 
 
 def arm(store, native, thread, spec):
-    """Reserve, launch, and await acknowledgement of a new watch generation."""
+    """Enroll if needed, reserve its verified epoch, and await a managed watch's acknowledgement."""
+    marker = store.epochs.read(thread)
     chat = store.chat(thread)
-    guidance = readiness(store, thread, spec["codex"])
-    if chat is None or guidance["code"] != "ready":
-        raise ReadinessError(guidance)
     native.available()
     if not queue_supported(spec["codex"]):
         raise ValueError("Codex CLI lacks the required queue interface")
+    if store.epochs.read(thread) != marker:
+        raise ValueError("Watch enrollment changed during prerequisite checks. Arm from the current turn.")
+    if marker is None or chat is None:
+        enrollment = activate_chat(store, thread, spec["codex"])
+        guidance = enrollment.result["readiness"]
+        marker = enrollment.marker
+    else:
+        guidance = readiness(store, thread, spec["codex"])
+    chat = store.chat(thread)
+    if store.epochs.read(thread) != marker:
+        raise ValueError("Watch enrollment changed during preparation. Arm from the current turn.")
+    if chat is None or guidance["code"] != "ready":
+        raise ReadinessError(guidance)
     generation = str(uuid.uuid4())
     now = time.time()
     deadline = now + spec["deadline"]["after"] if "after" in spec["deadline"] else spec["deadline"]["at"]
@@ -1963,7 +1982,7 @@ def arm(store, native, thread, spec):
         "domain": native.domain,
         "service": native.service(generation),
         "spec": spec,
-        "epoch": (store.epochs.read(thread) or {}).get("token"),
+        "epoch": marker["token"],
     }
     store.reserve(record, chat)
     folder = store.root / "runs" / generation
@@ -2456,7 +2475,7 @@ def main(argv=None):
         if args.action in ("activate", "start", "rearm", "status"):
             store.expire_chat(thread, time.time())
         if args.action == "activate":
-            output = activate_chat(store, thread, args.codex)
+            output = activate_chat(store, thread, args.codex).result
         elif args.action == "deactivate":
             output = store.deactivate(thread, invalidate=False)
         elif args.action in ("start", "rearm"):

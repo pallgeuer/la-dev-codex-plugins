@@ -78,7 +78,7 @@ def test_trust_or_unavailable_inventory_never_establishes_prompt_readiness(watch
     monkeypatch.setattr(watch, "hook_inventory", lambda *_args: {"state": state})
     home = tmp_path / "home"
     with contextlib.closing(watch.Store(home, readonly=True)) as store:
-        assert watch.readiness(store, THREAD)["next_action"] == "activate"
+        assert watch.readiness(store, THREAD)["next_action"] == "start"
         assert watch.readiness(store, None)["next_action"] == "select-thread"
     assert not home.exists()
     with contextlib.closing(watch.Store(home)) as store:

@@ -141,10 +141,33 @@ def smoke_watch(environment, temporary_root):
     assert receipt is not None
     assert not (cache.root / "state.sqlite").exists()
     with contextlib.closing(watch.Store(bootstrap_home)) as state:
-        state.activate(thread)
-        evidence = watch.VerifiedBootstrap(receipt, state.epochs.read(thread), watch.SessionInspection({"state": "trusted"}, thread))
-        assert state.adopt_bootstrap(thread, evidence)
-        assert state.ready(thread)
+
+        class ReadyManager:
+            """Acknowledge startup without creating a service or delivering an event."""
+
+            backend = "systemd"
+            domain = ""
+
+            def available(self):
+                pass
+
+            def service(self, generation):
+                return "smoke-" + generation
+
+            def start(self, record, _folder, _environment):
+                state.waiting(record["id"])
+
+        original_inspect, original_queue = watch.inspect_session, watch.queue_supported
+        try:
+            watch.inspect_session = lambda *_args, **_kwargs: watch.SessionInspection({"state": "trusted"}, thread)
+            watch.queue_supported = lambda _executable: True
+            armed = watch.arm(state, ReadyManager(), thread, definition)
+            assert state.ready(thread)
+            assert armed["phase"] == "waiting"
+            assert state.current(thread, armed["id"])
+            state.cancel(thread)
+        finally:
+            watch.inspect_session, watch.queue_supported = original_inspect, original_queue
     assert cache.candidate(thread) is None
 
 

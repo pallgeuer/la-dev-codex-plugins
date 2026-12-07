@@ -15,6 +15,7 @@ import subprocess
 import sys
 import threading
 import time
+import types
 import uuid
 
 import pytest
@@ -1543,7 +1544,8 @@ def test_doctor_does_not_create_state_or_enroll_a_chat(watch, tmp_path, tools, m
     result = json.loads(capsys.readouterr().out)
     assert not result["activated"]
     assert not result["hook_ready"]
-    assert result["readiness"]["next_action"] == "activate"
+    assert result["readiness"]["next_action"] == "start"
+    assert result["readiness"]["code"] == "not-activated"
     assert not home.exists()
 
 
@@ -1561,25 +1563,194 @@ def test_cli_readiness_reports_the_appropriate_setup_step(watch, store, tools, m
 
 
 @pytest.mark.parametrize(
-    ("state", "action"), [("trusted", "activate"), ("unknown", "activate"), ("needs-review", "review-hooks"), ("disabled", "enable-hooks"), ("missing", "inspect-hooks"), ("changed", "resume-chat")]
+    ("state", "action"),
+    [("trusted", "send-prompt"), ("unknown", "send-prompt"), ("needs-review", "review-hooks"), ("disabled", "enable-hooks"), ("missing", "inspect-hooks"), ("changed", "resume-chat")],
 )
-def test_start_without_activation_identifies_missing_enrollment(watch, tmp_path, tools, monkeypatch, capsys, state, action):
+def test_blocked_first_start_enrolls_without_launching(watch, tmp_path, tools, monkeypatch, capsys, state, action):
     home = tmp_path / "never activated"
     monkeypatch.setenv("CODEX_HOME", str(home))
-    monkeypatch.setattr(watch, "Native", lambda _store: object())
-    monkeypatch.setattr(watch, "hook_inventory", lambda *_args: {"state": state})
-    assert watch.main(["start", "--thread", THREAD, "--codex", str(tools[0]), "--after", "30s", "--label", "Activation required"]) == 1
+    monkeypatch.setattr(watch, "Native", lambda _store: types.SimpleNamespace(available=lambda: None))
+    monkeypatch.setattr(watch, "inspect_session", lambda *_args, **_kwargs: watch.SessionInspection({"state": state}))
+    assert watch.main(["start", "--thread", THREAD, "--codex", str(tools[0]), "--after", "30s", "--label", "First watch"]) == 1
     result = json.loads(capsys.readouterr().out)
     assert result["error"]
-    assert result["readiness"]["activated"] is False
+    assert result["readiness"]["activated"] is True
     assert result["readiness"]["next_action"] == action
-    if action == "activate":
-        assert result["readiness"]["code"] == "not-activated"
     with contextlib.closing(watch.Store(home, readonly=True)) as state_store:
-        assert state_store.epochs.read(THREAD) is None
-        assert state_store.chat(THREAD) is None
+        assert state_store.epochs.read(THREAD) is not None
+        assert state_store.chat(THREAD) is not None
         assert not state_store.execute("SELECT id FROM runs").fetchall()
     assert not tools[1].exists()
+
+
+@pytest.mark.parametrize("initial", ["fresh", "deactivated", "rearm"])
+def test_cli_arms_from_the_first_prompt_without_explicit_activation(watch, tmp_path, tools, monkeypatch, capsys, initial):
+    home = tmp_path / "first use"
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    monkeypatch.setenv("CODEX_THREAD_ID", THREAD)
+    turn = str(uuid.uuid4())
+    calls = []
+
+    def inspect(_home, thread, executable=None, need_turn=False):
+        calls.append((thread, executable, need_turn))
+        return watch.SessionInspection({"state": "trusted"}, turn)
+
+    monkeypatch.setattr(watch, "inspect_session", inspect)
+    with contextlib.closing(watch.Store(home)) as state:
+        if initial != "fresh":
+            state.activate(THREAD)
+            state.deactivate(THREAD)
+        if initial == "rearm":
+            state.execute("UPDATE chats SET definition=? WHERE thread=?", (watch.compact(definition(watch, tools)), THREAD))
+        manager = ProcessManager(watch, state)
+        monkeypatch.setattr(watch, "Native", lambda _store: manager)
+        payload = {"session_id": THREAD, "turn_id": turn, "hook_event_name": "UserPromptSubmit", "prompt": "Start the approved watch"}
+        monkeypatch.setattr(watch.sys, "stdin", io.StringIO(json.dumps(payload)))
+        assert watch.main(["hook"]) == 0
+        assert capsys.readouterr().out == ""
+        try:
+            argv = ["rearm"] if initial == "rearm" else ["start", "--after", "0.3s", "--label", "First watch"]
+            assert watch.main([*argv, "--codex", str(tools[0])]) == 0
+            result = json.loads(capsys.readouterr().out)
+            assert state.ready(THREAD)
+            assert watch.Bootstrap(home).candidate(THREAD) is None
+            assert calls == [(THREAD, str(tools[0]), True)]
+            assert finished(state, result["id"])["queue_accepted"]
+        finally:
+            manager.close()
+
+
+@pytest.mark.parametrize("initial", ["fresh", "expired", "marker-only"])
+def test_prompt_after_a_blocked_first_start_completes_readiness(watch, tmp_path, tools, monkeypatch, capsys, initial):
+    home = tmp_path / "fallback"
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    with contextlib.closing(watch.Store(home)) as state:
+        if initial == "expired":
+            state.activate(THREAD)
+            state.execute("UPDATE chats SET used=0,hook_seen=0 WHERE thread=?", (THREAD,))
+        elif initial == "marker-only":
+            original = watch.atomic_json
+
+            def failed_publication(path, value, **kwargs):
+                original(path, value, **kwargs)
+                if path.name == THREAD:
+                    raise OSError("test failure after marker publication")
+
+            with monkeypatch.context() as patch:
+                patch.setattr(watch, "atomic_json", failed_publication)
+                with pytest.raises(OSError, match=r"\S"):
+                    state.activate(THREAD)
+            assert state.epochs.read(THREAD) is not None
+            assert state.chat(THREAD) is None
+        manager = ProcessManager(watch, state)
+        monkeypatch.setattr(watch, "Native", lambda _store: manager)
+        argv = ["start", "--thread", THREAD, "--codex", str(tools[0]), "--after", "0.3s", "--label", "Fallback watch"]
+        try:
+            assert watch.main(argv) == 1
+            result = json.loads(capsys.readouterr().out)
+            assert result["readiness"]["next_action"] == "send-prompt"
+            assert result["readiness"]["activated"]
+            assert state.chat(THREAD) is not None
+            assert not manager.processes
+            marker = state.epochs.read(THREAD)
+            watch.hook(state, {"session_id": THREAD, "hook_event_name": "UserPromptSubmit", "prompt": "Continue"})
+
+            def forbidden(*_args, **_kwargs):
+                raise AssertionError("an enrolled chat must not repeat activation")
+
+            monkeypatch.setattr(watch, "activate_chat", forbidden)
+            assert watch.main(argv) == 0
+            result = json.loads(capsys.readouterr().out)
+            assert state.epochs.read(THREAD)["token"] != marker["token"]
+            assert finished(state, result["id"])["queue_accepted"]
+        finally:
+            manager.close()
+
+
+@pytest.mark.parametrize(
+    "arguments", [["start"], ["start", "--after", "0s", "--label", "Invalid"], ["start", "--after", "1h", "--label", "Invalid", "--probe-python", "/missing/condition.py"], ["rearm"]]
+)
+def test_invalid_first_arm_never_enrolls(watch, tmp_path, tools, monkeypatch, capsys, arguments):
+    home = tmp_path / "invalid first arm"
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    assert watch.main([*arguments, "--thread", THREAD, "--codex", str(tools[0])]) == 1
+    assert json.loads(capsys.readouterr().out)["error"]
+    with contextlib.closing(watch.Store(home, readonly=True)) as state:
+        assert state.epochs.read(THREAD) is None
+        assert state.chat(THREAD) is None
+        assert not state.execute("SELECT id FROM runs").fetchall()
+    assert not tools[1].exists()
+
+
+@pytest.mark.parametrize("stage", ["inspection", "handoff", "reservation"])
+@pytest.mark.parametrize("event", ["prompt", "deactivate"])
+def test_first_arm_rejects_an_intervening_epoch_change(watch, tmp_path, tools, monkeypatch, stage, event):
+    home = tmp_path / "racing first arm"
+    turn = str(uuid.uuid4())
+    watch.Bootstrap(home).record(THREAD, turn)
+    with contextlib.closing(watch.Store(home)) as state:
+        manager = ProcessManager(watch, state)
+
+        def intervene():
+            if event == "deactivate":
+                state.deactivate(THREAD)
+            else:
+                watch.hook(state, {"session_id": THREAD, "hook_event_name": "UserPromptSubmit", "prompt": "New direction"})
+
+        def inspect(*_args, **_kwargs):
+            if stage == "inspection":
+                intervene()
+            return watch.SessionInspection({"state": "trusted"}, turn)
+
+        monkeypatch.setattr(watch, "inspect_session", inspect)
+        original = watch.activate_chat
+
+        def activate(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if stage == "handoff":
+                intervene()
+            return result
+
+        monkeypatch.setattr(watch, "activate_chat", activate)
+        if stage == "reservation":
+            original_service = manager.service
+
+            def service(generation):
+                intervene()
+                return original_service(generation)
+
+            monkeypatch.setattr(manager, "service", service)
+        with pytest.raises(ValueError, match=r"\S"):
+            watch.arm(state, manager, THREAD, definition(watch, tools))
+        assert not manager.processes
+        assert not state.execute("SELECT id FROM runs").fetchall()
+        assert not tools[1].exists()
+
+
+@pytest.mark.parametrize("failure", ["backend", "queue-options", "queue-command"])
+def test_unusable_runtime_does_not_enroll_or_consume_first_use_evidence(watch, tmp_path, tools, monkeypatch, failure):
+    home = tmp_path / "unusable runtime"
+    cache = watch.Bootstrap(home)
+    cache.record(THREAD, str(uuid.uuid4()))
+    receipt = cache.candidate(THREAD)
+
+    def unavailable(*_args, **_kwargs):
+        raise ValueError("test unavailable runtime")
+
+    monkeypatch.setattr(watch, "inspect_session", unavailable)
+    with contextlib.closing(watch.Store(home)) as state:
+        manager = ProcessManager(watch, state)
+        if failure == "backend":
+            monkeypatch.setattr(manager, "available", unavailable)
+        else:
+            monkeypatch.setattr(watch, "queue_supported", unavailable if failure == "queue-command" else lambda _executable: False)
+        with pytest.raises(ValueError, match=r"\S"):
+            watch.arm(state, manager, THREAD, definition(watch, tools))
+        assert state.chat(THREAD) is None
+        assert state.epochs.read(THREAD) is None
+        assert cache.candidate(THREAD) == receipt
+        assert not manager.processes
+        assert not tools[1].exists()
 
 
 def test_refused_start_reports_readiness_and_preserves_a_live_watch(watch, store, tools, manager, monkeypatch, capsys):
