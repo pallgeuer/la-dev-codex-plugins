@@ -217,5 +217,8 @@ A practical sequence is:
 1. Inspect the intended review scope and remove unrelated changes.
 2. Run the applicable formatters, linters, type checks, and tests.
 3. Invoke Loupe for the exact uncommitted change, commit, range, branch, or pull request.
-4. Resolve or consciously reject every actionable finding.
-5. Perform the final human review, optionally staging accepted diff hunks or files individually.
+4. In Plan mode, manually tell Codex which numbered findings to address and how, selecting fix options when alternatives are offered. This is the preferred follow-up: agree on the selected fixes before requesting implementation.
+5. Resolve or consciously reject every actionable finding.
+6. Perform the final human review, optionally staging accepted diff hunks or files individually.
+
+Toolkit's optional [`loupe-fixes` action](codex_perform.md#plan-fixes-after-loupe) can automate assessment and fix planning when wanted. It does not replace the preferred manual selection workflow or implement fixes itself.

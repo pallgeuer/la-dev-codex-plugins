@@ -16,6 +16,14 @@ Start with [operating rules](AGENTS.md) and [host overview](system/overview.md).
 installation.md is {{REGULAR_FILE_OR_ABSOLUTE_SYMLINK_AND_AVAILABILITY}}. An external symlink is a local entry point: Git stores only its target path, GitHub cannot serve its contents, and cloning requires separate restoration of the external document. Follow the actual destination instructions/permissions. Generic procedures live upstream; retain essential machine-specific context in the installation document.
 ```
 
+## Optional README.md addition: Toolkit actions
+
+When Toolkit is available and the workspace actions are generated, add this navigation paragraph to README.md. Omit it otherwise.
+
+```markdown
+Toolkit workflows: [workspace action definitions](.codex/toolkit_perform_actions/actions.json) provide `list-tasks`, `reboot-checks`, `spring-clean-docs` and `wrap-up`. See [usage, modes and boundaries](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_perform.md#computer-workspace-actions); task reporting, transition verification, cleanup planning and closeout have different scopes. Read the selected prompt and preserve applicable approval rules.
+```
+
 ## paths.md
 
 ```markdown
@@ -39,7 +47,7 @@ Retain only adopted locations that actually exist. Toolkit configuration require
 | {{WORKSPACE_PATH}}/history/ | Dated decisions, completed work and verification | Tracked records grouped into populated year folders; current state belongs in topic references | [History](history/README.md) |
 | {{WORKSPACE_PATH}}/tasks/ | Active work, blockers and precise resumption conditions | Tracked records; close resolved tasks after preserving useful results | [Tasks](tasks/README.md) |
 | {{WORKSPACE_PATH}}/local/ | Task evidence and rollback artifacts | Root README belongs in Git; all other contents ignored, with no independent backup assumed; retain for concrete needs/checkpoints | [Conventions](local/README.md) |
-| {{WORKSPACE_PATH}}/.codex/ | Repository-local configuration, accepted project command rules and Perform actions, including Plan-only documentation maintenance | Tracked project configuration/definitions; separate from user-level Codex authentication/runtime state; preserve unrelated settings and record only accepted integrations | [Configuration](.codex/config.toml), [maintenance action](.codex/toolkit_perform_actions/spring-clean-docs.json) |
+| {{WORKSPACE_PATH}}/.codex/ | Repository-local configuration, accepted project command rules and computer-workspace Perform actions | Tracked project configuration/definitions; separate from user-level Codex authentication/runtime state; preserve unrelated settings and record only accepted integrations | [Configuration](.codex/config.toml), [workspace actions](.codex/toolkit_perform_actions/actions.json) |
 | {{WORKSPACE_PATH}}/scripts/ | Small owned helper sources | Tracked sources; live symlinks or reviewed deployed copies documented separately | [Source/deployment conventions](automation/README.md) |
 | {{WORKSPACE_PATH}}/launchers/ | Owned launcher sources | Tracked sources; platform-specific content only when needed; source edits do not imply deployment | [Source/deployment conventions](automation/README.md) |
 | {{WORKSPACE_PATH}}/services/ | Owned service/schedule definitions | Tracked sources; deployment, reload and activation separately controlled | [Source/deployment conventions](automation/README.md) |

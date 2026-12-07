@@ -85,6 +85,18 @@ For the complete in-chat workflow, see the [Codex Perform skill guide](../plugin
 
 Action definitions determine whether a run is observational or can edit files. After an action changes a non-trivial codebase, run the repository's deterministic checks and use [Loupe](loupe.md#use-loupe-during-development) for the final independent review when appropriate.
 
+## Plan fixes after Loupe
+
+The preferred follow-up after Loupe is to tell Codex manually in Plan mode which numbered findings to address and how, including which fix option to use when alternatives are offered. For example: "Address findings #1 and #4; use the smaller fix for #4 and leave #7 deferred." Agree on the plan before requesting implementation.
+
+If you want to automate that fix-planning step, `loupe-fixes` is an optional shortcut. Use it in a Plan-mode chat containing the returned findings:
+
+```text
+$toolkit:perform loupe-fixes
+```
+
+This general bundled action checks findings against current code and plans worthwhile fixes, asking about consequential refactors or uncertain tradeoffs. It does not launch another review or implement fixes. Missing or pending results must be resolved first. It inherits the model, has high/high reasoning metadata, requires interaction and permits no edits. In-chat execution inherits the client's actual model/reasoning settings. As a Plan-only action, it cannot be launched by `codex-perform`.
+
 ## Set up a new repository
 
 In an empty or essentially empty project directory, start a Plan-mode chat with high or xhigh reasoning and run:
@@ -106,6 +118,23 @@ $toolkit:perform setup-computer-workspace
 ```
 
 The action follows the [Computer workspace recipe](computer_workspace_recipe.md) to plan a private `~/Agents` knowledgebase or a reviewed migration of an existing administration workspace. It confirms the actual location, preserves records and decisions, and asks about suitability before applying the workflow to an unrelated repository. The recipe establishes workspace structure and operating conventions; later machine-administration tasks are separately requested. After agreeing on the plan, switch to Default mode and request implementation in the same chat. Like setup-new-repo, this Plan-mode action cannot be launched by codex-perform. Without Toolkit, follow the recipe directly.
+
+## Computer-workspace actions
+
+The computer-workspace recipe generates the following definitions in that workspace's `.codex/toolkit_perform_actions/actions.json` when Toolkit is available. These are local administration workflows, not general bundled actions inherited by every repository.
+
+| Action              | Mode                         | Purpose and boundary                                                                                                                                                                                                                           |
+|---------------------|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `list-tasks`        | Default, read-only           | Report unfinished work across current tasks, installation records, topic follow-ups and explicitly enabled upstream scope. Discover any maintenance policy/checker without assuming one exists; report uncertainty and execute no maintenance. |
+| `reboot-checks`     | Default, interactive         | Establish reboot/login freshness, preserve startup evidence, perform authorized outstanding verification and record actual results. Keep holds and separate system-change approvals; the action does not request a reboot.                     |
+| `spring-clean-docs` | Plan, read-only, interactive | Produce a documentation-cleanup plan under the existing maintenance definition. Its name, prompt and scope remain unchanged; no cleanup is executed.                                                                                           |
+| `wrap-up`           | Default, interactive         | Audit completion before scoped documentation, disposable-artifact cleanup and attributable commit/push. Substantive gaps stop closeout before mutation.                                                                                        |
+
+Invoke these workflows in the existing conversation when they depend on its decisions and approvals, for example `$toolkit:perform wrap-up`. A new standalone session does not automatically recover another chat's context. Each action inherits the model, has high/high metadata and empty notes, and keeps its displayed prompt's distinct scope. Listing/inspection/rendering do not execute the workflow.
+
+Where applicable instructions permit it, invoking `wrap-up` authorizes the scoped closeout described by its prompt: show exact disposable paths/reasons and intended Git contents/destination before acting. Ask for pre-existing/shared/ambiguous material, unclear attribution, unrelated outgoing commits or uncertain destinations. Stricter workspace/destination confirmation requirements still apply; the action grants no system changes, broad cleanup, force-push or automatic merge/rebase. `check-work-complete` remains a separate verification-only action.
+
+Existing workspaces adopt through a reviewed merge, preserving custom definitions and effective precedence. Consolidate the old maintenance file only after checking existing `actions.json` and other JSON sources for conflicts or ordering effects. A small collection conventionally uses one `actions.json`; multiple files and deliberate ordering remain supported. Do not remove deliberate local overrides merely because a bundled definition becomes available.
 
 ## Discover and customize actions
 

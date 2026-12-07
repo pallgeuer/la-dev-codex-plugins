@@ -41,6 +41,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Perform actions
 
+- Added optional general `loupe-fixes` planning automation alongside the preferred manual Plan-mode selection of numbered findings and fix options, plus computer-workspace-local task reporting, reboot/login verification and scoped wrap-up definitions with high/high metadata and a shared `actions.json` template preserving existing maintenance behavior.
 - Clarified that optional action notes are startup notices for the user, with empty notes as the default; separated their purpose from selection advice, input guidance and execution instructions, and corrected misleading examples.
 
 #### Command approvals

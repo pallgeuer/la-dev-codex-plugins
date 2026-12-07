@@ -1,5 +1,6 @@
 """Bundled project-setup action and guidance mirror tests."""
 
+import importlib
 import json
 import os
 import pathlib
@@ -169,3 +170,121 @@ def test_workspace_maintenance_template_is_a_valid_plan_action(load_catalog, tmp
     assert fields["goal_mode"] is False
     assert fields["requires_interactive"] is True
     assert fields["notes"] == ""
+
+
+def test_general_catalog_only_bundles_the_loupe_followup(load_catalog):
+    """Keep administration closeout and host checks out of unrelated repositories."""
+    catalog = load_catalog(BUNDLED_ACTIONS)
+    fields = catalog.inspect("loupe-fixes[agnostic]").action.fields
+
+    assert catalog.diagnostics == []
+    assert fields["plan_mode"] is True
+    assert fields["no_edits"] is True
+    assert fields["requires_interactive"] is True
+    assert fields["reasoning_effort"] == fields["plan_reasoning_effort"] == "high"
+    assert fields["model"] == "default"
+    assert fields["notes"] == ""
+    for name in ("list-tasks", "reboot-checks", "wrap-up"):
+        assert catalog.list_actions(name=name) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "mode", "no_edits", "interactive"),
+    [
+        ("list-tasks", "default", True, False),
+        ("reboot-checks", "default", False, True),
+        ("spring-clean-docs", "plan", True, True),
+        ("wrap-up", "default", False, True),
+    ],
+)
+def test_generated_workspace_action_modes(load_catalog, tmp_path, name, mode, no_edits, interactive):
+    """Honor each local workflow's execution and interaction contract."""
+    template = REPOSITORY_ROOT / "docs/templates/computer_workspace/maintenance.md"
+    blocks = re.findall(r"```json\n(.*?)\n```", template.read_text(encoding="utf-8"), re.DOTALL)
+    assert len(blocks) == 1
+    local = tmp_path / "workspace-actions"
+    local.mkdir()
+    definition = json.loads(blocks[0])
+    (local / "actions.json").write_text(json.dumps(definition), encoding="utf-8")
+    before = (local / "actions.json").read_bytes()
+    catalog = load_catalog(BUNDLED_ACTIONS, local)
+    inspection = catalog.inspect(name + "[agnostic]")
+    fields = inspection.action.fields
+
+    assert catalog.diagnostics == []
+    assert inspection.to_dict()["mode"] == mode
+    assert fields["no_edits"] is no_edits
+    assert fields["requires_interactive"] is interactive
+    assert fields["reasoning_effort"] == fields["plan_reasoning_effort"] == "high"
+    assert fields["model"] == "default"
+    assert fields["goal_mode"] is False
+    assert fields["prompt_vars"] == {}
+    assert fields["custom_codex_args"] == []
+    assert fields["notes"] == ""
+    catalog.render(name + "[agnostic]", {})
+    assert (local / "actions.json").read_bytes() == before
+    assert "loupe-fixes" not in definition["actions"]
+
+
+def test_workspace_actions_preserve_overrides_and_ignores(load_catalog, tmp_path, file_data, write_file):
+    """Respect deliberate repository customization after adopting workspace defaults."""
+    template = REPOSITORY_ROOT / "docs/templates/computer_workspace/maintenance.md"
+    block = re.findall(r"```json\n(.*?)\n```", template.read_text(encoding="utf-8"), re.DOTALL)[0]
+    local = tmp_path / "workspace-actions"
+    definition = json.loads(block)
+    write_file(local, definition)
+    task_override = dict(definition["actions"]["list-tasks"]["agnostic"])
+    task_override["gloss"] = "Local task report"
+    bundled = json.loads((BUNDLED_ACTIONS / "actions.json").read_text(encoding="utf-8"))
+    loupe_override = dict(bundled["actions"]["loupe-fixes"]["agnostic"])
+    loupe_override.update(reasoning_effort="medium", plan_reasoning_effort="medium")
+    write_file(
+        local,
+        file_data(
+            actions={
+                "list-tasks": {"agnostic": task_override},
+                "loupe-fixes": {"agnostic": loupe_override},
+            },
+            ignore_actions=["wrap-up"],
+        ),
+        filename="z-overrides.json",
+    )
+    catalog = load_catalog(BUNDLED_ACTIONS, local)
+
+    assert catalog.diagnostics == []
+    assert catalog.inspect("list-tasks[agnostic]").action.fields["gloss"] == "Local task report"
+    assert catalog.inspect("list-tasks[agnostic]").action.fields["no_edits"] is True
+    assert catalog.inspect("loupe-fixes[agnostic]").action.fields["reasoning_effort"] == "medium"
+    assert catalog.inspect("loupe-fixes[agnostic]").to_dict()["mode"] == "plan"
+    assert catalog.list_actions(name="wrap-up") == []
+
+
+@pytest.mark.parametrize("generated_workspace", [False, True])
+def test_repository_discovery_limits_administration_actions_to_generated_workspaces(tmp_path, generated_workspace):
+    """Discover local administration definitions without exposing them globally."""
+    catalog_module = importlib.import_module("toolkit_perform_runtime.catalog")
+    repository = tmp_path / "repository"
+    subprocess.run(["git", "init", "--quiet", str(repository)], check=True)
+    configuration = repository / ".codex"
+    configuration.mkdir()
+    (configuration / "config.toml").write_text("# Isolated test workspace\n", encoding="utf-8")
+    if generated_workspace:
+        template = REPOSITORY_ROOT / "docs/templates/computer_workspace/maintenance.md"
+        block = re.findall(r"```json\n(.*?)\n```", template.read_text(encoding="utf-8"), re.DOTALL)[0]
+        definitions = configuration / "toolkit_perform_actions"
+        definitions.mkdir()
+        (definitions / "actions.json").write_text(block, encoding="utf-8")
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    environment = dict(os.environ, CODEX_HOME=str(codex_home))
+    before = {path.relative_to(repository): path.read_bytes() for path in repository.rglob("*") if path.is_file()}
+    catalog = catalog_module.load_action_catalog(bundled_dir=str(BUNDLED_ACTIONS), cwd=str(repository), env=environment, system_actions_dir=str(tmp_path / "no-system-actions"))
+
+    assert catalog.diagnostics == []
+    assert catalog.list_actions(name="loupe-fixes")
+    for name in ("list-tasks", "reboot-checks", "wrap-up"):
+        assert bool(catalog.list_actions(name=name)) is generated_workspace
+        if generated_workspace:
+            catalog.inspect(name + "[agnostic]")
+            catalog.render(name + "[agnostic]", {})
+    assert {path.relative_to(repository): path.read_bytes() for path in repository.rglob("*") if path.is_file()} == before

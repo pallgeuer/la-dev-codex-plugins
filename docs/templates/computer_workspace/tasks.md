@@ -10,6 +10,14 @@ Copy only applicable blocks to the named workspace destinations. Replace placeho
 Active work only. Link actual pending tasks; after resolution preserve useful results in references/history and close the task. The installation document may own the detailed setup queue; link rather than duplicate it.
 ```
 
+## Optional tasks/README.md addition: Toolkit
+
+When Toolkit is available and the workspace actions are generated, append this paragraph to tasks/README.md. Omit it otherwise.
+
+```markdown
+Use `$toolkit:perform list-tasks` for a read-only report across the workspace's task sources. After a normal reboot/login, `$toolkit:perform reboot-checks` establishes freshness and verifies outstanding transition-dependent work within its approvals. Both use Default mode; their [definitions](../.codex/toolkit_perform_actions/actions.json) preserve holds, deferrals and required confirmations. Neither invocation requests a reboot or starts unrelated maintenance.
+```
+
 ## tasks/{{TASK_SLUG}}.md
 
 ```markdown
