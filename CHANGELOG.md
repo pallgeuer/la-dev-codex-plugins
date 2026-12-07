@@ -33,6 +33,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+#### Perform actions
+
+- Clarified that optional action notes are startup notices for the user, with empty notes as the default; separated their purpose from selection advice, input guidance and execution instructions, and corrected misleading examples.
+
 #### Command approvals
 
 - Aligned Watch and Loupe rule-maintenance offers around observed or user-reported manual approval, with acceptance-controlled obsolete-rule replacement, duplicate avoidance, ambiguity handling and suppression of declined offers within a chat.
