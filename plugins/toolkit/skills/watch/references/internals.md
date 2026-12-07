@@ -3,6 +3,7 @@
 Read only the section relevant to a question about implementation or guarantees. Routine use belongs in [workflow](workflow.md); practical diagnosis and receipt interpretation belong in [operations](operations.md).
 
 - [Hooks and invalidation](#hooks-and-invalidation)
+- [Hook readiness inspection](#hook-readiness-inspection)
 - [Process supervision and interruption](#process-supervision-and-interruption)
 - [Delivery and recovery](#delivery-and-recovery)
 - [Storage and retention](#storage-and-retention)
@@ -16,6 +17,16 @@ Unenrolled hooks check for the activation marker and return before opening SQLit
 Hooks run synchronously before prompts. A whole JSON object containing the exact integer marker `"toolkit_watch":1` is reserved for Watch events, even with extra fields such as a question. Ordinary prompts, including ordinary text containing event JSON, invalidate the current generation. Reserved envelopes must exactly match the current receipt and be unconsumed. Invalid, modified, old, cancelled, duplicate, and expired events are blocked before model work. Invalidation preserves completed queue/wake outcomes and any late delivery results instead of replacing their phase with cancelled. Watch event admission fails closed. Ordinary prompts may proceed after a database error only when their independent invalidation marker was written safely, or when there was no existing Watch state. Hooks add no ordinary model context and do not cancel on turn end or compaction. The user reviews and trusts hooks through `/hooks`. Changed hook code requires renewed user trust. If review is missing after an update, Codex should direct the user to [close and resume the chat](workflow.md#review-updated-hooks). Arming requires the current `UserPromptSubmit` hook revision to have executed in this chat; session startup alone does not establish readiness. Keep the hooks enabled while using Watch; that check cannot prevent someone disabling them later.
 
 Ordinary prompts advance their marker before opening SQLite, so database contention cannot make an earlier event valid again. If a marker cannot be written while Watch state may exist, the prompt is blocked with an error; otherwise a database failure can warn while allowing the prompt. Explicit cancellation likewise writes its marker first.
+
+## Hook readiness inspection
+
+Diagnostic helper calls use `codex app-server daemon version` to locate an already-running local daemon, then a short-lived WebSocket connection to its private UNIX control socket. Only initialization and `hooks/list` requests are sent. There is no new daemon, listener, thread subscription, settings edit or Watch-state cache. Initialization/lookup/reads share a six-second budget and a one-MiB receive ceiling. The hooks and waiting workers do not perform these queries.
+
+The [Codex API](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/app-server-protocol/src/protocol/v2/plugin.rs) supports both a loaded `threadId` and a directory's `cwds` inventory. Watch queries the exact loaded chat first, then its reported directory. It matches both required events by the exact installed Toolkit `hooks/hooks.json` source, excludes environment hooks and rejects ambiguous discovery. A checkout helper does not stand in for a different installed plugin. Missing/disabled declarations, current approval problems and changed loaded declarations get distinct next actions. Discovery warnings or failures preserve unknown status rather than inventing a trust diagnosis.
+
+Loaded-chat inventories are cached. Fresh directory discovery fingerprints current plugin contents, while loaded runtime hashes may contain only the declaration component. Watch compares declaration components, enablement and reported trust; fresh untrusted/modified results request user review. Directory defaults do not include every session override, and the API does not expose a loaded runtime's pinned plugin-content approval separately. Thus agreement is a diagnostic, not a guarantee that every future hook will execute. A same-path update followed by approval elsewhere can leave a loaded chat with obsolete pinned approval even when directory discovery says trusted. An actual approval failure requires [close-and-resume recovery](workflow.md#review-updated-hooks), regardless of a previous diagnostic. A genuine prompt after activation is always required, and no diagnostic can prevent later hook disabling or plugin changes.
+
+If the selected chat is not loaded in that local daemon (including typical remote-only/in-process sessions), the command/API is unavailable, or inspection exceeds its bounds, approval remains unknown. Watch continues using enrollment and the genuine-prompt observation. That fallback preserves existing behavior and does not approve or bypass hooks. Only local delivery is supported.
 
 ## Process supervision and interruption
 

@@ -63,6 +63,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Background watches
 
+- Added structured readiness actions that distinguish hook approval, disabled/missing hooks, chat activation and the genuine-prompt handshake, with bounded existing-daemon inspection and an explicit unknown fallback.
 - Made desktop alerts explain triggers, delivery outcomes and how to open the chat in readable sentences, using condition summaries and preserving known delivery results through internal failures.
 - Clarified user-owned hook review and prompt submission, documented close-and-resume recovery after plugin updates, and made Watch's readiness diagnostic identify the exact chat to resume.
 - Distinguished custom event names from built-in deadline/error reasons and preserved existing sentence punctuation before closing quotes and brackets.

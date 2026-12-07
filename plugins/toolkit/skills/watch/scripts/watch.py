@@ -17,8 +17,10 @@ import re
 import selectors
 import shutil
 import signal
+import socket
 import sqlite3
 import stat
+import struct
 import subprocess
 import sys
 import time
@@ -1396,6 +1398,252 @@ def queue_supported(executable):
     return all(option in help_text for option in ("--thread", "--message", "--resume"))
 
 
+class HookConnection:
+    """Bounded read-only JSON-RPC over the existing local daemon's WebSocket."""
+
+    def __init__(self, path, budget):
+        self.budget = budget
+        self.received = 0
+        self.sequence = 0
+        self.socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            self.socket.settimeout(budget.remaining(4))
+            self.socket.connect(str(path))
+            key = base64.b64encode(os.urandom(16)).decode("ascii")
+            self.send_bytes(
+                ("GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {}\r\nSec-WebSocket-Version: 13\r\n\r\n".format(key)).encode("ascii")
+            )
+            header = bytearray()
+            while not header.endswith(b"\r\n\r\n"):
+                header.extend(self.read(1))
+                if len(header) > 8192:
+                    raise ValueError("oversized daemon WebSocket handshake")
+            lines = header.decode("ascii").split("\r\n")
+            fields = {name.lower(): value.strip() for name, value in (line.split(":", 1) for line in lines[1:] if ":" in line)}
+            expected = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode("ascii")).digest()).decode("ascii")
+            if (
+                lines[0].split()[1] != "101"
+                or fields.get("sec-websocket-accept") != expected
+                or fields.get("upgrade", "").lower() != "websocket"
+                or "upgrade" not in fields.get("connection", "").lower()
+            ):
+                raise ValueError("invalid daemon WebSocket handshake")
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self):
+        """Disconnect without changing the daemon or thread subscriptions."""
+        self.socket.close()
+
+    def send_bytes(self, data):
+        """Send within the connection's single overall deadline."""
+        self.socket.settimeout(self.budget.remaining(4))
+        self.socket.sendall(data)
+
+    def read(self, size):
+        """Read exact bytes with a shared one-MiB receive ceiling."""
+        if self.received + size > 1024 * 1024:
+            raise ValueError("oversized hook inventory response")
+        data = bytearray()
+        while len(data) < size:
+            self.socket.settimeout(self.budget.remaining(4))
+            chunk = self.socket.recv(size - len(data))
+            if not chunk:
+                raise ValueError("daemon closed the hook inventory connection")
+            self.received += len(chunk)
+            data.extend(chunk)
+        return bytes(data)
+
+    def send(self, opcode, data):
+        """Mask client frames as required by the WebSocket protocol."""
+        mask = os.urandom(4)
+        length = len(data)
+        header = bytes((0x80 | opcode, 0x80 | (length if length < 126 else 126)))
+        if length >= 126:
+            header += struct.pack("!H", length)
+        self.send_bytes(header + mask + bytes(value ^ mask[index % 4] for index, value in enumerate(data)))
+
+    def message(self):
+        """Read a bounded UTF-8 message, including fragments and control frames."""
+        message = bytearray()
+        started = False
+        while True:
+            first, second = self.read(2)
+            opcode, final = first & 15, bool(first & 128)
+            if first & 112 or second & 128:
+                raise ValueError("unsupported daemon WebSocket frame")
+            length = second & 127
+            if length == 126:
+                length = struct.unpack("!H", self.read(2))[0]
+            elif length == 127:
+                length = struct.unpack("!Q", self.read(8))[0]
+            if opcode >= 8:
+                if not final or length > 125:
+                    raise ValueError("invalid daemon WebSocket control frame")
+                payload = self.read(length)
+                if opcode == 9:
+                    self.send(10, payload)
+                elif opcode != 10:
+                    raise ValueError("daemon closed or rejected the hook inventory connection")
+                continue
+            if opcode != (0 if started else 1):
+                raise ValueError("unexpected daemon WebSocket message")
+            message.extend(self.read(length))
+            started = True
+            if final:
+                value = json.loads(message.decode("utf-8"))
+                if not isinstance(value, dict):
+                    raise ValueError("invalid hook inventory RPC response")
+                return value
+
+    def request(self, method, params):
+        """Issue only the initialization and hook-list methods used by readiness."""
+        if method not in ("initialize", "hooks/list"):
+            raise ValueError("unsupported Watch diagnostic method")
+        self.sequence += 1
+        self.send(1, compact({"id": self.sequence, "method": method, "params": params}).encode("utf-8"))
+        while True:
+            value = self.message()
+            if value.get("id") == self.sequence:
+                if "error" in value:
+                    raise ValueError("hook inventory RPC failed: " + compact(value["error"])[:240])
+                return value["result"]
+
+
+def hook_entry(response):
+    """Require one unambiguous directory inventory without discovery failures."""
+    data = response["data"]
+    if not isinstance(data, list) or len(data) != 1 or data[0].get("errors") or data[0].get("warnings"):
+        raise ValueError("hook discovery returned errors, warnings, or ambiguous inventory")
+    entry = data[0]
+    if not pathlib.Path(entry["cwd"]).is_absolute() or not isinstance(entry["hooks"], list):
+        raise ValueError("invalid hook inventory")
+    return entry
+
+
+def watch_hooks(entry):
+    """Select this exact installed Toolkit's local hook declarations."""
+    source = pathlib.Path(__file__).resolve().parents[3] / "hooks" / "hooks.json"
+    result = {}
+    for event in ("sessionStart", "userPromptSubmit"):
+        matches = [item for item in entry["hooks"] if item.get("source") == "plugin" and item.get("sourcePath") == str(source) and item.get("eventName") == event and not item.get("environmentId")]
+        if len(matches) > 1:
+            raise ValueError("ambiguous Watch hook declarations")
+        if matches:
+            item = matches[0]
+            if item.get("handlerType") != "command" or item.get("async") is not False or item.get("matcher") or not isinstance(item["enabled"], bool) or not item["currentHash"] or not item["key"]:
+                raise ValueError("unexpected Watch hook declaration")
+            result[event] = {field: item[field] for field in ("key", "currentHash", "trustStatus", "enabled")}
+    return result
+
+
+def hook_inventory(home, thread, executable=None):
+    """Compare loaded-thread hooks with fresh on-disk discovery, never starting a server."""
+    if not thread:
+        return {"state": "unknown", "diagnostic": "No chat was selected."}
+    connection = None
+    try:
+        budget = Budget(6)
+        executable = executable or executable_path("codex", pathlib.Path.cwd())
+        environment = dict(os.environ, CODEX_HOME=str(home))
+        result = command([executable, "app-server", "daemon", "version"], timeout=budget.remaining(3), env=environment)
+        if result["returncode"] != 0 or result["stop"]:
+            raise ValueError("the existing local daemon could not be queried")
+        version = json.loads(result["stdout"])
+        if version.get("status") != "running":
+            raise ValueError("no existing local daemon is running")
+        path = pathlib.Path(version["socketPath"])
+        if not path.is_absolute():
+            raise ValueError("relative local daemon control socket")
+        private(path.parent, directory=True)
+        # Codex advertises a stable symlink to a short socket in a private directory.
+        path = path.resolve()
+        private(path.parent, directory=True)
+        info = path.lstat()
+        if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ValueError("unsafe local daemon control socket")
+        connection = HookConnection(path, budget)
+        connection.request("initialize", {"clientInfo": {"name": "toolkit_watch", "version": "1"}})
+        connection.send(1, compact({"method": "initialized"}).encode("utf-8"))
+        loaded = hook_entry(connection.request("hooks/list", {"threadId": identifier(thread)}))
+        fresh = hook_entry(connection.request("hooks/list", {"cwds": [loaded["cwd"]]}))
+        if fresh["cwd"] != loaded["cwd"]:
+            raise ValueError("hook discovery returned a different working directory")
+        current, disk = watch_hooks(loaded), watch_hooks(fresh)
+        if len(current) != 2 or len(disk) != 2:
+            return {"state": "missing"}
+        if any(not item["enabled"] for item in current.values()) or any(not item["enabled"] for item in disk.values()):
+            return {"state": "disabled"}
+        trusts = {item["trustStatus"] for item in disk.values()}
+        if (trusts | {item["trustStatus"] for item in current.values()}) - {"trusted", "managed", "untrusted", "modified"}:
+            raise ValueError("unknown hook trust status")
+        if trusts & {"untrusted", "modified"}:
+            return {"state": "needs-review"}
+        # Loaded runtime declarations omit the plugin-content suffix used by fresh listing.
+        comparable = {event: dict(item, currentHash=item["currentHash"].split("/", 1)[0]) for event, item in disk.items()}
+        if current != comparable and current != disk:
+            return {"state": "changed"}
+        return {"state": "trusted"}
+    except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, RuntimeError, struct.error) as exc:
+        return {"state": "unknown", "diagnostic": str(exc)[:240]}
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+def readiness(store, thread, executable=None):
+    """Give agents a next action without confusing enrollment, trust, and prompt observation."""
+    inventory = hook_inventory(store.home, thread, executable) if thread else {"state": "unknown"}
+    state = inventory["state"]
+    resume = "codex resume {}".format(thread)
+    if not thread:
+        code, action, message = "no-chat", "select-thread", "Select a chat with CODEX_THREAD_ID or --thread UUID."
+    elif state == "needs-review":
+        code, action, message = (
+            "hooks-need-review",
+            "review-hooks",
+            "Ask the user to review and trust Toolkit hooks in /hooks. If review is not offered, ask them to close this chat and run `{}`, then complete the startup review.".format(resume),
+        )
+    elif state == "disabled":
+        code, action, message = "hooks-disabled", "enable-hooks", "Ask the user to enable the Toolkit hooks in /hooks, then check readiness again."
+    elif state == "missing":
+        code, action, message = (
+            "hooks-missing",
+            "inspect-hooks",
+            "Toolkit hooks for this installed helper are missing from the chat or directory inventory. Check the active Toolkit installation and hook configuration.",
+        )
+    elif state == "changed":
+        code, action, message = (
+            "hooks-changed",
+            "resume-chat",
+            "The loaded hook inventory differs from the current directory configuration. Ask the user to close this chat and run `{}`, completing hook review if prompted, then check readiness again.".format(
+                resume
+            ),
+        )
+    elif store.epochs.read(thread) is None:
+        code, action, message = "not-activated", "activate", "Run Watch activate for this chat."
+    elif not store.ready(thread):
+        code, action, message = (
+            "needs-prompt",
+            "send-prompt",
+            "End the turn and ask the user to send a new ordinary prompt. If readiness still fails after that prompt, inspect /hooks and hook failures.",
+        )
+    else:
+        code, action, message = "ready", "start", "The current helper revision observed a genuine prompt after activation. A watch can be started."
+    if state == "unknown" and thread:
+        message += " Hook approval could not be checked. This does not mean hooks are untrusted."
+    return {"code": code, "next_action": action, "message": message, "hooks": inventory}
+
+
+class ReadinessError(ValueError):
+    """An arm refusal carrying the same structured guidance as diagnostics."""
+
+    def __init__(self, result):
+        self.readiness = result
+        super().__init__(result["message"])
+
+
 def build_spec(args, saved=None):
     """Validate a new or reused definition before replacing an active watch."""
     spec = dict(saved or {})
@@ -1443,12 +1691,9 @@ def build_spec(args, saved=None):
 def arm(store, native, thread, spec):
     """Reserve, launch, and await acknowledgement of a new watch generation."""
     chat = store.chat(thread)
-    if chat is None or not store.ready(thread):
-        raise ValueError(
-            "Activate Watch in this chat. Hook review and trust must be completed by the user in /hooks. If review is missing after an update, ask the user to close this chat and run `codex resume {}`. They can complete the startup review, then send a new ordinary prompt. Activation is safe to repeat.".format(
-                thread
-            )
-        )
+    guidance = readiness(store, thread, spec["codex"])
+    if chat is None or guidance["code"] != "ready":
+        raise ReadinessError(guidance)
     native.available()
     if not queue_supported(spec["codex"]):
         raise ValueError("Codex CLI lacks the required queue interface")
@@ -1993,6 +2238,9 @@ def main(argv=None):
             output = store.status(thread)
         elif args.action == "list":
             output = {"watches": [store.status(row[0]) for row in store.execute("SELECT thread FROM chats").fetchall()]}
+        if args.action in ("activate", "status", "doctor"):
+            selected = identifier(args.thread) if args.thread else None
+            output["readiness"] = readiness(store, selected, args.codex)
         if maintenance["interrupted"] or maintenance["diagnostics"]:
             output = dict(output, maintenance=maintenance)
         print(compact(output))
@@ -2007,7 +2255,10 @@ def main(argv=None):
             else:
                 print(compact({"systemMessage": "Toolkit Watch unavailable: " + str(exc)[:240]}))
             return 0
-        print(compact({"error": str(exc)[:512]}))
+        diagnostic = {"error": str(exc)[:512]}
+        if isinstance(exc, ReadinessError):
+            diagnostic["readiness"] = exc.readiness
+        print(compact(diagnostic))
         return 1
     finally:
         if store is not None:

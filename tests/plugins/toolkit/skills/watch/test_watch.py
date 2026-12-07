@@ -23,12 +23,13 @@ THREAD = "11111111-1111-4111-8111-111111111111"
 
 
 @pytest.fixture
-def watch():
+def watch(monkeypatch):
     spec = importlib.util.spec_from_file_location("toolkit_watch", str(SCRIPT))
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "hook_inventory", lambda *_args, **_kwargs: {"state": "unknown", "diagnostic": "Isolated lifecycle test"})
     return module
 
 
@@ -1540,7 +1541,31 @@ def test_doctor_does_not_create_state_or_enroll_a_chat(watch, tmp_path, tools, m
     result = json.loads(capsys.readouterr().out)
     assert not result["activated"]
     assert not result["hook_ready"]
+    assert result["readiness"]["next_action"] == "activate"
     assert not home.exists()
+
+
+@pytest.mark.parametrize("action", ["activate", "status", "doctor"])
+def test_cli_readiness_reports_the_appropriate_setup_step(watch, store, tools, manager, monkeypatch, capsys, action):
+    monkeypatch.setenv("CODEX_HOME", str(store.home))
+    monkeypatch.setattr(watch, "Native", lambda _store: manager)
+    monkeypatch.setattr(watch, "hook_inventory", lambda *_args: {"state": "needs-review"})
+    assert watch.main([action, "--thread", THREAD, "--codex", str(tools[0])]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["hook_ready"]
+    assert result["readiness"]["next_action"] == "review-hooks"
+
+
+def test_refused_start_reports_readiness_and_preserves_a_live_watch(watch, store, tools, manager, monkeypatch, capsys):
+    generation = reserved(watch, store, tools, manager, monkeypatch, "--after", "1h")
+    monkeypatch.setattr(watch, "hook_inventory", lambda *_args: {"state": "disabled"})
+    monkeypatch.setenv("CODEX_HOME", str(store.home))
+    monkeypatch.setattr(watch, "Native", lambda _store: manager)
+    assert watch.main(["start", "--thread", THREAD, "--codex", str(tools[0]), "--after", "30s", "--label", "Refused replacement"]) == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["error"]
+    assert result["readiness"]["next_action"] == "enable-hooks"
+    assert store.current(THREAD, generation)
 
 
 def test_a_durable_condition_result_precedes_a_later_deadline(watch, store, tools, manager, monkeypatch):

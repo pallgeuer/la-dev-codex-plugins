@@ -4,6 +4,7 @@ Read this to inspect watches, understand receipts, diagnose problems or request 
 
 - [Status and list](#status-and-list)
 - [Doctor](#doctor)
+- [Readiness results](#readiness-results)
 - [Garbage collection](#garbage-collection)
 - [Delivery receipts and notifications](#delivery-receipts-and-notifications)
 - [Troubleshooting](#troubleshooting)
@@ -40,9 +41,28 @@ Both commands perform opportunistic housekeeping and may report `maintenance.int
 /ABSOLUTE/SKILL/scripts/watch.py doctor
 ```
 
-`doctor` checks the native manager and required Codex queue options, reports the notification backend and state location, and reports activation/readiness for the selected chat. It does not enroll a chat, start a timer, send a message, run cleanup or migrate persistent state. Missing prerequisites produce a diagnostic instead of a successful report.
+`doctor` checks the native manager and required Codex queue options, reports the notification backend and state location, and reports activation/readiness for the selected chat. It also queries the existing local Codex daemon's hook inventory when available. It does not enroll a chat, start a timer, send a message, run cleanup or migrate Watch state. Missing prerequisites produce a diagnostic instead of a successful report.
 
-The chat defaults to `CODEX_THREAD_ID`; without a selected chat, activation/readiness fields are false. Supply `--codex /ABSOLUTE/PATH/codex` when Codex is not on the launch PATH. Do not interpret prerequisite success as proof of actual idle wake or desktop presentation. Follow [activation](workflow.md#activate-a-chat) for readiness; never simulate the hook.
+The chat defaults to `CODEX_THREAD_ID`; without a selected chat, activation/readiness fields are false. Supply `--codex /ABSOLUTE/PATH/codex` when Codex is not on the launch PATH. Do not interpret prerequisite success as proof of actual idle wake or desktop presentation. Follow the [readiness result](#readiness-results); never simulate the hook.
+
+## Readiness results
+
+`activate`, `status` and `doctor` return a `readiness` object. A refused `start`/`rearm` also returns it alongside `error`. Follow `readiness.next_action` and its human-readable `message`; the older `hook_ready` field describes only the prompt handshake, not Codex hook trust. `list` retains its inexpensive state-only report without querying every chat.
+
+| `code`              | `next_action`   | Meaning and response                                                                                                                                                                     |
+|---------------------|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `no-chat`           | `select-thread` | Select the intended chat UUID.                                                                                                                                                           |
+| `hooks-need-review` | `review-hooks`  | Fresh discovery reports untrusted/modified Toolkit hooks. Ask the user to review/trust them. Use [close-and-resume recovery](workflow.md#review-updated-hooks) if review is not offered. |
+| `hooks-disabled`    | `enable-hooks`  | Required hooks are disabled. Ask the user to enable them, then check again.                                                                                                              |
+| `hooks-missing`     | `inspect-hooks` | This installed helper's hooks are missing from the loaded-chat or directory inventory. Investigate plugin selection/configuration.                                                       |
+| `hooks-changed`     | `resume-chat`   | Loaded declarations, enablement or trust differ from the directory configuration. Ask the user to close/resume and complete review if prompted, then check again.                        |
+| `not-activated`     | `activate`      | Run activation. False readiness before enrollment is normal, including with already trusted hooks.                                                                                       |
+| `needs-prompt`      | `send-prompt`   | Ask for a genuine ordinary prompt after activation. If that still fails, investigate hook failures instead of repeatedly requesting prompts.                                             |
+| `ready`             | `start`         | The current helper revision observed the required genuine prompt. Starting is permitted.                                                                                                 |
+
+`readiness.hooks.state` is `trusted`, `needs-review`, `disabled`, `missing`, `changed` or `unknown`. An unavailable, unsupported, ambiguous or timed-out API check reports `unknown` with a diagnostic. Unknown never means untrusted: enrollment and the genuine-prompt handshake still determine the next action, and a completed handshake can still permit starting. Actual hook-approval failures take precedence over a prior successful check. Do not bypass trust, invoke hooks manually, or start/reconfigure a server to obtain a diagnostic.
+
+The query has a six-second total budget and connects only to the existing local daemon. Remote-only, in-process (`--no-daemon`) or unloaded chats may not be queryable and use the unknown fallback. Results describe the daemon's selected loaded chat and fresh directory configuration; session overrides may differ from directory defaults. See [hook inspection limits](internals.md#hook-readiness-inspection) for cached approval and update limitations.
 
 ## Garbage collection
 
@@ -77,7 +97,7 @@ Notifications are an attention aid, not the durable delivery receipt. Clearing/r
 
 | Symptom                                                              | Next step                                                                                                                                                                                                  |
 |----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Starting is refused or `needs_prompt` is true                        | Ask the user to review/trust hooks if needed, run activation, and request a genuine ordinary prompt as described under [activation](workflow.md#activate-a-chat).                                          |
+| Starting is refused or `needs_prompt` is true                        | Follow `readiness.next_action`. False prompt readiness alone says nothing about hook trust. See [readiness results](#readiness-results).                                                                   |
 | `plugin contents changed; hook approval required` appears            | Follow [updated-hook recovery](#updated-hooks-need-user-review). The user may need to close and resume the current chat to get the startup review prompt.                                                  |
 | Native manager, queue command or notification backend is unavailable | Run [doctor](#doctor), follow its diagnostic and respect existing installation permissions. Do not bypass hook trust or install/reconfigure services to force a start.                                     |
 | A condition fails or a stream ends before readiness                  | Inspect the receipt's diagnostics and check [protocol/failure rules](conditions.md#event-protocol-and-failures), timeouts and [execution context](conditions.md#files-dependencies-and-execution-context). |
@@ -90,7 +110,7 @@ Notifications are an attention aid, not the durable delivery receipt. Clearing/r
 
 `Hook failed` with `plugin contents changed; hook approval required` comes from Codex's [plugin-trust check](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/hooks/src/engine/plugin_trust.rs#L42), not from `watch.py`. Codex [rejects the hook before launching its command](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/hooks/src/engine/command_runner.rs#L230), so Watch cannot replace that failure text or display its own recovery message at that point.
 
-Ask the user to review and trust the updated Toolkit hooks. If `/hooks` offers no review after the update, use the [close-and-resume procedure](workflow.md#review-updated-hooks). Watch's own readiness diagnostic also gives this guidance when starting a watch is refused. Repeating helper commands does not approve the hooks.
+Ask the user to review and trust the updated Toolkit hooks. If `/hooks` offers no review after the update, use the [close-and-resume procedure](workflow.md#review-updated-hooks). Watch's readiness diagnostic gives this guidance when fresh discovery reports an approval problem. Repeating helper commands does not approve the hooks.
 
 ## Command approvals
 

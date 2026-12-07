@@ -24,7 +24,7 @@ Or let Codex select Watch implicitly:
 Wait in the background until the deployment finishes, with a maximum wait of four hours. End your turn while waiting, then return to this chat to investigate the result and continue our approved work.
 ```
 
-For a non-mutating installation check, ask it to run the installed skill's `scripts/watch.py doctor`. Do not start a timer merely to check discovery.
+For a non-mutating installation check, ask it to run the installed skill's `scripts/watch.py doctor`. Do not start a timer merely to check discovery. The helper returns `readiness.next_action` to distinguish activation, a new ordinary prompt, actual hook approval needs, disabled/missing hooks and chat restart. False `hook_ready` alone does not mean hooks need trust. If the existing daemon's hook inventory cannot be checked, approval is reported as unknown and the genuine-prompt handshake still applies. See [readiness results](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/plugins/toolkit/skills/watch/references/operations.md#readiness-results).
 
 ## Use and reuse
 
@@ -74,3 +74,15 @@ TOOLKIT_WATCH_NATIVE_TESTS=1 uvx --python 3.8 --from pytest==8.3.5 --with pytest
 ```
 
 Real idle wake, hook trust/admission, and desktop presentation require a controlled in-session acceptance check. Mocked CLI success is not proof of those behaviors. Follow [Testing](../TESTING.md) for all repository checks.
+
+### New-chat acceptance
+
+Use the normally installed updated Toolkit. Finish any startup hook review first. Do not disable hooks while a watch is active.
+
+1. In a fresh chat, send: `$toolkit:watch Run doctor only. Report readiness.next_action and readiness.hooks.state. Do not activate or start a watch.` With enabled/trusted hooks, expect `activate` and `trusted`, even though `hook_ready` is false. No trust request should be invented. An unavailable inventory must be reported as unknown.
+2. Send: `Activate Watch for this chat and follow its next action. Do not start a timer yet.` Expect `send-prompt`, asking for one ordinary prompt rather than hook approval.
+3. Send: `Start a 30-second deadline watch labelled Watch readiness test. End your turn while waiting. When its current trigger arrives, report that it passed and clear the watch.` Expect a quick start, an idle wait, a desktop alert and automatic continuation with the current trigger.
+4. With no active watch, in a separate fresh chat temporarily disable one Toolkit hook through `/hooks`. Repeat the doctor-only prompt. Expect `enable-hooks`, not a request for another ordinary prompt. Re-enable the hook afterward and check again.
+5. After a real plugin update, if approval is required, doctor should request `review-hooks`. Complete the review yourself. If `/hooks` offers no review, close/resume that chat and complete startup review. Repeat activation if needed, submit an ordinary prompt, then repeat the short timer test. If startup review already approved the update, `trusted` is the correct result.
+
+Hook trust, desktop visibility and idle continuation are user-observed outcomes. A successfully submitted queue message alone does not prove all three.

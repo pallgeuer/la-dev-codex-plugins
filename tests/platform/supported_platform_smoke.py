@@ -8,6 +8,7 @@ import io
 import json
 import os
 import pathlib
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -107,6 +108,7 @@ def smoke_watch(environment, temporary_root):
     thread = "11111111-1111-4111-8111-111111111111"
     store = watch.Store(temporary_root / "watch home")
     try:
+        assert watch.readiness(store, None)["next_action"] == "select-thread"
         store.activate(thread)
         watch.hook(store, {"session_id": thread, "hook_event_name": "UserPromptSubmit", "prompt": "Begin"})
         condition = temporary_root / "condition.py"
@@ -122,6 +124,16 @@ def smoke_watch(environment, temporary_root):
         assert watch.absolute("2026-12-06T09:00:00+01:00") == watch.absolute("2026-12-06T08:00:00Z")
     finally:
         store.close()
+    left, right = socket.socketpair()
+    connection = object.__new__(watch.HookConnection)
+    connection.socket, connection.budget, connection.received = left, watch.Budget(2), 0
+    try:
+        payload = b'{"ready":true}'
+        right.sendall(bytes((129, len(payload))) + payload)
+        assert connection.message() == {"ready": True}
+    finally:
+        connection.close()
+        right.close()
 
 
 def smoke_bounded_process(environment):
