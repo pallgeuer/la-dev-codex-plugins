@@ -4,7 +4,9 @@ Use `$toolkit:watch` to arrange an independent background wait and return automa
 
 ## Setup
 
-Install the [Toolkit plugin](installation.md), restart Codex, and review/trust its bundled hooks through `/hooks`. Activate the intended chat with the helper's `activate` command, then submit a new ordinary prompt after trust so the hooks can establish readiness. Activation is safe to repeat and preserves any live watch and current readiness. Unenrolled chats perform no Watch-state writes during hooks. Perform remains explicitly invoked; Watch also supports normal implicit skill selection.
+Install the [Toolkit plugin](installation.md), restart Codex, and review/trust its bundled hooks through `/hooks`. Ask Codex to activate the intended chat, then submit a new ordinary prompt after trust so the hooks can establish readiness. Hook review/trust and that ordinary prompt are user actions. Codex runs the helper commands. Activation is safe to repeat and preserves any live watch and current readiness. Unenrolled chats perform no Watch-state writes during hooks. Perform remains explicitly invoked; Watch also supports normal implicit skill selection.
+
+After a plugin update, `/hooks` sometimes does not offer review/trust for updated hooks in the current chat. The most reliable recovery is to close and resume that chat with `codex resume UUID`, using its actual UUID, then complete the startup hook review/trust prompt. Send a new ordinary prompt afterward. The error `plugin contents changed; hook approval required` comes from Codex before Watch runs. See [updated-hook recovery](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/plugins/toolkit/skills/watch/references/workflow.md#review-updated-hooks) for the agent/user handoff.
 
 For regular use, set up the [optional Watch allow rule](installation.md#optional-auto-allow-the-watch-helper) to avoid repeated command approvals. Hook trust remains separate. Codex offers to add or update the rule when needed and edits your rules only after you accept.
 

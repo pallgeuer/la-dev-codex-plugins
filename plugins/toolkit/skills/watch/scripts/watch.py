@@ -1444,7 +1444,11 @@ def arm(store, native, thread, spec):
     """Reserve, launch, and await acknowledgement of a new watch generation."""
     chat = store.chat(thread)
     if chat is None or not store.ready(thread):
-        raise ValueError("activate this chat first, review/trust Toolkit hooks in /hooks, then submit a new ordinary prompt; activation is safe to repeat")
+        raise ValueError(
+            "Activate Watch in this chat. Hook review and trust must be completed by the user in /hooks. If review is missing after an update, ask the user to close this chat and run `codex resume {}`. They can complete the startup review, then send a new ordinary prompt. Activation is safe to repeat.".format(
+                thread
+            )
+        )
     native.available()
     if not queue_supported(spec["codex"]):
         raise ValueError("Codex CLI lacks the required queue interface")

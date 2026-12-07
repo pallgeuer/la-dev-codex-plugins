@@ -3,6 +3,7 @@
 Read this for activation, deadlines, lifecycle commands and continuation. For code, use [trigger authoring](conditions.md); for diagnosis, use [operations](operations.md). Resolve `scripts/watch.py` from this installed skill, never an assumed checkout path. The commands below are agent calls.
 
 - [Activate a chat](#activate-a-chat)
+  - [Review updated hooks](#review-updated-hooks)
 - [Start a watch](#start-a-watch)
 - [Deadlines](#deadlines)
 - [Handle a trigger](#handle-a-trigger)
@@ -13,7 +14,7 @@ Read this for activation, deadlines, lifecycle commands and continuation. For co
 
 Watch requires stable Codex CLI 0.166.0+, Python 3.6+ with the standard library, trusted Toolkit hooks, and an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+. Automatic chat continuation requires an existing Codex daemon. For installation, use the [product guide](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_watch.md#setup); [doctor](operations.md#doctor) checks local prerequisites without starting a watch.
 
-Review/trust Toolkit hooks through `/hooks`, then activate the intended chat:
+Reviewing and trusting Toolkit hooks in `/hooks` is the user's responsibility. If review is needed, ask the user to complete it. Codex can then activate the intended chat:
 
 ```bash
 /ABSOLUTE/SKILL/scripts/watch.py activate
@@ -21,7 +22,13 @@ Review/trust Toolkit hooks through `/hooks`, then activate the intended chat:
 
 Activation enrolls the chat and is safe to repeat: it preserves a live watch and current readiness. If the result has `needs_prompt: true`, end the turn and ask the user to submit a new ordinary prompt after hook trust. Only a genuine `UserPromptSubmit` hook establishes readiness; session startup alone does not. Never manufacture a prompt or invoke the hook manually. Keep Toolkit's hooks enabled while using Watch. For hook mechanics, see [hooks and invalidation](internals.md#hooks-and-invalidation).
 
-The helper takes the exact chat UUID from `CODEX_THREAD_ID`; use `--thread UUID` only when explicitly targeting another chat. Idle enrollment expires after 30 inactive days, with active watches and pending delivery protected. After expiry, activate again and submit an ordinary prompt. Definitions and receipts have separate [retention rules](internals.md#storage-and-retention).
+The helper takes the exact chat UUID from `CODEX_THREAD_ID`; use `--thread UUID` only when explicitly targeting another chat. Idle enrollment expires after 30 inactive days, with active watches and pending delivery protected. After expiry, activate again and ask the user to submit an ordinary prompt. Definitions and receipts have separate [retention rules](internals.md#storage-and-retention).
+
+### Review updated hooks
+
+After a plugin update, `/hooks` sometimes does not offer review/trust for the updated hooks in an already-open chat. The most reliable recovery in that situation is for the user to close and resume the current chat, then complete the hook review/trust prompt shown at startup. Give the user `codex resume UUID` with this chat's actual UUID, taken from `CODEX_THREAD_ID`.
+
+Codex must direct the user to perform the review. It cannot grant the user's hook trust or manufacture the subsequent ordinary prompt. After review, Codex can repeat `activate` safely if needed, then ask the user to send a new ordinary prompt before starting a watch. Resuming the chat alone does not establish Watch readiness.
 
 ## Start a watch
 

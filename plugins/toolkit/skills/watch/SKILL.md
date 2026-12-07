@@ -9,13 +9,15 @@ Arrange an independent OS-managed wait without keeping a Codex turn running. On 
 
 ## Activate this chat
 
-Review/trust Toolkit hooks through `/hooks`, then run:
+Hook review and trust are user actions in `/hooks`. If needed, ask the user to complete them. Then run:
 
 ```bash
 /ABSOLUTE/SKILL/scripts/watch.py activate
 ```
 
 Activation is safe to repeat. If `needs_prompt` is true, end the turn and ask for a new ordinary prompt before starting a watch. Never manufacture a prompt or invoke hooks manually. The helper uses `CODEX_THREAD_ID`; supply `--thread UUID` only when explicitly targeting another chat. See [activation and readiness](references/workflow.md#activate-a-chat) for prerequisites and expiry.
+
+After plugin updates, if `/hooks` offers no review, ask the user to [close and resume this chat](references/workflow.md#review-updated-hooks) and complete the startup hook review.
 
 ## Start a watch
 

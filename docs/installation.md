@@ -137,7 +137,7 @@ Perform the applicable non-destructive check inside the new session:
 - For `la-review`, type `$la-review:loupe` and confirm that skill autocomplete recognizes it, but do not submit the invocation merely as an installation check because that would launch external reviewers.
 - For `toolkit`, submit `$toolkit:perform` with no arguments. It should list the effective actions and stop without executing one.
 
-The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal. Watch supports normal implicit selection. To enable it, review/trust Toolkit's bundled hooks through `/hooks`, activate the intended chat, submit a new ordinary prompt, then ask for `$toolkit:watch` prerequisite diagnostics (`doctor`) without arming a timer. See [Watch setup](codex_watch.md).
+The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal. Watch supports normal implicit selection. To enable it, review/trust Toolkit's bundled hooks through `/hooks`, ask Codex to activate the intended chat, submit a new ordinary prompt, then ask for `$toolkit:watch` prerequisite diagnostics (`doctor`) without arming a timer. See [Watch setup](codex_watch.md#setup) for activation and updated-hook review recovery.
 
 ## Requirements by skill
 

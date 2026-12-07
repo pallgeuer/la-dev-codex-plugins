@@ -77,13 +77,20 @@ Notifications are an attention aid, not the durable delivery receipt. Clearing/r
 
 | Symptom                                                              | Next step                                                                                                                                                                                                  |
 |----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Starting is refused or `needs_prompt` is true                        | Review `/hooks`, activate, and obtain a genuine ordinary prompt as described under [activation](workflow.md#activate-a-chat).                                                                              |
+| Starting is refused or `needs_prompt` is true                        | Ask the user to review/trust hooks if needed, run activation, and request a genuine ordinary prompt as described under [activation](workflow.md#activate-a-chat).                                          |
+| `plugin contents changed; hook approval required` appears            | Follow [updated-hook recovery](#updated-hooks-need-user-review). The user may need to close and resume the current chat to get the startup review prompt.                                                  |
 | Native manager, queue command or notification backend is unavailable | Run [doctor](#doctor), follow its diagnostic and respect existing installation permissions. Do not bypass hook trust or install/reconfigure services to force a start.                                     |
 | A condition fails or a stream ends before readiness                  | Inspect the receipt's diagnostics and check [protocol/failure rules](conditions.md#event-protocol-and-failures), timeouts and [execution context](conditions.md#files-dependencies-and-execution-context). |
 | A message is queued but the chat stays idle                          | Check the queue/wake receipt and existing daemon availability; open the chat manually. Queue acceptance is separate from wake success.                                                                     |
 | A delayed event is blocked                                           | Compare its ID with the current receipt. Cancelled, superseded, duplicate, modified and expired events are intentionally blocked; see [invalidation](internals.md#hooks-and-invalidation).                 |
 | Work was interrupted after logout/reboot                             | Inspect the receipt and actual job state, then explicitly [rearm](workflow.md#rearm-or-replace-a-watch) if still authorized.                                                                               |
 | Cleanup reports remaining diagnostics                                | Use [gc](#garbage-collection) when a full sweep is needed; failed cleanup ownership is preserved for retry.                                                                                                |
+
+### Updated hooks need user review
+
+`Hook failed` with `plugin contents changed; hook approval required` comes from Codex's [plugin-trust check](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/hooks/src/engine/plugin_trust.rs#L42), not from `watch.py`. Codex [rejects the hook before launching its command](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/hooks/src/engine/command_runner.rs#L230), so Watch cannot replace that failure text or display its own recovery message at that point.
+
+Ask the user to review and trust the updated Toolkit hooks. If `/hooks` offers no review after the update, use the [close-and-resume procedure](workflow.md#review-updated-hooks). Watch's own readiness diagnostic also gives this guidance when starting a watch is refused. Repeating helper commands does not approve the hooks.
 
 ## Command approvals
 
