@@ -13,6 +13,7 @@
 - [Recommended Codex setup](recommended_setup.md) collects optional user-level instructions and configuration that complement the plugins.
 - [Language-agnostic project setup](project_setup_agnostic.md) covers project documents, editor settings, Git hooks, and CI.
 - [Python project setup](project_setup_python.md) covers uv, packaging, pytest, Ruff, pydocformatter, ty, CI, and PyPI releases.
+- [PyCharm setup](pycharm_setup.md) covers Toolbox installation on Ubuntu/macOS, Git staging, editor defaults, plugins and project configuration.
 - [AI-supported repository development](ai_supported_development.md) describes the development loop to use after repository setup.
 
 ## Plugin guides

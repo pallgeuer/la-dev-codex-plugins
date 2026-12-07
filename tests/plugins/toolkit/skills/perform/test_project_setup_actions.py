@@ -36,6 +36,7 @@ SETUP_DOCUMENTS = (
     "docs/codex_watch.md",
     "docs/project_setup_agnostic.md",
     "docs/project_setup_python.md",
+    "docs/pycharm_setup.md",
     "docs/ai_supported_development.md",
     "docs/markdown_tables.md",
     "docs/pytest_isolation.md",
