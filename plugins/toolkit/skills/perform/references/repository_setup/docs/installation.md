@@ -189,6 +189,8 @@ See [Watch's execution boundary](codex_watch.md#lifecycle-and-delivery) before d
 
 Both allow-rule examples use the default Linux installation path. Substitute the actual installed path on macOS or with a custom `CODEX_HOME`, preserve existing rules, and restart Codex after editing.
 
+After an observed or user-reported manually approved helper run, either skill can offer to replace a clearly obsolete helper rule or add a missing one. Explicit requests are also supported. Existing correct rules are not duplicated. Changes require your acceptance, and declined offers are not repeated in that chat. Neither script monitors approvals or manages rules automatically.
+
 ## Troubleshooting
 
 | Symptom                                                   | Check and resolution                                                                                                                                                                                                                                    |

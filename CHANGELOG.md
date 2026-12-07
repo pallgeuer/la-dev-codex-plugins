@@ -33,6 +33,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+#### Command approvals
+
+- Aligned Watch and Loupe rule-maintenance offers around observed or user-reported manual approval, with acceptance-controlled obsolete-rule replacement, duplicate avoidance, ambiguity handling and suppression of declined offers within a chat.
+
 #### Background watches
 
 - Made the helper directly executable with a matching exact-path command allow rule and approval-controlled setup offer, while retaining isolated hooks and workers.

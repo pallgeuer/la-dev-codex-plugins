@@ -59,6 +59,6 @@ For symptoms, read [troubleshooting](references/operations.md#troubleshooting).
 
 ## Permissions and limits
 
-Workers/conditions run as the OS user outside Codex's sandbox; use normal launch permissions. If manual approval was needed or a rule is known missing/outdated, offer the [exact-path rule](references/operations.md#command-approvals); edit rules only after user acceptance. Never bypass hook trust or install/reconfigure services to resolve failure.
+Workers/conditions run as the OS user outside Codex's sandbox. Use normal launch permissions. After observed or user-reported manual approval, or on explicit request, follow [rule maintenance](references/operations.md#command-approvals). Inspect rules only when warranted, propose the exact change before seeking acceptance, and edit only after acceptance. Do not repeat declined offers in this chat unless requested. Never bypass hook trust or install/reconfigure services to resolve failure.
 
 Watchers survive terminal closure, but do not restart after logout/reboot. Notifications are best available; automatic wake needs an existing daemon. Read [supervision](references/internals.md#process-supervision-and-interruption) or [retention](references/internals.md#storage-and-retention) for those implementation details.

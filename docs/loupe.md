@@ -2,7 +2,7 @@
 
 Loupe runs several independent external reviewers against one Git review scope, then uses the active Codex session to verify their candidate findings and combine them into one structured review. It is designed as the final judgment-oriented check after deterministic formatters, linters, type checks, and tests have passed.
 
-Loupe is a team-ready skill in the `la-review` marketplace plugin. Its command and configuration remain pre-1.0 interfaces. Loupe does not modify files, stage changes, commit, or install dependencies during a review. See the [plugin FAQ](faq.md) for common comparisons and adoption questions and the [compatibility policy](compatibility.md) for interface guarantees.
+Loupe is a team-ready skill in the `la-review` marketplace plugin. Its command and configuration remain pre-1.0 interfaces. Loupe does not modify project files, stage changes, commit, or install dependencies during a review. See the [plugin FAQ](faq.md) for common comparisons and adoption questions and the [compatibility policy](compatibility.md) for interface guarantees.
 
 ## How Loupe works
 
@@ -21,6 +21,8 @@ The explicit input passed to each reviewer is the textual review scope, such as 
 The reviewer subprocesses inherit their launch environment and use normal user-level authentication and configuration state under locations such as `~/.codex/` and `~/.claude/`. Loupe does not add environment-variable values to reviewer prompts, but the review-only prompt is a behavioral instruction rather than a confidentiality boundary. Repository files, command output, or other context that a reviewer reads can enter that provider's model context. Provider-side storage and retention follow the applicable account, CLI, and service policies rather than a Loupe-specific policy.
 
 Codex asks for escalated sandbox permission before launching the external CLIs because they need their normal user-level state. The child Codex commands use their own workspace-write sandbox, and Claude uses its own automatic permission mode, but approving the runner is not equivalent to confining every child process to the review diff. See the [optional Loupe allow rule](installation.md#optional-auto-allow-the-loupe-review-script) before deciding whether repeated automatic approval is appropriate for your environment.
+
+After observed or user-reported manual approval of the runner, or on your explicit request, Loupe can inspect existing rules and propose replacing an obsolete helper rule or adding one if absent. It edits only after acceptance, avoids duplicates and does not repeat declined offers in that chat. Requesting escalation alone does not establish that manual approval occurred. The reviewer script does not monitor approvals or manage rules automatically.
 
 Loupe itself does not provide a hosted service, developer authentication flow, telemetry collector, or external data store. Its subagents and tools operate under the user's active Codex session, local provider configuration, and granted permissions. See the shared [privacy policy](../PRIVACY.md), [terms of use](../TERMS.md), and [security policy](../SECURITY.md); use [GitHub Issues](https://github.com/pallgeuer/la-dev-codex-plugins/issues) for support.
 

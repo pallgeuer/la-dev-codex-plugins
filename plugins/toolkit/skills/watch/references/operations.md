@@ -94,6 +94,27 @@ Ask the user to review and trust the updated Toolkit hooks. If `/hooks` offers n
 
 ## Command approvals
 
-If a helper launch needed manual approval, or its rule is known to be missing/outdated, offer the [optional exact-path rule](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/installation.md#optional-auto-allow-the-watch-helper). Do not edit the active Codex home's `rules/default.rules` unless the user accepts. It covers all helper arguments, including custom OS-user conditions. Codex calls the executable helper directly to match the rule; helper-path changes require updating it. Hook trust through `/hooks` remains separate.
+### When to offer
 
-To verify a rule without launching Watch, run `codex execpolicy check --rules ~/.codex/rules/default.rules -- /EXACT/INSTALLED/PATH/watch.py status`, substituting the active rules and helper paths. Check the matching helper rule and final decision; stricter rules can override an allow. See [Codex command rules](https://learn.chatgpt.com/docs/agent-configuration/rules). A rule trusts the file at its literal path, not a content hash; same-path refreshes retain that permission.
+Offer maintenance of the [optional exact-path rule](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/installation.md#optional-auto-allow-the-watch-helper) only after Codex observes actual manual approval of a helper command, the user reports approving it, or the user explicitly requests rule maintenance. A sandbox-escalation request or command failure alone is not evidence that the user manually approved anything. Do not routinely inspect rules just because Watch is invoked or a rule might be missing. Do not repeat an offer declined in this chat unless the user requests it.
+
+### Inspect and propose
+
+When warranted, resolve the active `${CODEX_HOME:-~/.codex}/rules/default.rules`, the exact active installed `watch.py` path, and the actual command argv. Read the rules file if present and check existing coverage before proposing a change. Identify obsolete candidates by the same Codex home, marketplace, plugin, skill and helper, with only the version directory differing. Never match by filename alone.
+
+| Existing policy                                                       | Proposed action                                                                                              |
+|-----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| One plain equivalent obsolete exact-script `allow` rule               | Propose replacing its version-specific path with the active path.                                            |
+| No matching helper rule and no existing coverage                      | Propose adding the exact active script-path `allow` rule.                                                    |
+| A correct rule already covers the invocation                          | Add no duplicate. If approval still occurred, investigate the actual invocation and stricter policy instead. |
+| Multiple candidates, customized restrictions or conflicting decisions | Explain the ambiguity and ask before choosing a change.                                                      |
+
+Show the concrete rule-file path and proposed change before seeking acceptance. The rule covers all helper arguments, including custom OS-user conditions. Never broaden it to a directory, shell or Python interpreter. Codex executes the helper directly to match the rule. Hook trust through `/hooks` remains separate.
+
+### Apply and verify
+
+Edit only after the user accepts the concrete change. Re-read before writing and preserve unrelated rules and comments. If the correct rule appeared meanwhile, make no change. If the accepted proposal is no longer unambiguous, reconcile it with the user.
+
+Validate the candidate and saved file against the intended command without executing it. For example, `codex execpolicy check --rules ~/.codex/rules/default.rules -- /EXACT/INSTALLED/PATH/watch.py status` tests the selected rules file. Substitute the actual rules path and command argv. Check the matching helper rule and final decision. Other active or managed policies may still require approval or forbid execution. Explain remaining restrictions rather than adding duplicate allows or relaxing stricter policy. See [Codex command rules](https://learn.chatgpt.com/docs/agent-configuration/rules).
+
+Restart Codex after changing rules. A rule trusts the file at its literal path, not a content hash. Same-path refreshes retain that permission. These are instructions for an acceptance-controlled Codex edit, not an automatic rule manager or background check.
