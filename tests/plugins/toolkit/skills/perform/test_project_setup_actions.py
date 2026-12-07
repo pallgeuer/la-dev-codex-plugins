@@ -15,7 +15,7 @@ REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[5]
 SKILL_ROOT = REPOSITORY_ROOT / "plugins" / "toolkit" / "skills" / "perform"
 BUNDLED_ACTIONS = SKILL_ROOT / "assets" / "toolkit_perform_actions"
 SETUP_REFERENCES = SKILL_ROOT / "references" / "repository_setup"
-SETUP_DOCUMENTS = (
+SETUP_RESOURCES = (
     "AGENTS_user.md",
     "docs/new_repo_recipe.md",
     "docs/installation.md",
@@ -32,6 +32,10 @@ SETUP_DOCUMENTS = (
     "docs/templates/computer_workspace/artifacts.md",
     "docs/templates/computer_workspace/installation.md",
     "docs/templates/computer_workspace/maintenance.md",
+    "docs/templates/computer_workspace/configuration.md",
+    "docs/templates/computer_workspace/config/agents.json",
+    "docs/templates/computer_workspace/automation/scripts/spring-clean/status.py",
+    "docs/templates/computer_workspace/automation/scripts/spring-clean/README.md",
     "docs/computer_workspace_maintainer.md",
     "docs/codex_notifications.md",
     "docs/codex_watch.md",
@@ -46,7 +50,7 @@ SETUP_DOCUMENTS = (
 )
 
 
-@pytest.mark.parametrize("relative_path", SETUP_DOCUMENTS)
+@pytest.mark.parametrize("relative_path", SETUP_RESOURCES)
 def test_project_setup_guidance_mirrors_are_current(relative_path):
     """Keep bundled setup and audit references byte-identical to their sources."""
     assert (SETUP_REFERENCES / relative_path).read_bytes() == (REPOSITORY_ROOT / relative_path).read_bytes()
@@ -54,7 +58,7 @@ def test_project_setup_guidance_mirrors_are_current(relative_path):
 
 def test_project_setup_payload_preserves_the_selected_source_tree():
     """Ship every selected document in its source-relative location."""
-    assert {path.relative_to(SETUP_REFERENCES).as_posix() for path in SETUP_REFERENCES.rglob("*.md")} == set(SETUP_DOCUMENTS)
+    assert {path.relative_to(SETUP_REFERENCES).as_posix() for path in SETUP_REFERENCES.rglob("*") if path.is_file() and path.suffix in (".md", ".json", ".py")} == set(SETUP_RESOURCES)
 
 
 @pytest.mark.parametrize("action_name", ["setup-new-repo", "setup-computer-workspace"])
@@ -113,7 +117,7 @@ def test_copied_plugin_supports_setup_intake_without_changing_target(tmp_path, a
             assert response["mode"] == "plan"
             assert "prompt_vars" not in response
 
-    for relative_path in SETUP_DOCUMENTS:
+    for relative_path in SETUP_RESOURCES:
         assert (skill / "references" / "repository_setup" / relative_path).read_bytes() == (SETUP_REFERENCES / relative_path).read_bytes()
     assert {path.relative_to(target): path.read_bytes() if path.is_file() else None for path in target.rglob("*")} == original
 
@@ -159,12 +163,12 @@ def test_workspace_maintenance_template_is_a_valid_plan_action(load_catalog, tmp
     definition = json.loads(blocks[0])
     (tmp_path / "actions.json").write_text(json.dumps(definition), encoding="utf-8")
     catalog = load_catalog(tmp_path)
-    inspection = catalog.inspect("spring-clean-docs[agnostic]")
+    inspection = catalog.inspect("spring-clean[agnostic]")
     assert catalog.diagnostics == []
     assert inspection.to_dict()["mode"] == "plan"
     fields = inspection.action.fields
     assert fields["model"] == "default"
-    assert fields["reasoning_effort"] == fields["plan_reasoning_effort"] == "high"
+    assert fields["reasoning_effort"] == fields["plan_reasoning_effort"] == "xhigh"
     assert fields["no_edits"] is True
     assert fields["plan_mode"] is True
     assert fields["goal_mode"] is False
@@ -193,7 +197,7 @@ def test_general_catalog_only_bundles_the_loupe_followup(load_catalog):
     [
         ("list-tasks", "default", True, False),
         ("reboot-checks", "default", False, True),
-        ("spring-clean-docs", "plan", True, True),
+        ("spring-clean", "plan", True, True),
         ("wrap-up", "default", False, True),
     ],
 )
@@ -210,12 +214,13 @@ def test_generated_workspace_action_modes(load_catalog, tmp_path, name, mode, no
     catalog = load_catalog(BUNDLED_ACTIONS, local)
     inspection = catalog.inspect(name + "[agnostic]")
     fields = inspection.action.fields
+    assert catalog.list_actions(name=name)
 
     assert catalog.diagnostics == []
     assert inspection.to_dict()["mode"] == mode
     assert fields["no_edits"] is no_edits
     assert fields["requires_interactive"] is interactive
-    assert fields["reasoning_effort"] == fields["plan_reasoning_effort"] == "high"
+    assert fields["reasoning_effort"] == fields["plan_reasoning_effort"] == ("xhigh" if name == "spring-clean" else "high")
     assert fields["model"] == "default"
     assert fields["goal_mode"] is False
     assert fields["prompt_vars"] == {}

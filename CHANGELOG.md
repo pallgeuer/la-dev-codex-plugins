@@ -64,6 +64,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer administration
 
+- Added canonical workspace configuration, independent recurring maintenance with separate verified-setup/cleanup provenance, and a read-only portable checker; expanded the local spring-clean action and grouped owned sources under automation/.
+
 - Added `.idea/` exclusions, recommended project-scoped Git add/fetch allowances with explicit acceptance, conditional KDE configuration guidance and an optional Bash workspace shortcut.
 - Added graphical Linux authentication guidance for approved commands, with exact trusted executables, polkit dialog discovery and platform-aware terminal fallbacks.
 - Expanded the workspace path-inventory template to cover core directories and conditional source/integration locations, grouping ordinary documents under their directories and giving distinct ownership, activation or sync/backup boundaries explicit entries.
