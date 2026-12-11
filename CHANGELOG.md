@@ -33,6 +33,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+#### Computer workspace
+
+- Add portable software update tracking, a read-only status checker and a Plan-mode review action with consolidated task-list reporting.
+
 #### Development setup
 
 - Added an independent Git setup guide covering core defaults, Delta, safe native word diffs, editors and an optional cross-platform toolbox, linked from general and computer-workspace setup; added a portable word-diff reminder to global instructions.
