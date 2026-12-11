@@ -35,7 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
-- Add portable software update tracking, a read-only status checker and a Plan-mode review action with consolidated task-list reporting.
+- Add portable software update tracking, a read-only status checker and a Plan-mode review action with consolidated task-list reporting. Reserve user post-update checks for specific unresolved risks.
 
 #### Development setup
 
