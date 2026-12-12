@@ -67,6 +67,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Project setup
 
+- In the recommended user-level instructions, use blocking questions in Plan mode and reserve async questions for optional input in Default mode.
 - Recommended high reasoning in both modes across user/project setup and documentation examples, preserving existing explicit choices and noting model support and latency/token costs.
 - Added permissions and command approval mode to the recommended Codex status line, placing usage allowances before token totals while retaining run state and task progress.
 - Made the read-only Toolkit setup audits discoverable in both project-setup guide introductions, including the combined Python and language-agnostic audit.
