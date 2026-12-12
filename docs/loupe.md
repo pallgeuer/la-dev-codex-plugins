@@ -20,7 +20,9 @@ The explicit input passed to each reviewer is the textual review scope, such as 
 
 The reviewer subprocesses inherit their launch environment and use normal user-level authentication and configuration state under locations such as `~/.codex/` and `~/.claude/`. Loupe does not add environment-variable values to reviewer prompts, but the review-only prompt is a behavioral instruction rather than a confidentiality boundary. Repository files, command output, or other context that a reviewer reads can enter that provider's model context. Provider-side storage and retention follow the applicable account, CLI, and service policies rather than a Loupe-specific policy.
 
-Codex asks for escalated sandbox permission before launching the external CLIs because they need their normal user-level state. The child Codex commands use their own workspace-write sandbox, and Claude uses its own automatic permission mode, but approving the runner is not equivalent to confining every child process to the review diff. See the [optional Loupe allow rule](installation.md#optional-auto-allow-the-loupe-review-script) before deciding whether repeated automatic approval is appropriate for your environment.
+The outer Codex session requests escalated sandbox permission to launch the reviewer CLIs with their normal user-level state. See the [optional Loupe allow rule](installation.md#optional-auto-allow-the-loupe-review-script) for that launcher approval.
+
+Each child Codex reviewer starts in `workspace-write` with `on-request` approvals routed to Auto-review. Auto-review can approve or deny eligible requests, subject to managed requirements and command rules. These settings apply to the child invocation. Claude uses its own automatic permission mode and inherited permissions. The reviewer prompt describes the review scope, and each provider's permission controls govern file and tool access.
 
 After observed or user-reported manual approval of the runner, or on your explicit request, Loupe can inspect existing rules and propose replacing an obsolete helper rule or adding one if absent. It edits only after acceptance, avoids duplicates and does not repeat declined offers in that chat. Requesting escalation alone does not establish that manual approval occurred. The reviewer script does not monitor approvals or manage rules automatically.
 
@@ -28,7 +30,7 @@ Loupe itself does not provide a hosted service, developer authentication flow, t
 
 ## Install and run in 30 seconds
 
-Loupe requires stable Codex CLI 0.137.0+, Python 3.6+ with the standard library, Bash, Git, `jq`, and at least one authenticated supported reviewer executable. `claude` enables Claude Code Review; `codex` enables Codex Review, Codex Correctness, and Codex Design. Install and authenticate both reviewer CLIs when you want provider diversity. See the [Codex CLI compatibility policy](compatibility.md#codex-cli-compatibility) for later stable releases and prerelease builds.
+Loupe requires stable Codex CLI 0.137.0+, Python 3.6+ with the standard library, Bash, Git, and at least one authenticated supported reviewer executable. `claude` enables Claude Code Review. `codex` enables Codex Review, Codex Correctness, and Codex Design. Install and authenticate both reviewer CLIs when you want provider diversity. See the [Codex CLI compatibility policy](compatibility.md#codex-cli-compatibility) for later stable releases and prerelease builds.
 
 Add the marketplace and install only the independent **Loupe Code Review** (`la-review`) plugin:
 
@@ -161,23 +163,24 @@ The reviewers run concurrently, so reviewer wall time is usually closer to the s
 
 ## Failure and degradation modes
 
-| Situation                                          | Result                                                                                                                                                                           |
-|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| One provider executable is unavailable             | Reviewers from that provider are skipped; available reviewers still run with reduced coverage.                                                                                   |
-| Neither `codex` nor `claude` is available          | No reviewer can launch, so Loupe stops and reports the missing capability.                                                                                                       |
-| `jq` is unavailable                                | Each otherwise eligible reviewer records a launch failure because its provider output cannot be extracted safely.                                                                |
-| A provider returns invalid output or exits nonzero | That reviewer is marked failed with captured diagnostics; successful reviewer output remains usable.                                                                             |
-| One or more reviewers exceed the global timeout    | Unfinished process groups are terminated, completed results remain usable, and the final review explains the latest captured output instead of reporting only `Timed out`.       |
-| Reviewers disagree                                 | The active session checks each claim independently. Supported claims remain findings; duplicates are linked; rejected or unresolved claims remain visible as `Unsure`.           |
-| Reviewer JSON is truncated or malformed            | The active session reads the exact `reviewers.json` artifact. If that copy is also unusable, it stops rather than inventing results and reports the retained artifact directory. |
-| Verification is blocked                            | Loupe reports the blocker and retains diagnostic artifacts instead of presenting unverified candidates as confirmed findings.                                                    |
+| Situation                                       | Result                                                                                                                                                                 |
+|-------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| One provider executable is unavailable          | Reviewers from that provider are skipped; available reviewers still run with reduced coverage.                                                                         |
+| Neither `codex` nor `claude` is available       | No reviewer can launch, so Loupe stops and reports the missing capability.                                                                                             |
+| A validation command is blocked                 | The reviewer continues with source inspection and any permitted equivalent checks. The final review reports skipped checks and their impact on coverage.               |
+| A reviewer fails or returns no usable response  | The reviewer is marked failed. Loupe reports the available diagnostics and exit code, verifies any usable partial candidates, and includes completed sibling results.  |
+| One or more reviewers exceed the global timeout | Loupe drains ready output, terminates surviving reviewer groups, and verifies usable findings from incomplete and completed reviews.                                   |
+| Reviewers disagree                              | The active session checks each claim independently. Supported claims remain findings; duplicates are linked; rejected or unresolved claims remain visible as `Unsure`. |
+| Reviewer results are too large for a tool reply | Loupe can page both the reviewer summary and individual evidence fields, and retry truncated pages at a smaller size.                                                  |
+| Reviewer artifact cannot be written             | Loupe tries a new private artifact, then stdout if writing both files fails. It reports the failure and any evidence unavailable through the fallback.                 |
+| Verification is blocked                         | Loupe reports the blocker and retains diagnostic artifacts instead of presenting unverified candidates as confirmed findings.                                          |
 
 Loupe keeps two files in a private temporary directory while it works:
 
 - `review.diff` is the captured verification diff used by the active Codex session.
-- `reviewers.json` is the exact structured runner output, including reviewer stdout and stderr.
+- `reviewers.json` contains the exact structured runner results. Loupe reads it with a small summary and bounded evidence pages. It includes a successful reviewer's final response or an incomplete reviewer's ordered partial messages, with annotations for aborted or unknown-origin Claude text. Diagnostics can include the last observed command activity. They record omitted characters and whole entries, and raw stderr excerpts record omitted bytes beyond the 64 KiB budget per reviewer.
 
-Claude also records its assigned reviewer session under its normal local configuration tree so truncated findings can be recovered when necessary. Codex reviewers are launched as ephemeral sessions. After a successful review with no timeout or unexpected blocker, Loupe removes its two artifacts and their temporary directory. It retains the directory and reports its path when a timeout, malformed result, verification blocker, or another unexpected problem requires diagnosis or recovery.
+Claude also records its assigned reviewer session under its normal local configuration tree so truncated findings can be recovered when necessary. Codex reviewers are launched as ephemeral sessions. Loupe removes its temporary artifacts after an uncomplicated successful review. It retains both artifacts and reports their directory when a reviewer fails to launch or finish, a needed summary or evidence page remains unavailable, or consolidation is otherwise blocked.
 
 ## Configure reasoning effort
 

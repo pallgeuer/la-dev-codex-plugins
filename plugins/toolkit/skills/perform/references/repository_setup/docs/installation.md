@@ -8,7 +8,7 @@ For a new empty or essentially empty repository, follow the [New repository setu
 
 Use the requirements table below for the selected plugin. An existing supported system Python (3.6+) is sufficient for the plugins and the base Python package; no custom interpreter or environment is needed. The optional pytest integration has its own dependency. Installing the Python package is not required to use the marketplace plugins.
 
-For missing plugin tools, follow the Codex CLI setup below and see [Git](https://git-scm.com/downloads) and [jq](https://jqlang.org/download/).
+For missing plugin tools, follow the Codex CLI setup below and see [Git downloads](https://git-scm.com/downloads).
 
 ## Install Codex CLI
 
@@ -143,7 +143,7 @@ The plugin is ready when both the command-line listing and its applicable in-ses
 
 | Skill               | Required                                                                                                                                                           | Optional or conditional                                                                                                      |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| `la-review` / Loupe | Stable Codex CLI 0.137.0+; Python 3.6+; Bash; Git; `jq`; and at least one authenticated `codex` or `claude` executable                                             | Install and authenticate both reviewer CLIs for provider diversity; Loupe still runs when only one is available              |
+| `la-review` / Loupe | Stable Codex CLI 0.137.0+; Python 3.6+; Bash; Git; and at least one authenticated `codex` or `claude` executable                                                   | Install and authenticate both reviewer CLIs for provider diversity; Loupe still runs when only one is available              |
 | `toolkit` / Perform | Stable Codex CLI 0.137.0+ and Python 3.6+ with the standard library                                                                                                | Git improves repository-root discovery but has a marker-walk fallback; individual actions can require project-specific tools |
 | `toolkit` / Watch   | Stable Codex CLI 0.166.0+; Python 3.6+ with the standard library; trusted Toolkit hooks; an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+ | An existing Codex daemon for automatic chat continuation; `gdbus` on Linux or `osascript` on macOS for desktop notifications |
 
@@ -200,7 +200,7 @@ After an observed or user-reported manually approved helper run, either skill ca
 | A plugin cannot be found or appears stale                 | Run `codex plugin marketplace upgrade la-dev-codex-plugins`, then list the marketplace and retry the exact `PLUGIN@MARKETPLACE` selector. A pinned marketplace remains on its configured ref until you replace that ref.                                |
 | A selected plugin is not `installed, enabled`             | Run `codex plugin list --marketplace la-dev-codex-plugins`, reinstall the exact plugin selector, and restart Codex. Confirm that installation and launch use the same `CODEX_HOME`.                                                                     |
 | The CLI lists the plugin but the skill is absent in Codex | Fully restart Codex and check `/plugins` plus skill autocomplete. If multiple Codex homes or executables exist, compare the environment used for installation and launch.                                                                               |
-| Loupe reports no launchable reviewer                      | Check `python3 --version`, `bash --version`, `git --version`, `jq --version`, `codex --version`, and optionally `claude --version`. At least one reviewer CLI must be installed and authenticated through its normal provider flow.                     |
+| Loupe reports no launchable reviewer                      | Check `python3`, `bash`, `git`, and the reviewer executables with `--version`. At least one reviewer CLI must be installed and authenticated.                                                                                                           |
 | Perform cannot list actions                               | Check `python3 --version`, then retry `$toolkit:perform`. Follow the surfaced catalog diagnostic and the [Perform action-file troubleshooting](../plugins/toolkit/skills/perform/references/action_files.md#troubleshooting).                           |
 | `codex-perform` cannot find Toolkit                       | Confirm that `toolkit@la-dev-codex-plugins` is `installed, enabled` in the same Codex home. See [Standalone Perform troubleshooting](../plugins/toolkit/skills/perform/references/standalone_cli.md#troubleshooting) for launcher-specific diagnostics. |
 

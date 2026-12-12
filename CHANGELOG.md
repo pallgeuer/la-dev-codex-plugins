@@ -33,6 +33,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+#### Loupe reviews
+
+- Add `--artifact-only` to save runner results directly to the requested artifact.
+
 #### Computer workspace
 
 - Add portable software update tracking, a read-only status checker and a Plan-mode review action with consolidated task-list reporting. Reserve user post-update checks for specific unresolved risks.
@@ -85,6 +89,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+#### Loupe reviews
+
+- Continue Claude and Codex reviews when a validation check is blocked and explain any remaining coverage limits.
+- Preserve partial reviewer findings, structured diagnostics, and exit status so incomplete reviews can be assessed alongside completed sibling reviews.
+- Read reviewer results with a small artifact summary and bounded evidence pages, keeping large reviews accessible.
+- Retry truncated summaries in smaller pages and retain artifacts when needed pages stay unavailable.
+- Mark clipped diagnostic text with exact omitted-character counts.
+- Keep Loupe quiet in chat while external reviewers run.
+- Drain reviewer output through process-group timeouts and report the last observed command activity within a bounded diagnostic budget.
+- Keep older diagnostics that fit when a newer record exceeds the remaining diagnostic budget.
+- Keep Claude's original review separate from background follow-ups and preserve details when the original review stops early.
+- Preserve reviewer results after an artifact write failure and keep large stderr streams from exhausting batch memory.
+- Drain ready output before classifying a deadline and clean up surviving reviewer groups after completion, interruption, or a wait failure.
+- Route eligible approval requests from Loupe's background Codex reviewers through Auto-review.
+
 #### Background watches
 
 - Removed a timing race from Watch's runtime-cleanup verification by waiting for worker exit.
@@ -108,6 +127,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Isolated temporary Git repositories from inherited commit-hook state by default, with exact environment restoration and a suite-wide compatibility opt-out, so `git commit -a` hooks cannot make isolated tests share the caller's index.
 - Made CLI directory/symlink rejection tests independent of the caller's repository and migrated release-validator tests to the shared Git environment isolation policy.
+
+### Removed
+
+#### Loupe reviews
+
+- Remove `jq` from Loupe's runtime prerequisites.
 
 ### Added
 

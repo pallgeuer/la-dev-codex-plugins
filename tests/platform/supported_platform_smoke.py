@@ -13,6 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import wave
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -250,8 +251,9 @@ def smoke_release_checksums(temporary_root):
 
 
 def smoke_loupe_runner():
-    """Exercise Loupe's Bash launch and UTF-8 JSON capture path."""
+    """Exercise Loupe's Bash launch, native exit observation, and JSON capture."""
     runner = load_module("supported_platform_loupe_runner", LOUPE_RUNNER)
+    runner.PROCESS_TERMINATION_SECONDS = 0.05
     reviewers = (runner.Reviewer("smoke", "printf smoke", "{review_scope}"),)
     stdout = io.StringIO()
     with contextlib.redirect_stdout(stdout):
@@ -261,6 +263,24 @@ def smoke_loupe_runner():
     assert payload["reviewers"][0]["stdout"] == "smoke"
     assert payload["reviewers"][0]["session_id"] is None
     assert payload["reviewers"][0]["session_log_path"] is None
+
+    run = runner.ReviewerRun(reviewers[0], "printf deadline")
+    observer = runner.ReviewerExits()
+    try:
+        run.launch()
+        observer.register(run)
+        deadline = time.monotonic() + 3
+        while not run.process_exited and time.monotonic() < deadline:
+            observer.poll((run,))
+            time.sleep(0.01)
+        assert run.process_exited
+        assert run.return_code() is None
+        runner.wait_for_reviewer_runs((run,), 0)
+        assert run.result()["status"] == "succeeded"
+        assert run.result()["stdout"] == "deadline"
+    finally:
+        observer.close()
+        run.close()
 
 
 def smoke_completion_sound(environment, temporary_root):
