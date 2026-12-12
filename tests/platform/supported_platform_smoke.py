@@ -258,7 +258,7 @@ def smoke_loupe_runner():
     stdout = io.StringIO()
     with contextlib.redirect_stdout(stdout):
         exit_code = runner.main(["supported-platform smoke"], reviewers=reviewers, environment={})
-    assert exit_code == 0
+    assert exit_code == 0, stdout.getvalue()
     payload = json.loads(stdout.getvalue())
     assert payload["reviewers"][0]["stdout"] == "smoke"
     assert payload["reviewers"][0]["session_id"] is None

@@ -1137,6 +1137,46 @@ def observe_reviewer_exit(runner: ModuleType, run: Any) -> None:
     assert run.process.returncode is None
 
 
+@pytest.mark.parametrize(
+    ("platform", "leader_exited", "processes", "group_exited"),
+    [
+        ("darwin", True, b"42 Z\n21 S\n", True),
+        ("darwin", True, b"42 Z\n42 S\n21 S\n", False),
+        ("darwin", True, b"21 S\n", True),
+        ("darwin", True, None, False),
+        ("darwin", True, b"", False),
+        ("darwin", False, b"42 Z\n", False),
+        ("linux", True, b"42 Z\n", False),
+    ],
+)
+def test_group_permission_error_only_ignored_after_verified_macos_exit(platform: str, leader_exited: bool, processes: Optional[bytes], group_exited: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Treat Darwin's zombie-only group like an exited group while preserving real cleanup failures."""
+    runner = load_loupe_runner()
+    group_id = 42
+    denied = PermissionError(errno.EPERM, "Signal denied")
+    probes = []
+
+    def deny_signal(pid: int, signal_number: int) -> None:
+        assert pid == group_id
+        assert signal_number == signal.SIGKILL
+        raise denied
+
+    def process_snapshot(*_args: Any, **_kwargs: Any) -> bytes:
+        probes.append(True)
+        if processes is None:
+            raise subprocess.TimeoutExpired("ps", 1)
+        return processes
+
+    monkeypatch.setattr(runner, "sys", SimpleNamespace(platform=platform))
+    monkeypatch.setattr(runner.os, "killpg", deny_signal)
+    monkeypatch.setattr(runner.subprocess, "check_output", process_snapshot)
+    run = SimpleNamespace(process=SimpleNamespace(pid=group_id, returncode=None), process_exited=leader_exited, ownership_lost=False, collection_error=None)
+
+    assert runner.signal_reviewer_group(run, signal.SIGKILL) is False
+    assert bool(probes) == (platform == "darwin" and leader_exited)
+    assert run.collection_error == (None if group_exited else str(denied))
+
+
 def test_kqueue_observer_handles_fast_exit_and_notification(monkeypatch: pytest.MonkeyPatch) -> None:
     """Exercise the fallback used on macOS Python versions without waitid."""
     runner = load_loupe_runner()

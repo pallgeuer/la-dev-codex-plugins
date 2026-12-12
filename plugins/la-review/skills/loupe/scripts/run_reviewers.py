@@ -1096,8 +1096,19 @@ def get_repo_root() -> Optional[str]:
     return completed.stdout.strip() or None
 
 
+def macos_group_has_exited(group_id: int) -> bool:
+    """Confirm that no live processes remain in a pinned macOS process group."""
+    try:
+        processes = subprocess.check_output(("/bin/ps", "-ax", "-o", "pgid=", "-o", "stat="), stderr=subprocess.DEVNULL, timeout=1)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    rows = [line.split() for line in processes.splitlines() if line.strip()]
+    group = str(group_id).encode("ascii")
+    return bool(rows) and all(len(row) == 2 and row[0].isdigit() and (row[0] != group or row[1].startswith(b"Z")) for row in rows)
+
+
 def signal_reviewer_group(run: ReviewerRun, signal_number: int) -> bool:
-    """Signal or probe the original group, returning whether it still exists."""
+    """Return whether the original process group accepted the signal."""
     if run.process is None or run.process.returncode is not None or run.ownership_lost:
         return False
     try:
@@ -1105,6 +1116,9 @@ def signal_reviewer_group(run: ReviewerRun, signal_number: int) -> bool:
     except ProcessLookupError:
         return False
     except OSError as exc:
+        # Darwin can return EPERM when the pinned group contains only zombies.
+        if exc.errno == errno.EPERM and sys.platform == "darwin" and run.process_exited and macos_group_has_exited(run.process.pid):
+            return False
         run.collection_error = str(exc)
         return False
     return True
