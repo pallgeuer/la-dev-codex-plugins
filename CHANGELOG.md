@@ -48,6 +48,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+#### Documentation
+
+- Grouped guides, skill and action references, marketplace documentation, and Python package references by topic. Links to the former paths on `main` stop resolving. This affects earlier plugin manifests and PyPI descriptions, plus published listings and generated computer workspaces that use those URLs. Use the [documentation index](docs/README.md) to find the current paths.
+- In existing computer workspaces, replace `docs/computer_workspace_recipe.md` with the [workspace recipe](docs/guides/computer_workspace/computer_workspace_recipe.md), `docs/templates/computer_workspace.md` with the [template index](docs/guides/computer_workspace/templates/README.md), `docs/codex_watch.md` with the [Watch guide](docs/skills/codex_watch.md), and `docs/codex_perform.md#computer-workspace-actions` with the [workspace actions section](docs/skills/codex_perform.md#computer-workspace-actions).
+
 #### Perform actions
 
 - Added optional general `loupe-fixes` planning automation alongside the preferred manual Plan-mode selection of numbered findings and fix options, plus computer-workspace-local task reporting, reboot/login verification and scoped wrap-up definitions with high/high metadata and a shared `actions.json` template preserving existing maintenance behavior.

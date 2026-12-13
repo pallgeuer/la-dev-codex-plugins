@@ -6,34 +6,34 @@ Use the marketplace plugins to get a second, independently verified perspective 
 
 ## Plugin catalog
 
-| Plugin                  | Problem it solves                                                                                                                                | Start with         | Status                         | Guide                                                   |
-|-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|--------------------------------|---------------------------------------------------------|
-| **Loupe** (`la-review`) | Runs independent code reviews, verifies their candidate findings, and consolidates the evidence instead of merely concatenating reviewer output. | `$la-review:loupe` | Team-ready (pre-1.0 interface) | [Loupe code review](docs/loupe.md)                      |
-| **Perform** (`toolkit`) | Runs reusable development actions and independent background watches with automatic same-chat continuation.                                      | `$toolkit:perform` | Team-ready (pre-1.0 interface) | [Codex Perform reusable actions](docs/codex_perform.md) |
+| Plugin                  | Problem it solves                                                                                                                                | Start with         | Status                         | Guide                                                          |
+|-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|--------------------------------|----------------------------------------------------------------|
+| **Loupe** (`la-review`) | Runs independent code reviews, verifies their candidate findings, and consolidates the evidence instead of merely concatenating reviewer output. | `$la-review:loupe` | Team-ready (pre-1.0 interface) | [Loupe code review](docs/skills/loupe.md)                      |
+| **Perform** (`toolkit`) | Runs reusable development actions and independent background watches with automatic same-chat continuation.                                      | `$toolkit:perform` | Team-ready (pre-1.0 interface) | [Codex Perform reusable actions](docs/skills/codex_perform.md) |
 
 Both plugins are maintained for team-wide adoption. Their current `0.x` versions mean that commands and configuration remain pre-1.0 interfaces; incompatible changes are identified and versioned according to the repository's semantic-versioning policy.
 
-See the [plugin FAQ](docs/faq.md) for common adoption questions and [plugin compatibility and stability](docs/compatibility.md) for the public interface and release guarantees.
+See the [plugin FAQ](docs/plugins/faq.md) for common adoption questions and [plugin compatibility and stability](docs/plugins/compatibility.md) for the public interface and release guarantees.
 
 Both plugins execute locally through the user's Codex session and permissions; neither supplies a hosted service, developer authentication flow, telemetry collector, or external data store. Review the repository [privacy policy](PRIVACY.md), [terms of use](TERMS.md), and [security policy](SECURITY.md). Use [GitHub Issues](https://github.com/pallgeuer/la-dev-codex-plugins/issues) for support and non-security bugs.
 
 ## Find a tool by task
 
-| Task                                                                 | Tool                                                             | Delivery                                 | Start with                                                           |
-|----------------------------------------------------------------------|------------------------------------------------------------------|------------------------------------------|----------------------------------------------------------------------|
-| Review a code change from several independent perspectives           | [Loupe](docs/loupe.md)                                           | `la-review` marketplace plugin           | `$la-review:loupe`                                                   |
-| Run or define reusable development actions                           | [Perform](docs/codex_perform.md)                                 | `toolkit` marketplace plugin             | `$toolkit:perform`                                                   |
-| Measure a test suite and produce an evidence-based performance audit | [Test-performance audit](docs/actions/audit_test_performance.md) | Action bundled with the `toolkit` plugin | `$toolkit:perform audit-test-performance`                            |
-| Format or check Markdown tables                                      | [Markdown table formatting](docs/markdown_tables.md)             | Python distribution                      | `la-dev-markdown-tables --check`                                     |
-| Isolate pytest working directories                                   | [Pytest working-directory isolation](docs/pytest_isolation.md)   | Optional Python integration              | `pytest -p la_dev_codex_plugins.pytest_isolation.plugin`             |
-| Generate and verify release checksum manifests                       | [Release checksum manifests](docs/release_checksums.md)          | Python distribution                      | `la-dev-release-checksums --output dist/SHA256SUMS dist/package.whl` |
-| Wait for long-running work and check back into the same chat         | [Watch](docs/codex_watch.md)                                     | Skill bundled with the `toolkit` plugin  | `$toolkit:watch`                                                     |
+| Task                                                                 | Tool                                                                          | Delivery                                 | Start with                                                           |
+|----------------------------------------------------------------------|-------------------------------------------------------------------------------|------------------------------------------|----------------------------------------------------------------------|
+| Review a code change from several independent perspectives           | [Loupe](docs/skills/loupe.md)                                                 | `la-review` marketplace plugin           | `$la-review:loupe`                                                   |
+| Run or define reusable development actions                           | [Perform](docs/skills/codex_perform.md)                                       | `toolkit` marketplace plugin             | `$toolkit:perform`                                                   |
+| Measure a test suite and produce an evidence-based performance audit | [Test-performance audit](docs/actions/audit_test_performance.md)              | Action bundled with the `toolkit` plugin | `$toolkit:perform audit-test-performance`                            |
+| Format or check Markdown tables                                      | [Markdown table formatting](docs/python_package/markdown_tables.md)           | Python distribution                      | `la-dev-markdown-tables --check`                                     |
+| Isolate pytest working directories                                   | [Pytest working-directory isolation](docs/python_package/pytest_isolation.md) | Optional Python integration              | `pytest -p la_dev_codex_plugins.pytest_isolation.plugin`             |
+| Generate and verify release checksum manifests                       | [Release checksum manifests](docs/python_package/release_checksums.md)        | Python distribution                      | `la-dev-release-checksums --output dist/SHA256SUMS dist/package.whl` |
+| Wait for long-running work and check back into the same chat         | [Watch](docs/skills/codex_watch.md)                                           | Skill bundled with the `toolkit` plugin  | `$toolkit:watch`                                                     |
 
 The marketplace plugins and the Python distribution are installed separately. Installing one plugin does not require installing the other plugin or the Python package.
 
 ## Install and verify marketplace plugins
 
-Loupe and Perform require stable Codex CLI `0.137.0` or newer; Watch requires `0.166.0` or newer. Prerelease Codex builds are supported only on a best-effort basis; see [Plugin compatibility and stability](docs/compatibility.md#codex-cli-compatibility) for the complete policy.
+Loupe and Perform require stable Codex CLI `0.137.0` or newer; Watch requires `0.166.0` or newer. Prerelease Codex builds are supported only on a best-effort basis; see [Plugin compatibility and stability](docs/plugins/compatibility.md#codex-cli-compatibility) for the complete policy.
 
 Add the marketplace from `main` once:
 
@@ -61,7 +61,7 @@ codex plugin list --marketplace la-dev-codex-plugins
 
 Restart Codex. To smoke-test Loupe without launching external reviewers, type `$la-review:loupe` and confirm that autocomplete recognizes it, but do not submit it. To smoke-test Perform, submit `$toolkit:perform` with no arguments; it should list the effective actions without executing one.
 
-See [Marketplace plugin installation](docs/installation.md) for per-skill requirements, stable release pinning, focused troubleshooting, optional Loupe/Watch allow rules, updates, and removal.
+See [Marketplace plugin installation](docs/plugins/installation.md) for per-skill requirements, stable release pinning, focused troubleshooting, optional Loupe/Watch allow rules, updates, and removal.
 
 ## Plugins in 30 seconds
 
@@ -75,7 +75,7 @@ $la-review:loupe
 
 The representative result contains a diff summary, each reviewer's completion status, numbered findings with evidence and recommendations, duplicate relationships, and verification outcomes. Rejected or unresolved candidates remain visible as unsure rather than silently becoming accepted findings.
 
-After the review, the preferred workflow is to tell Codex manually in Plan mode which numbered findings to address and which fix options to use. Toolkit's [`loupe-fixes`](docs/codex_perform.md#plan-fixes-after-loupe) is optional automation for that fix-planning step.
+After the review, the preferred workflow is to tell Codex manually in Plan mode which numbered findings to address and which fix options to use. Toolkit's [`loupe-fixes`](docs/skills/codex_perform.md#plan-fixes-after-loupe) is optional automation for that fix-planning step.
 
 **Tip:** Typing `$lou` and then accepting the Codex autocomplete suggestion is usually enough to insert the full `$la-review:loupe` invocation without typing it out manually.
 
@@ -95,7 +95,7 @@ Reasoning effort can also be overridden in ordinary text:
 $la-review:loupe last commit; high Claude effort, medium Codex effort
 ```
 
-See [Loupe code review](docs/loupe.md) for requirements, scopes, reviewer roles, effort configuration, diff capture, output, timeouts, partial failures, artifacts, and recommended development use.
+See [Loupe code review](docs/skills/loupe.md) for requirements, scopes, reviewer roles, effort configuration, diff capture, output, timeouts, partial failures, artifacts, and recommended development use.
 
 ### Perform
 
@@ -135,23 +135,23 @@ Alternatively, activate it directly from a source checkout, e.g. to run install-
 source /PATH/TO/la-dev-codex-plugins/activate.sh
 ```
 
-Use `$toolkit:watch` to wait for deadlines, custom conditions, or event streams without keeping a model turn active. Trusted hooks handle cancellation and obsolete events; saved definitions can be rearmed. See [Codex Watch](docs/codex_watch.md) for setup and lifecycle behavior.
+Use `$toolkit:watch` to wait for deadlines, custom conditions, or event streams without keeping a model turn active. Trusted hooks handle cancellation and obsolete events; saved definitions can be rearmed. See [Codex Watch](docs/skills/codex_watch.md) for setup and lifecycle behavior.
 
-See [Codex Perform](docs/codex_perform.md) for action discovery and overrides, inheritance, catalogue safety, installation and activation, all CLI forms, output modes, variables, qualifications, and launcher/plugin compatibility.
+See [Codex Perform](docs/skills/codex_perform.md) for action discovery and overrides, inheritance, catalogue safety, installation and activation, all CLI forms, output modes, variables, qualifications, and launcher/plugin compatibility.
 
 The bundled `audit-test-performance[agnostic]` action measures a repository's test suite and creates or updates one evidence-based audit document without changing implementation or tests. See [Test-performance audit action](docs/actions/audit_test_performance.md).
 
 ## Recommended further setup
 
-For Git configuration and optional terminal/desktop tools, see [Recommended Git setup](docs/git_setup.md): core defaults, Delta for ordinary diffs, a safe native `git word-diff` alias, editors and a workflow cheatsheet. This guide works independently of Codex, the plugins and an administration workspace.
+For Git configuration and optional terminal/desktop tools, see [Recommended Git setup](docs/guides/git_setup.md): core defaults, Delta for ordinary diffs, a safe native `git word-diff` alias, editors and a workflow cheatsheet. This guide works independently of Codex, the plugins and an administration workspace.
 
-For an optional development IDE, see [PyCharm setup](docs/pycharm_setup.md): Toolbox installation on Ubuntu/macOS, Git staging, editor preferences, plugins and project configuration.
+For an optional development IDE, see [PyCharm setup](docs/guides/repository_setup/pycharm_setup.md): Toolbox installation on Ubuntu/macOS, Git staging, editor preferences, plugins and project configuration.
 
-To establish a persistent `~/Agents` knowledgebase for later computer administration, follow the [Computer workspace recipe](docs/computer_workspace_recipe.md). It creates or migrates an independent private repository using [workspace templates](docs/templates/computer_workspace.md), with current references, dated history, active tasks, installation-document integration and evidence/source lifecycle conventions. Ubuntu 18.04+ and macOS 14+ are first-class targets. With Toolkit installed and enabled, invoke `$toolkit:perform setup-computer-workspace` in a Plan-mode chat with high or xhigh reasoning, then switch to Default mode and request implementation of the agreed setup or migration plan. Without Toolkit, follow the recipe directly. Toolkit supplies the general `loupe-fixes` action and enables workspace-local task, reboot/login, documentation-maintenance and wrap-up actions when available; the recipe asks before installing missing tools or configuring recommended Watch/sound integrations. Actual machine-administration tasks are separately requested. The [maintainer extension](docs/computer_workspace_maintainer.md) is a separate explicit opt-in.
+To establish a persistent `~/Agents` knowledgebase for later computer administration, follow the [Computer workspace recipe](docs/guides/computer_workspace/computer_workspace_recipe.md). It creates or migrates an independent private repository using [workspace templates](docs/guides/computer_workspace/templates/README.md), with current references, dated history, active tasks, installation-document integration and evidence/source lifecycle conventions. Ubuntu 18.04+ and macOS 14+ are first-class targets. With Toolkit installed and enabled, invoke `$toolkit:perform setup-computer-workspace` in a Plan-mode chat with high or xhigh reasoning, then switch to Default mode and request implementation of the agreed setup or migration plan. Without Toolkit, follow the recipe directly. Toolkit supplies the general `loupe-fixes` action and enables workspace-local task, reboot/login, documentation-maintenance and wrap-up actions when available; the recipe asks before installing missing tools or configuring recommended Watch/sound integrations. Actual machine-administration tasks are separately requested. The [maintainer extension](docs/guides/computer_workspace/computer_workspace_maintainer.md) is a separate explicit opt-in.
 
-For optional per-chat completion, approval, and question sounds, see [Codex attention sounds](docs/codex_notifications.md). The standalone Python helper works independently of the plugins and Python package, with native-player detection for Linux and macOS.
+For optional per-chat completion, approval, and question sounds, see [Codex attention sounds](docs/guides/codex_notifications.md). The standalone Python helper works independently of the plugins and Python package, with native-player detection for Linux and macOS.
 
-See [Recommended Codex setup](docs/recommended_setup.md) for optional user-level instructions, baseline sandbox and reasoning settings, network access, Python cache roots, model selection, and TUI configuration. For a new empty or essentially empty repository, follow the [New repository setup recipe](docs/new_repo_recipe.md). With Toolkit installed and enabled, start it in a Plan-mode chat with `$toolkit:perform setup-new-repo`. For an existing repository, follow [Language-agnostic project setup](docs/project_setup_agnostic.md) and, when applicable, [Python project setup](docs/project_setup_python.md) directly. To have Codex check an existing project against those guides, run `$toolkit:perform audit-project-setup[agnostic]` or `$toolkit:perform audit-project-setup[python]`.
+See [Recommended Codex setup](docs/guides/recommended_setup.md) for optional user-level instructions, baseline sandbox and reasoning settings, network access, Python cache roots, model selection, and TUI configuration. For a new empty or essentially empty repository, follow the [New repository setup recipe](docs/guides/repository_setup/new_repo_recipe.md). With Toolkit installed and enabled, start it in a Plan-mode chat with `$toolkit:perform setup-new-repo`. For an existing repository, follow [Language-agnostic project setup](docs/guides/repository_setup/project_setup_agnostic.md) and, when applicable, [Python project setup](docs/guides/repository_setup/project_setup_python.md) directly. To have Codex check an existing project against those guides, run `$toolkit:perform audit-project-setup[agnostic]` or `$toolkit:perform audit-project-setup[python]`.
 
 Normally, launch Codex with `codex`. The setup guide also explains model and reasoning-effort configuration; command-line overrides can be combined when needed, for example:
 
@@ -163,9 +163,9 @@ codex --model gpt-5.6 -c model_reasoning_effort=high -c plan_mode_reasoning_effo
 
 The Python distribution also installs reusable development tools that are independent of the marketplace plugins:
 
-- [Markdown table formatting](docs/markdown_tables.md) documents the `la-dev-markdown-tables` checker, formatter, library, and pre-commit hooks.
-- [Pytest working-directory isolation](docs/pytest_isolation.md) documents the explicitly loaded `la_dev_codex_plugins.pytest_isolation.plugin` module, including private per-test fixtures, the opt-in session-shared guard, and eager or pytest-retained boundary lifecycles.
-- [Release checksum manifests](docs/release_checksums.md) documents the deterministic, failure-safe `la-dev-release-checksums` library and command.
+- [Markdown table formatting](docs/python_package/markdown_tables.md) documents the `la-dev-markdown-tables` checker, formatter, library, and pre-commit hooks.
+- [Pytest working-directory isolation](docs/python_package/pytest_isolation.md) documents the explicitly loaded `la_dev_codex_plugins.pytest_isolation.plugin` module, including private per-test fixtures, the opt-in session-shared guard, and eager or pytest-retained boundary lifecycles.
+- [Release checksum manifests](docs/python_package/release_checksums.md) documents the deterministic, failure-safe `la-dev-release-checksums` library and command.
 
 The [documentation index](docs/README.md) collects these guides with the marketplace plugin and repository-development documentation.
 
@@ -192,12 +192,12 @@ Only the Ubuntu and macOS hosts listed above are officially supported. Compatibi
 
 Use these guides as the entry points for repository development:
 
-- [New repository setup recipe](docs/new_repo_recipe.md) provides Codex instructions for a new repository. With Toolkit installed and enabled, invoke `$toolkit:perform setup-new-repo` in Plan mode to follow it. [Language-agnostic project setup](docs/project_setup_agnostic.md) and [Python project setup](docs/project_setup_python.md) are reference guides for project files and tooling.
-- [AI-supported repository development](docs/ai_supported_development.md) explains how to turn recurring decisions into tools, tests, specifications, and repeatable workflows.
+- [New repository setup recipe](docs/guides/repository_setup/new_repo_recipe.md) provides Codex instructions for a new repository. With Toolkit installed and enabled, invoke `$toolkit:perform setup-new-repo` in Plan mode to follow it. [Language-agnostic project setup](docs/guides/repository_setup/project_setup_agnostic.md) and [Python project setup](docs/guides/repository_setup/project_setup_python.md) are reference guides for project files and tooling.
+- [AI-supported repository development](docs/guides/repository_setup/ai_supported_development.md) explains how to turn recurring decisions into tools, tests, specifications, and repeatable workflows.
 - [Testing](TESTING.md) lists focused checks and the complete validation suite.
-- [Loupe code review](docs/loupe.md) documents the final multi-reviewer check recommended before every non-trivial commit.
-- [Codex Perform](docs/codex_perform.md) documents reusable development actions available in chat and through the standalone launcher.
-- [Markdown table formatting](docs/markdown_tables.md), [pytest working-directory isolation](docs/pytest_isolation.md), and [release checksum manifests](docs/release_checksums.md) document the reusable development tools maintained in this repository.
+- [Loupe code review](docs/skills/loupe.md) documents the final multi-reviewer check recommended before every non-trivial commit.
+- [Codex Perform](docs/skills/codex_perform.md) documents reusable development actions available in chat and through the standalone launcher.
+- [Markdown table formatting](docs/python_package/markdown_tables.md), [pytest working-directory isolation](docs/python_package/pytest_isolation.md), and [release checksum manifests](docs/python_package/release_checksums.md) document the reusable development tools maintained in this repository.
 - [Releasing](RELEASE.md) covers release preparation, validation, and publication.
 - [Changelog](CHANGELOG.md) records released outcomes and current unreleased work.
 

@@ -17,41 +17,41 @@ BUNDLED_ACTIONS = SKILL_ROOT / "assets" / "toolkit_perform_actions"
 SETUP_REFERENCES = SKILL_ROOT / "references" / "repository_setup"
 SETUP_RESOURCES = (
     "AGENTS_user.md",
-    "docs/new_repo_recipe.md",
-    "docs/installation.md",
-    "docs/recommended_setup.md",
-    "docs/git_setup.md",
-    "docs/computer_workspace_recipe.md",
-    "docs/templates/computer_workspace.md",
-    "docs/templates/computer_workspace/instructions.md",
-    "docs/templates/computer_workspace/navigation.md",
-    "docs/templates/computer_workspace/system.md",
-    "docs/templates/computer_workspace/software.md",
-    "docs/templates/computer_workspace/automation.md",
-    "docs/templates/computer_workspace/history.md",
-    "docs/templates/computer_workspace/tasks.md",
-    "docs/templates/computer_workspace/artifacts.md",
-    "docs/templates/computer_workspace/installation.md",
-    "docs/templates/computer_workspace/maintenance.md",
-    "docs/templates/computer_workspace/configuration.md",
-    "docs/templates/computer_workspace/config/agents.json",
-    "docs/templates/computer_workspace/config/software-updates.json",
-    "docs/templates/computer_workspace/tasks/software-updates.json",
-    "docs/templates/computer_workspace/automation/scripts/software-updates/status.py",
-    "docs/templates/computer_workspace/automation/scripts/software-updates/README.md",
-    "docs/templates/computer_workspace/automation/scripts/spring-clean/status.py",
-    "docs/templates/computer_workspace/automation/scripts/spring-clean/README.md",
-    "docs/computer_workspace_maintainer.md",
-    "docs/codex_notifications.md",
-    "docs/codex_watch.md",
-    "docs/project_setup_agnostic.md",
-    "docs/project_setup_python.md",
-    "docs/pycharm_setup.md",
-    "docs/ai_supported_development.md",
-    "docs/markdown_tables.md",
-    "docs/pytest_isolation.md",
-    "docs/release_checksums.md",
-    "docs/templates/release_python_github.md",
+    "docs/guides/repository_setup/new_repo_recipe.md",
+    "docs/plugins/installation.md",
+    "docs/guides/recommended_setup.md",
+    "docs/guides/git_setup.md",
+    "docs/guides/computer_workspace/computer_workspace_recipe.md",
+    "docs/guides/computer_workspace/templates/README.md",
+    "docs/guides/computer_workspace/templates/instructions.md",
+    "docs/guides/computer_workspace/templates/navigation.md",
+    "docs/guides/computer_workspace/templates/system.md",
+    "docs/guides/computer_workspace/templates/software.md",
+    "docs/guides/computer_workspace/templates/automation.md",
+    "docs/guides/computer_workspace/templates/history.md",
+    "docs/guides/computer_workspace/templates/tasks.md",
+    "docs/guides/computer_workspace/templates/artifacts.md",
+    "docs/guides/computer_workspace/templates/installation.md",
+    "docs/guides/computer_workspace/templates/maintenance.md",
+    "docs/guides/computer_workspace/templates/configuration.md",
+    "docs/guides/computer_workspace/templates/config/agents.json",
+    "docs/guides/computer_workspace/templates/config/software-updates.json",
+    "docs/guides/computer_workspace/templates/tasks/software-updates.json",
+    "docs/guides/computer_workspace/templates/automation/scripts/software-updates/status.py",
+    "docs/guides/computer_workspace/templates/automation/scripts/software-updates/README.md",
+    "docs/guides/computer_workspace/templates/automation/scripts/spring-clean/status.py",
+    "docs/guides/computer_workspace/templates/automation/scripts/spring-clean/README.md",
+    "docs/guides/computer_workspace/computer_workspace_maintainer.md",
+    "docs/guides/codex_notifications.md",
+    "docs/skills/codex_watch.md",
+    "docs/guides/repository_setup/project_setup_agnostic.md",
+    "docs/guides/repository_setup/project_setup_python.md",
+    "docs/guides/repository_setup/pycharm_setup.md",
+    "docs/guides/repository_setup/ai_supported_development.md",
+    "docs/python_package/markdown_tables.md",
+    "docs/python_package/pytest_isolation.md",
+    "docs/python_package/release_checksums.md",
+    "docs/guides/repository_setup/release_python_github.md",
 )
 
 
@@ -129,7 +129,7 @@ def test_copied_plugin_supports_setup_intake_without_changing_target(tmp_path, a
 
 def test_python_setup_uses_case_insensitive_pydocformatter_hook_filters():
     """Keep built-in and custom pydocformatter extension filters case-insensitive."""
-    guidance = (REPOSITORY_ROOT / "docs" / "project_setup_python.md").read_text(encoding="utf-8")
+    guidance = (REPOSITORY_ROOT / "docs/guides/repository_setup/project_setup_python.md").read_text(encoding="utf-8")
 
     assert guidance.count(r"files: (?i)\.(?:py|pyi|pyw|md)$") == 2
     assert r"files: (?i)\.(?:py|pyi|pyw|md|rpy|mdx)$" in guidance
@@ -162,7 +162,7 @@ def test_publish_release_remains_an_interactive_editing_action(load_catalog):
 
 def test_workspace_maintenance_template_is_a_valid_plan_action(load_catalog, tmp_path):
     """Validate the reusable action payload through the real catalog loader."""
-    template = REPOSITORY_ROOT / "docs/templates/computer_workspace/maintenance.md"
+    template = REPOSITORY_ROOT / "docs/guides/computer_workspace/templates/maintenance.md"
     blocks = re.findall(r"```json\n(.*?)\n```", template.read_text(encoding="utf-8"), re.DOTALL)
     assert len(blocks) == 1
     definition = json.loads(blocks[0])
@@ -208,7 +208,7 @@ def test_general_catalog_only_bundles_the_loupe_followup(load_catalog):
 )
 def test_generated_workspace_action_modes(load_catalog, tmp_path, name, mode, no_edits, interactive):
     """Honor each local workflow's execution and interaction contract."""
-    template = REPOSITORY_ROOT / "docs/templates/computer_workspace/maintenance.md"
+    template = REPOSITORY_ROOT / "docs/guides/computer_workspace/templates/maintenance.md"
     blocks = re.findall(r"```json\n(.*?)\n```", template.read_text(encoding="utf-8"), re.DOTALL)
     assert len(blocks) == 1
     local = tmp_path / "workspace-actions"
@@ -238,7 +238,7 @@ def test_generated_workspace_action_modes(load_catalog, tmp_path, name, mode, no
 
 def test_workspace_actions_preserve_overrides_and_ignores(load_catalog, tmp_path, file_data, write_file):
     """Respect deliberate repository customization after adopting workspace defaults."""
-    template = REPOSITORY_ROOT / "docs/templates/computer_workspace/maintenance.md"
+    template = REPOSITORY_ROOT / "docs/guides/computer_workspace/templates/maintenance.md"
     block = re.findall(r"```json\n(.*?)\n```", template.read_text(encoding="utf-8"), re.DOTALL)[0]
     local = tmp_path / "workspace-actions"
     definition = json.loads(block)
@@ -279,7 +279,7 @@ def test_repository_discovery_limits_administration_actions_to_generated_workspa
     configuration.mkdir()
     (configuration / "config.toml").write_text("# Isolated test workspace\n", encoding="utf-8")
     if generated_workspace:
-        template = REPOSITORY_ROOT / "docs/templates/computer_workspace/maintenance.md"
+        template = REPOSITORY_ROOT / "docs/guides/computer_workspace/templates/maintenance.md"
         block = re.findall(r"```json\n(.*?)\n```", template.read_text(encoding="utf-8"), re.DOTALL)[0]
         definitions = configuration / "toolkit_perform_actions"
         definitions.mkdir()

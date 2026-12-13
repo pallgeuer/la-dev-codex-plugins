@@ -12,7 +12,7 @@ import subprocess
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[5]
-WORKSPACE = ROOT / "docs" / "templates" / "computer_workspace"
+WORKSPACE = ROOT / "docs/guides/computer_workspace/templates"
 CHECKER = WORKSPACE / "automation" / "scripts" / "software-updates" / "status.py"
 SPEC = importlib.util.spec_from_file_location("workspace_software_updates", CHECKER)
 assert SPEC is not None

@@ -42,15 +42,15 @@ Both extras currently add `pytest>=7.0.1`. The package does not register a `pyte
 
 Detailed documentation:
 
-- [Codex Perform](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_perform.md)
-- [Markdown tables](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/markdown_tables.md)
-- [Pytest working-directory isolation](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/pytest_isolation.md)
-- [Release checksums](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/release_checksums.md)
+- [Codex Perform](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md)
+- [Markdown tables](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/markdown_tables.md)
+- [Pytest working-directory isolation](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/pytest_isolation.md)
+- [Release checksums](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/release_checksums.md)
 - [Changelog](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/CHANGELOG.md)
 
 ## Install the Toolkit plugin separately
 
-The default launcher flow requires the `toolkit` plugin from the `la-dev-codex-plugins` marketplace to be installed and enabled for the active `codex` executable and `CODEX_HOME`. See the [marketplace plugin installation guide](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/installation.md) for marketplace and plugin installation.
+The default launcher flow requires the `toolkit` plugin from the `la-dev-codex-plugins` marketplace to be installed and enabled for the active `codex` executable and `CODEX_HOME`. See the [marketplace plugin installation guide](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/plugins/installation.md) for marketplace and plugin installation.
 
 At runtime, `codex-perform` asks Codex for the installed Toolkit version, validates its cache layout and manifest, checks the launcher API version, and imports the runtime from that selected plugin. The Python distribution and Toolkit plugin versions do not have to match exactly, but their launcher API versions must be compatible.
 
@@ -73,4 +73,4 @@ codex-perform --version
 
 ## Support
 
-The officially supported hosts are Ubuntu 18.04 or newer and macOS 14 or newer. Compatibility with other POSIX Linux distributions is intended but is not part of the official support guarantee. Native Windows and WSL are not supported. For action configuration, CLI behavior, and troubleshooting, use the [Codex Perform documentation](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_perform.md). For marketplace and development documentation, use the [documentation index](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/README.md).
+The officially supported hosts are Ubuntu 18.04 or newer and macOS 14 or newer. Compatibility with other POSIX Linux distributions is intended but is not part of the official support guarantee. Native Windows and WSL are not supported. For action configuration, CLI behavior, and troubleshooting, use the [Codex Perform documentation](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md). For marketplace and development documentation, use the [documentation index](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/README.md).

@@ -205,18 +205,18 @@ Place plugin-facing entries under the canonical product-specific level-four head
 
 Update the `"version"` in `plugins/PLUGIN_NAME/.codex-plugin/plugin.json` for every changed existing plugin. Leave unchanged plugins at their current versions. No release version is stored in `.agents/plugins/marketplace.json`.
 
-Refresh the dependency snapshot in the example `pyproject.toml` in `docs/project_setup_python.md` as part of every release:
+Refresh the dependency snapshot in the example `pyproject.toml` in `docs/guides/repository_setup/project_setup_python.md` as part of every release:
 
 - Set both the base and `[pytest]` `la-dev-codex-plugins` pins to `NEW_REPO_VERSION`.
 - By default, set the `pydocformatter` pin to the latest released pydocformatter version and verify that exact version is available from PyPI and has a corresponding `vVERSION` Git tag in `pallgeuer/pydocformatter`. If using the released version and tag is unsuitable, stop, explain the exact reason, and obtain explicit user confirmation of both the intended pydocformatter version and permission to use its current `main` branch as a direct fallback. After that confirmation, do not require the confirmed version to exist on PyPI or as a Git tag.
 - By default, read `pyproject.toml` from that exact pydocformatter release tag, treating the released file as the source of truth for the remaining direct `docs`, `test`, and `dev` dependency pins and include-group structure. With the explicit fallback approval above, read the current `main` version of that file instead and treat that single retrieved snapshot as the source of truth. Add, remove, and update those example entries to match the selected source, while retaining the separately required `pydocformatter` pin and substituting `NEW_REPO_VERSION` for that file's `la-dev-codex-plugins` pins. Never use pydocformatter's moving `main` branch without the explicit stop and confirmation.
-- Apply the completed public-guide change byte-for-byte to `plugins/toolkit/skills/perform/references/repository_setup/docs/project_setup_python.md`; do not edit the bundled reference independently. Synchronize any other changed setup guides or templates with their mirrors under `plugins/toolkit/skills/perform/references/repository_setup/`, preserving their source-relative paths.
+- Apply the completed public-guide change byte-for-byte to `plugins/toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/project_setup_python.md`; do not edit the bundled reference independently. Synchronize any other changed setup guides or templates with their mirrors under `plugins/toolkit/skills/perform/references/repository_setup/`, preserving their source-relative paths.
 
 Inspect the resulting dependency block and mirror before continuing:
 
 ```bash
-rg -n 'dependency-groups|==|include-group' docs/project_setup_python.md
-cmp docs/project_setup_python.md plugins/toolkit/skills/perform/references/repository_setup/docs/project_setup_python.md
+rg -n 'dependency-groups|==|include-group' docs/guides/repository_setup/project_setup_python.md
+cmp docs/guides/repository_setup/project_setup_python.md plugins/toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/project_setup_python.md
 ```
 
 Validate the exact release versions against the committed development changes and the classifications selected above:
@@ -553,14 +553,14 @@ No local Codex marketplace or plugin installation needs to be modified as part o
 
 ## 9. Ask about published-channel updates
 
-After the GitHub Release, Python publication, checksum asset, and public package page are verified, identify which plugins changed in this release and consult [Published discovery channels](docs/submissions/published_channels.md). For each changed plugin, list only the channels where that plugin has already been successfully published, meaning it has a live public listing or a merged installable catalogue entry. A draft, submission queue, open pull request, unresolved support ticket, or unanswered maintainer question is not a successfully published channel.
+After the GitHub Release, Python publication, checksum asset, and public package page are verified, identify which plugins changed in this release and consult [Published discovery channels](docs/plugins/submissions/published_channels.md). For each changed plugin, list only the channels where that plugin has already been successfully published, meaning it has a live public listing or a merged installable catalogue entry. A draft, submission queue, open pull request, unresolved support ticket, or unanswered maintainer question is not a successfully published channel.
 
 Ask the user whether they want the changed plugins updated in those already-published channels. Name the exact plugin versions and eligible channels in the question. This is an opt-in follow-up and is not part of the release publication itself.
 
 - Do not infer consent from the request to make a release, version approval, permission to push the release, GitHub Release approval, PyPI environment approval, or approval given during an earlier release.
 - Unless the user explicitly says to perform the channel updates, take no discovery-channel action. Silence, an unrelated continuation prompt, or a general acknowledgement leaves the default unchanged.
 - Do not submit a plugin to a channel where it has never been successfully published under this step. Initial publication is separate work and requires its own explicit request.
-- When the user opts in, update only the plugins and channels they approved, follow the current per-channel procedure in `docs/submissions/published_channels.md`, and preserve each plugin's independent version and package boundary.
+- When the user opts in, update only the plugins and channels they approved, follow the current per-channel procedure in `docs/plugins/submissions/published_channels.md`, and preserve each plugin's independent version and package boundary.
 - Re-read the external channel's current rules before acting. Record the new release version, source tag, external IDs or pull requests, review state, final public version, and verification date in the shared channel record and plugin dossier.
 
 If no changed plugin has an already-published channel, state that there are no eligible channel updates and finish without asking the user to authorize an empty action.

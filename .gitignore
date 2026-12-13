@@ -18,5 +18,8 @@ __pycache__/
 /TODO.txt
 
 # Local submission reports and upstream patch snapshots
+/docs/plugins/submissions/evidence/
+/docs/plugins/submissions/patches/
+# Protect artifacts retained at the former submission paths.
 /docs/submissions/evidence/
 /docs/submissions/patches/

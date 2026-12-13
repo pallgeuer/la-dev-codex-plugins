@@ -11,7 +11,7 @@ import sys
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[5]
-PAYLOAD = ROOT / "docs/templates/computer_workspace"
+PAYLOAD = ROOT / "docs/guides/computer_workspace/templates"
 CHECKER = PAYLOAD / "automation/scripts/spring-clean/status.py"
 SPEC = importlib.util.spec_from_file_location("workspace_spring_clean", CHECKER)
 assert SPEC is not None
