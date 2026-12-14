@@ -53,6 +53,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+#### Development checks
+
+- Update the pinned development check tools and run ShellCheck on tracked shell sources before commits and in CI.
+
 #### Development workflow
 
 - Integrate development on `develop` and publish stable updates through checked release pull requests to `main`.

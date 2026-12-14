@@ -1150,7 +1150,7 @@ class ReviewerExits:
 
     def __init__(self) -> None:
         # Older macOS Python versions lack waitid but expose process exit through kqueue.
-        self.queue = None if hasattr(os, "waitid") else select.kqueue()  # ty: ignore[unresolved-attribute]
+        self.queue = None if hasattr(os, "waitid") else select.kqueue()  # ty: ignore[missing-attribute]
         self.watched: Dict[int, ReviewerRun] = {}
 
     def register(self, run: ReviewerRun) -> None:
@@ -1158,7 +1158,7 @@ class ReviewerExits:
         if self.queue is None or run.process is None or run.process_exited or run.process.returncode is not None:
             return
         pid = run.process.pid
-        change = select.kevent(pid, filter=select.KQ_FILTER_PROC, flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT, fflags=select.KQ_NOTE_EXIT)  # ty: ignore[unresolved-attribute]
+        change = select.kevent(pid, filter=select.KQ_FILTER_PROC, flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT, fflags=select.KQ_NOTE_EXIT)  # ty: ignore[missing-attribute]
         try:
             self.queue.control([change], 0, 0)
         except OSError as exc:

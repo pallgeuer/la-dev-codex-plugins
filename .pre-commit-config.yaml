@@ -1,4 +1,4 @@
-minimum_pre_commit_version: "4.6.0"
+minimum_pre_commit_version: "4.7.0"
 default_install_hook_types: [pre-commit, pre-push]
 
 repos:
@@ -6,12 +6,24 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-json
+        args: [--]
         stages: [pre-commit, pre-push, manual]
 
       - id: check-toml
+        args: [--]
         stages: [pre-commit, pre-push, manual]
 
       - id: check-yaml
+        args: [--]
+        stages: [pre-commit, pre-push, manual]
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        exclude_types: [cbsd, csh, fish, tcsh, zsh]
+        exclude: ^-$
+        args: [--]
         stages: [pre-commit, pre-push, manual]
 
   - repo: local
@@ -25,63 +37,63 @@ repos:
 
       - id: markdown-tables-fix
         name: Format Markdown tables
-        entry: env PYTHONPATH=src python3 -m la_dev_codex_plugins.markdown_tables.cli
+        entry: env PYTHONPATH=src python3 -m la_dev_codex_plugins.markdown_tables.cli --
         language: system
         types: [markdown]
         stages: [pre-commit]
 
       - id: markdown-tables-check
         name: Check Markdown table formatting
-        entry: env PYTHONPATH=src python3 -m la_dev_codex_plugins.markdown_tables.cli --check
+        entry: env PYTHONPATH=src python3 -m la_dev_codex_plugins.markdown_tables.cli --check --
         language: system
         types: [markdown]
         stages: [pre-push, manual]
 
       - id: ruff-check-fix
         name: ruff check (fix)
-        entry: uvx --python 3.8 --from ruff==0.16.2 ruff check --fix
+        entry: uvx --python 3.12 --from ruff==0.17.7 ruff check --fix --no-unsafe-fixes --
         language: system
         types_or: [python, pyi]
         stages: [pre-commit]
 
       - id: ruff-format-fix
         name: ruff format (fix)
-        entry: uvx --python 3.8 --from ruff==0.16.2 ruff format
+        entry: uvx --python 3.12 --from ruff==0.17.7 ruff format --
         language: system
         types_or: [python, pyi]
         stages: [pre-commit]
 
       - id: ruff-check
-        name: ruff check
-        entry: uvx --python 3.8 --from ruff==0.16.2 ruff check
+        name: ruff check --no-fix --
+        entry: uvx --python 3.12 --from ruff==0.17.7 ruff check --no-fix --
         language: system
         types_or: [python, pyi]
         stages: [pre-push, manual]
 
       - id: ruff-format-check
         name: ruff format (check)
-        entry: uvx --python 3.8 --from ruff==0.16.2 ruff format --check
+        entry: uvx --python 3.12 --from ruff==0.17.7 ruff format --check --
         language: system
         types_or: [python, pyi]
         stages: [pre-push, manual]
 
       - id: ty
         name: ty
-        entry: uvx --python 3.8 --from ty==0.0.70 --with pytest==8.3.5 --with tomli==2.2.1 ty check --force-exclude plugins scripts source_launcher src tests
+        entry: uvx --python 3.12 --from ty==1.4.0 --with pytest==9.2.0 --with tomli==2.5.0 ty check --python-platform linux --force-exclude --error-on-warning plugins scripts source_launcher src tests
         language: system
         pass_filenames: false
         stages: [pre-commit, pre-push, manual]
 
       - id: pytest
         name: pytest
-        entry: uvx --python 3.8 --from pytest==8.3.5 --with pytest-xdist==3.6.1 --with tomli==2.2.1 pytest tests
+        entry: uvx --python 3.12 --from pytest==9.2.0 --with pytest-xdist==3.9.0 --with tomli==2.5.0 pytest tests
         language: system
         pass_filenames: false
         stages: [pre-commit, pre-push, manual]
 
       - id: vermin
         name: vermin
-        entry: uvx --python 3.8 --from vermin==1.8.0 vermin -t=3.6- --violations package_scripts plugins scripts source_launcher src
+        entry: uvx --python 3.12 --from vermin==1.9.2 vermin -t=3.6- --violations package_scripts plugins scripts source_launcher src
         language: system
         pass_filenames: false
         stages: [pre-commit, pre-push, manual]

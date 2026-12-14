@@ -24,7 +24,7 @@ Do not lock incidental text into test assertions. If tests fail only because wor
 ## Commands
 
 - Use the fixed-version `uvx` commands documented in `TESTING.md`; do not introduce a project lock or development environment without an explicit decision to change this policy.
-- Run the complete non-mutating check with `uvx --python 3.10 --from pre-commit==4.6.0 pre-commit run --all-files --hook-stage manual`.
+- Run the complete non-mutating check with `uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run --all-files --hook-stage manual`.
 
 ## Tests
 
@@ -72,7 +72,7 @@ Keep the wheel and sdist manifests minimal. The wheel must not contain plugin pa
 After changing any file under `plugins/*/skills/*/scripts/`, run:
 
 ```bash
-uvx --python 3.10 --from pre-commit==4.6.0 pre-commit run --all-files
+uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run --all-files
 ```
 
 As part of the pre-commit hooks, Vermin checks minimum Python-version compatibility. After changing behavior, run applicable functional tests in addition to formatting, linting, type checking, and compatibility checks.

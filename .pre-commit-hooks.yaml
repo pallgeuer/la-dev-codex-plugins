@@ -4,6 +4,7 @@
   entry: la-dev-markdown-tables
   language: python
   types: [markdown]
+  args: [--]
 
 - id: markdown-tables-check
   name: Check Markdown table formatting
@@ -11,3 +12,4 @@
   entry: la-dev-markdown-tables --check
   language: python
   types: [markdown]
+  args: [--]
