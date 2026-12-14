@@ -17,6 +17,7 @@
 
 ### Computer workspace
 
+- [Computer workspace overview](guides/computer_workspace/computer_workspace_overview.md) introduces the workspace, its records, and how to use it.
 - [Computer workspace recipe](guides/computer_workspace/computer_workspace_recipe.md) establishes or migrates a private administration knowledgebase on Ubuntu or macOS. Start in Plan mode with `$toolkit:perform setup-computer-workspace` or give Codex the recipe directly.
 - [Workspace templates](guides/computer_workspace/templates/README.md) cover navigation, records, configuration, helper sources, and recurring maintenance.
 - [Maintainer extension](guides/computer_workspace/computer_workspace_maintainer.md) sets up opt-in upstream feedback and adoption.

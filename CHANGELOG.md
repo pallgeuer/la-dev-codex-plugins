@@ -39,6 +39,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
+- Added a reusable human overview for `overview.md` with common planning, implementation, review, closeout, and reboot-check workflows.
 - Add portable software update tracking, a read-only status checker and a Plan-mode review action with consolidated task-list reporting. Reserve user post-update checks for specific unresolved risks.
 
 #### Development setup
@@ -50,6 +51,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Documentation
 
+- Clarified the computer workspace guidance Codex loads at startup, what it reads for a task, and how to apply the templates.
 - Grouped guides, skill and action references, marketplace documentation, and Python package references by topic. Links to the former paths on `main` stop resolving. This affects earlier plugin manifests and PyPI descriptions, plus published listings and generated computer workspaces that use those URLs. Use the [documentation index](docs/README.md) to find the current paths.
 - In existing computer workspaces, replace `docs/computer_workspace_recipe.md` with the [workspace recipe](docs/guides/computer_workspace/computer_workspace_recipe.md), `docs/templates/computer_workspace.md` with the [template index](docs/guides/computer_workspace/templates/README.md), `docs/codex_watch.md` with the [Watch guide](docs/skills/codex_watch.md), and `docs/codex_perform.md#computer-workspace-actions` with the [workspace actions section](docs/skills/codex_perform.md#computer-workspace-actions).
 

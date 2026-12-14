@@ -22,6 +22,7 @@ SETUP_RESOURCES = (
     "docs/guides/recommended_setup.md",
     "docs/guides/git_setup.md",
     "docs/guides/computer_workspace/computer_workspace_recipe.md",
+    "docs/guides/computer_workspace/computer_workspace_overview.md",
     "docs/guides/computer_workspace/templates/README.md",
     "docs/guides/computer_workspace/templates/instructions.md",
     "docs/guides/computer_workspace/templates/navigation.md",
