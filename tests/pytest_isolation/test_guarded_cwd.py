@@ -143,7 +143,8 @@ def test_collision(): pass
     result.stdout.fnmatch_lines(["*guarded_cwd*"])
 
 
-def test_guarded_accessible_and_deleted_cwd_leaks_fail_after_restoration(run_isolation):
+def test_guarded_accessible_and_deleted_cwd_leaks_fail_after_restoration(run_isolation, monkeypatch, tmp_path, remove_preserved_boundary):
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
     result = run_isolation(
         """
 import os
@@ -165,6 +166,10 @@ def test_restored_after_leaks():
     )
     result.assert_outcomes(passed=3, errors=2)
     result.stdout.fnmatch_lines(["*guarded_cwd test escaped its guarded working directory*", "*could not inspect the test's final working directory*"])
+    (boundary,) = tmp_path.glob("la-dev-pytest-isolation-*")
+    assert not (boundary / "cwd").exists()
+    assert (boundary / "tmp").is_dir()
+    remove_preserved_boundary(boundary)
 
 
 def test_root_aware_guard_retains_poison_and_leak_detection(run_isolation):

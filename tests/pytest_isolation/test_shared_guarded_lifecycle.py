@@ -510,8 +510,9 @@ def test_02_fails_closed_before_entry():
     remove_preserved_boundary(boundary)
 
 
-def test_boundary_ancestor_symlink_substitution_fails_before_reentry_and_is_preserved(run_isolation, monkeypatch, tmp_path):
+def test_boundary_ancestor_symlink_substitution_fails_before_reentry_and_is_preserved(run_isolation, monkeypatch, tmp_path, remove_preserved_boundary):
     record = tmp_path / "boundary-symlink-record.txt"
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
     monkeypatch.setenv("BOUNDARY_SYMLINK_RECORD", str(record))
     result = run_isolation(
         """
@@ -539,6 +540,8 @@ def test_must_not_reenter():
     assert boundary.is_symlink()
     assert genuine.is_dir()
     assert sentinel.read_text(encoding="ascii") == "keep"
+    boundary.unlink()
+    remove_preserved_boundary(genuine)
 
 
 @pytest.mark.parametrize("corruption", ["deleted", "replaced", "symlink"])

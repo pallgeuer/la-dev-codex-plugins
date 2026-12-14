@@ -83,6 +83,10 @@ The validator accepts only supported manifest and marketplace fields, requires s
 
 ## Run tests
 
+For ad hoc checks, put generated inputs, copied checkouts, and captured output in one private, project- and task-named directory under the platform's temporary directory. Remove that directory after the subprocesses finish, or record its path and reason for retention. When choosing an explicit pytest `--basetemp`, give it a dedicated child directory because pytest can clear the supplied path. Keep temporary roots short for tests that use Unix-domain sockets, and scope any temporary-directory environment overrides to the command that needs them.
+
+Tests that deliberately cause `la-dev-pytest-isolation` to preserve a boundary should allocate that boundary inside their pytest-owned `tmp_path`. Verify the preserved entries before cleaning up the test fixture. This keeps evidence from failed assertions within pytest's temporary-file retention.
+
 Run all tests with Python 3.12. Pytest uses pytest-xdist multiprocessing by default; pass `-n 0` to any pytest command for serial debugging or focused runs where worker startup is slower:
 
 ```bash

@@ -69,6 +69,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Grouped guides, skill and action references, marketplace documentation, and Python package references by topic. Links to the former paths on `main` stop resolving. This affects earlier plugin manifests and PyPI descriptions, plus published listings and generated computer workspaces that use those URLs. Use the [documentation index](docs/README.md) to find the current paths.
 - In existing computer workspaces, replace `docs/computer_workspace_recipe.md` with the [workspace recipe](docs/guides/computer_workspace/computer_workspace_recipe.md), `docs/templates/computer_workspace.md` with the [template index](docs/guides/computer_workspace/templates/README.md), `docs/codex_watch.md` with the [Watch guide](docs/skills/codex_watch.md), and `docs/codex_perform.md#computer-workspace-actions` with the [workspace actions section](docs/skills/codex_perform.md#computer-workspace-actions).
 
+#### Loupe reviews
+
+- Ask reviewers to keep validation scratch in a private directory and report any files they retain.
+
 #### Perform actions
 
 - Keep the setup and audit inputs bundled and link to the public Watch, development, and Python utility guides for further reading. Updates to those guides no longer change the Toolkit bundle through its setup references.
@@ -89,6 +93,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Project setup
 
+- Keep Codex-created test and diagnostic scratch in private, per-task directories under a per-user `/tmp` directory, with guidance on cleanup and retention.
 - In the recommended user-level instructions, use blocking questions in Plan mode and reserve async questions for optional input in Default mode.
 - Recommended high reasoning in both modes across user/project setup and documentation examples, preserving existing explicit choices and noting model support and latency/token costs.
 - Added permissions and command approval mode to the recommended Codex status line, placing usage allowances before token totals while retaining run state and task progress.
@@ -148,6 +153,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Test isolation
 
+- Keep synthetic pytest-isolation leftovers and Loupe fallback test artifacts inside pytest-owned directories.
 - Isolated temporary Git repositories from inherited commit-hook state by default, with exact environment restoration and a suite-wide compatibility opt-out, so `git commit -a` hooks cannot make isolated tests share the caller's index.
 - Made CLI directory/symlink rejection tests independent of the caller's repository and migrated release-validator tests to the shared Git environment isolation policy.
 

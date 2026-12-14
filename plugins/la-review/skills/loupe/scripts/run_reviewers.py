@@ -42,7 +42,7 @@ CLAUDE_COMMAND_TEMPLATE = (
 REVIEW_SKILL_PROHIBITION = "Do not launch any kind of review skill."
 VALIDATION_RECOVERY = "If a validation command is blocked by sandbox or approval policy or by an unavailable host resource, continue reviewing the diff and relevant files. Use an equivalent permitted check where available. Stay within existing sandbox and approval boundaries. In your final review, state which checks ran, which were skipped, and how any skip limits coverage."
 REVIEW_POLICY = (
-    "Review only. Do not modify repository files, stage changes, commit, install dependencies, or use external network access except normal web search. You may inspect files and run local validation, including manual tests; incidental temp/cache artifacts are okay. "
+    "Review only. Do not modify repository files, stage changes, commit, install dependencies, or use external network access except normal web search. You may inspect files and run local validation, including manual tests; incidental temp/cache artifacts are okay. Keep manual-test scratch files in one private, review-named temporary directory outside the checkout. Remove your disposable scratch files after the checks finish and report the exact path and reason for any retained scratch. "
     + VALIDATION_RECOVERY
 )
 REVIEW_NOTE = "{} {}".format(REVIEW_SKILL_PROHIBITION, REVIEW_POLICY)
