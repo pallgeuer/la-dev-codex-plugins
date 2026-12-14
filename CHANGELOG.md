@@ -53,6 +53,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+#### Development workflow
+
+- Integrate development on `develop` and publish stable updates through checked release pull requests to `main`.
+
 #### Documentation
 
 - Align installation recipe conventions, organize workspace paths into topic inventories, and distinguish adopted guidance from editable and installed sources.
