@@ -6,7 +6,7 @@ import re
 from . import models
 
 _Line = collections.namedtuple("_Line", "number text ending start end")
-_LineContext = collections.namedtuple("_LineContext", "quote_depth list_column lazy_list_boundary")
+_LineContext = collections.namedtuple("_LineContext", "quote_depth list_column lazy_list_boundary lazy_quote_boundary")
 _Context = collections.namedtuple("_Context", "quote_depth quote_prefix list_column indentation container_prefix")
 _Fence = collections.namedtuple("_Fence", "marker width quote_depth list_column")
 _Html = collections.namedtuple("_Html", "kind end quote_depth list_column")
@@ -17,9 +17,11 @@ _Candidate = collections.namedtuple(
 )
 _IssueRecord = collections.namedtuple("_IssueRecord", "issue offset")
 _ScanResult = collections.namedtuple("_ScanResult", "lines tables candidates issues")
+_SortTable = collections.namedtuple("_SortTable", "body_start rows columns")
 
 _DELIMITER_CELL = re.compile(r":?-+:?\Z")
 _LIST_MARKER = re.compile(r"^( *)([*+-]|[0-9]{1,9}[.)])( {1,4})(.*)$")
+_SORT_LIST_MARKER = re.compile(r"^( *)([*+-]|[0-9]{1,9}[.)])( {1,4}|$)(.*)$")
 _NEW_BLOCK = re.compile(r"(?:#{1,6}(?:[ \t]+|$)|(?:[*+-]|[0-9]{1,9}[.)])[ \t]+|(?:`{3,}|~{3,})|(?:[*_-][ \t]*){3,}$)")
 _HTML_RAW_START = re.compile(r"<(script|pre|style|textarea)(?:[ \t>]|$)", re.IGNORECASE)
 _HTML_BLOCK_TAGS = "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h1|h2|h3|h4|h5|h6|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul"
@@ -68,9 +70,9 @@ def _run_width(text, index, character):
     return end - index
 
 
-def _parse_row(source):
+def _parse_row(source, gfm_pipes=False):
     stripped = source.strip(" \t")
-    structural = tuple(index for index, character in enumerate(stripped) if character == "|" and not _is_escaped(stripped, index))
+    structural = tuple(index for index, character in enumerate(stripped) if character == "|" and not (stripped[index - 1 : index] == "\\" if gfm_pipes else _is_escaped(stripped, index)))
     if not structural:
         return _ParsedRow((), False, False, False, 0)
     leading = structural[0] == 0
@@ -86,6 +88,10 @@ def _parse_row(source):
     cells.append(stripped[cursor:end].strip(" \t"))
     repaired = not (leading and trailing)
     return _ParsedRow(tuple(cells), leading, trailing, repaired, len(structural))
+
+
+def _unescape_pipe(cell):
+    return cell.replace("\\|", "|")
 
 
 def _peel_blockquotes(text):
@@ -109,16 +115,20 @@ def _is_new_block(source):
     return bool(stripped and (_NEW_BLOCK.match(stripped) or stripped.startswith((">", "<!--", "<?", "<![CDATA[")) or _HTML_BLOCK_START.match(stripped)))
 
 
-def _line_contexts(lines):
+def _line_contexts(lines, for_sort=False):
     contexts = []
+    list_marker = _SORT_LIST_MARKER if for_sort else _LIST_MARKER
     active_quote_depth = None
     active_list_columns = []
     lazy_quote_depth = None
     lazy_list_boundary = False
+    lazy_quote_boundary = False
     previous_nonblank = False
     for index, line in enumerate(lines):
         text = line.text[1:] if index == 0 and line.text.startswith("\ufeff") else line.text
         quote_depth, _quote_prefix, remainder = _peel_blockquotes(text)
+        list_source = remainder.expandtabs(4) if for_sort else remainder
+        marker = list_marker.match(list_source)
         leading = _leading_spaces(remainder)
         list_column = None
         if active_quote_depth == quote_depth and not remainder.startswith("\t"):
@@ -126,11 +136,12 @@ def _line_contexts(lines):
                 if candidate <= leading <= candidate + 3:
                     list_column = candidate
                     break
-        contexts.append(_LineContext(quote_depth, list_column, previous_nonblank and lazy_quote_depth == quote_depth and lazy_list_boundary))
+        contexts.append(_LineContext(quote_depth, list_column, previous_nonblank and lazy_quote_depth == quote_depth and lazy_list_boundary, lazy_quote_boundary))
 
         if not remainder.strip(" \t"):
             lazy_quote_depth = None
             lazy_list_boundary = False
+            lazy_quote_boundary = False
             previous_nonblank = False
             continue
         if remainder.startswith("\t"):
@@ -143,17 +154,18 @@ def _line_contexts(lines):
             else:
                 while active_list_columns and active_list_columns[-1] > leading:
                     active_list_columns.pop()
-            marker = _LIST_MARKER.match(remainder)
             if marker is not None:
-                active_list_columns.append(len(marker.group(1)) + len(marker.group(2)) + len(marker.group(3)))
+                active_list_columns.append(len(marker.group(1)) + len(marker.group(2)) + (len(marker.group(3)) or 1))
 
         if lazy_quote_depth != quote_depth or not previous_nonblank:
             lazy_list_boundary = False
-        marker = _LIST_MARKER.match(remainder)
+        new_block = _sort_block_start(remainder) if for_sort else _is_new_block(remainder)
         if marker is not None:
             lazy_list_boundary = True
-        elif _is_new_block(remainder.lstrip(" \t")):
+        elif new_block:
             lazy_list_boundary = False
+        if for_sort and (quote_depth or new_block):
+            lazy_quote_boundary = bool(quote_depth and (marker is not None or not new_block))
         lazy_quote_depth = quote_depth
         previous_nonblank = True
     return tuple(contexts)
@@ -256,13 +268,13 @@ def _content_for_container(text, quote_depth, list_column):
     return remainder[leading:]
 
 
-def _line_remains_in_fence_container(text, fence):
-    remainder = _after_quote_depth(text, fence.quote_depth)
+def _line_remains_in_container(text, container):
+    remainder = _after_quote_depth(text, container.quote_depth)
     if remainder is None:
         return False
-    if fence.list_column is None or not remainder.strip(" \t"):
+    if container.list_column is None or not remainder.strip(" \t"):
         return True
-    return not remainder.startswith("\t") and _leading_spaces(remainder) >= fence.list_column
+    return not remainder.startswith("\t") and _leading_spaces(remainder) >= container.list_column
 
 
 def _opening_fence_for_line(lines, line_contexts, index):
@@ -334,7 +346,7 @@ def _html_ends(html, content):
     return False
 
 
-def _protected_line_indexes(lines, line_contexts):
+def _protected_line_indexes(lines, line_contexts, for_sort=False):
     protected = set()
     if lines:
         first = lines[0].text[1:] if lines[0].text.startswith("\ufeff") else lines[0].text
@@ -354,7 +366,7 @@ def _protected_line_indexes(lines, line_contexts):
         if index in protected:
             continue
         if fence is not None:
-            if _line_remains_in_fence_container(line.text, fence):
+            if _line_remains_in_container(line.text, fence):
                 protected.add(index)
                 content = _content_for_container(line.text, fence.quote_depth, fence.list_column)
                 if content is not None and _closing_fence(content, fence):
@@ -362,7 +374,11 @@ def _protected_line_indexes(lines, line_contexts):
                 continue
             fence = None
         if html is not None:
-            active_content = _content_for_container(line.text, html.quote_depth, html.list_column)
+            if for_sort:
+                # Indentation never closes HTML within the same container.
+                active_content = _after_quote_depth(line.text, html.quote_depth) if _line_remains_in_container(line.text, html) else None
+            else:
+                active_content = _content_for_container(line.text, html.quote_depth, html.list_column)
             if active_content is None or (html.kind == "blank" and not active_content.strip(" \t")):
                 html = None
             else:
@@ -576,6 +592,77 @@ def _scan_markdown_tables(text, path=None):
     tables = tuple(candidate.table for candidate in candidates)
     issues = tuple(record.issue for record in issue_records)
     return _ScanResult(lines, tables, tuple(candidates), issues)
+
+
+def _sort_block_start(source):
+    stripped = source.strip(" \t")
+    if stripped.startswith(("\x60\x60\x60", "~~~")):
+        return _opening_fence(stripped) is not None
+    return _is_new_block(source) or _SORT_LIST_MARKER.fullmatch(stripped) is not None
+
+
+def _sort_delimiter_cells(source):
+    if not source or _sort_block_start(source):
+        return ()
+    cells = _parse_row(source, gfm_pipes=True).cells
+    if not cells and ":" in source:
+        cells = (source.strip(" \t"),)
+    if all(_DELIMITER_CELL.fullmatch(cell) is not None for cell in cells):
+        return cells
+    return ()
+
+
+def _sort_sources(lines, contexts):
+    top_level = _Context(0, "", None, "", "")
+    protected = _protected_line_indexes(lines, contexts, for_sort=True)
+    return tuple(_source_for_context(line.text, top_level, allow_bom=index == 0) if index not in protected and contexts[index].list_column is None else None for index, line in enumerate(lines))
+
+
+def _scan_sort_tables(text, path, headers):
+    """Select top-level GFM tables before validating their explicit rows."""
+    lines = _split_lines(text)
+    contexts = _line_contexts(lines, for_sort=True)
+    sources = _sort_sources(lines, contexts)
+    matches = []
+    index = 0
+    while index + 1 < len(lines):
+        source = sources[index]
+        if not source or source.strip(" \t") == "|" or _sort_block_start(source):
+            index += 1
+            continue
+        delimiter = _sort_delimiter_cells(sources[index + 1])
+        if not delimiter:
+            index += 1
+            continue
+        labels = tuple(_unescape_pipe(cell) for cell in _parse_row(source, gfm_pipes=True).cells)
+        matched = all(header in labels for header in headers)
+        if len(delimiter) != len(labels):
+            if matched:
+                raise models.MarkdownTableError("Delimiter row has {} cells; expected {}".format(len(delimiter), len(labels)), path=path, line_number=lines[index + 1].number)
+            index += 1
+            continue
+        if matched:
+            if contexts[index].lazy_list_boundary or contexts[index].lazy_quote_boundary:
+                raise models.MarkdownTableError("Separate the table from the preceding list or quote with a blank line", path=path, line_number=lines[index].number)
+            for header in headers:
+                if labels.count(header) > 1:
+                    raise models.MarkdownTableError("Sort header {!r} occurs more than once".format(header), path=path, line_number=lines[index].number)
+        body_start = index + 2
+        index = body_start
+        rows = []
+        while index < len(lines):
+            source = sources[index]
+            if source is None or source.strip(" \t") in {"", "|"} or _sort_block_start(source):
+                break
+            if matched:
+                cells = _parse_row(source, gfm_pipes=True).cells
+                if len(cells) != len(labels):
+                    raise models.MarkdownTableError("Body row has {} cells; expected {}".format(len(cells), len(labels)), path=path, line_number=lines[index].number)
+                rows.append(models.MarkdownTableRow(lines[index].number, lines[index].text, cells))
+            index += 1
+        if matched:
+            matches.append(_SortTable(body_start, rows, tuple(labels.index(header) for header in headers)))
+    return lines, matches
 
 
 def parse_markdown_tables(text):

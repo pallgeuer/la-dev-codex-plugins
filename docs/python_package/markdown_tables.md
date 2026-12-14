@@ -78,9 +78,41 @@ la-dev-markdown-tables [--check] [--include-untracked]
                        [--exclude REGEX | --no-exclude]
                        [--config PATH | --no-config]
                        [PATH ...]
+la-dev-markdown-tables (--check | --write)
+                       --sort-by 'HEADER[=MODE[:asc|desc]]'
+                       [--sort-by 'HEADER[=MODE[:asc|desc]]' ...]
+                       FILE [FILE ...]
 la-dev-markdown-tables --version
 la-dev-markdown-tables --help
 ```
+
+### Sort table rows
+
+Pass explicit `.md` or `.markdown` files and exactly one of `--check` or `--write`. Set each key with `--sort-by 'HEADER[=MODE[:asc|desc]]'`. The defaults are `text` and `asc`. Repeat `--sort-by` in primary-key order to break ties. Rows with equal keys keep their original order.
+
+```text
+la-dev-markdown-tables --check --sort-by 'Priority=number:desc' --sort-by 'Name=natural' report.md
+la-dev-markdown-tables --write --sort-by 'Path=workspace-path' paths/workspace.md paths/storage.md
+```
+
+Every top-level table containing all requested headers is selected. Header names match case-sensitively against the trimmed Markdown source with escaped pipes decoded. For a header containing `=`, supply the mode explicitly, as in `--sort-by 'A=B=text'`. Every file must contain at least one match, and each requested header must occur once per selected table. Pass the individual topic files for a workspace inventory. Its `paths/README.md` is an index.
+
+Sorting moves complete body rows as written and keeps the original line endings in place. Selected tables need one delimiter cell and one body cell per header, even where a GFM renderer would fill in or discard cells. A header or body row needs at least one structural pipe. For a single-column delimiter, use a pipe or an alignment colon to distinguish it from a Setext heading underline. A line containing only one pipe ends the table. Use a blank line to start a separate table, and after ambiguous list or quote continuations. Tables in code blocks, HTML blocks, quotes or lists and tables without the requested headers stay as written.
+
+Comparison modes:
+
+- `text` compares case-folded Unicode text.
+- `exact` compares text by Unicode code point, with case preserved.
+- `natural` compares case-folded text with ASCII digit runs compared by numeric value. Digit runs that differ only by leading zeroes compare equal.
+- `number` compares signed decimal values, with optional fractions and exponents, such as `-0.5` and `1e3`. Empty values come last in either direction.
+- `date` compares Gregorian dates in `YYYY-MM-DD` form. Empty values come last in either direction.
+- `workspace-path` compares the first path in a cell case-insensitively, including any host and base. Each cell must contain one or more inline code spans separated by a comma and space. Paths begin with `/`, `~/`, `./`, or `<named-base>/`, optionally preceded by `host:`. Paths within the cell retain their order.
+
+Comparisons use the trimmed cell source with a single enclosing inline code span unwrapped. Other Markdown markup is compared literally. A pipe immediately preceded by a backslash is escaped in sorting mode, including when that backslash follows another one. One backslash is removed for comparison, and the original source is preserved. The ordinary formatter and its hooks count a pipe after an even run of backslashes as a column separator. Formatting a file with these escapes can report a malformed table or change its columns. Exclude such files from ordinary formatting if they need to retain GFM interpretation.
+
+Sorting takes explicit files only and bypasses Git discovery, exclusions and configuration. It returns 0 for sorted inputs or successful writes, 1 when check finds unsorted rows, and 2 for invalid input or an I/O failure. Write validates all inputs before replacing any file. Use the stored filenames when sorting distinct hardlinks to the same inode.
+
+Each atomic replacement applies the original POSIX mode bits to the temporary file. The sorter checks for intervening changes using the file contents, identity, ownership, mode bits, link count, modification time and change time. It accounts for the link count and change time affected by its own replacement of a separately named hardlink. Write refuses an extended POSIX access ACL where the host exposes it as an extended attribute. Ownership, timestamps, other ACLs and other extended attributes can change on replacement. Use a single writer per path because portable POSIX APIs leave a narrow interval between the last check and replacement. An I/O failure during writes can leave earlier files sorted.
 
 ### Controlling file selection
 

@@ -33,6 +33,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+#### Markdown tables
+
+- Add opt-in Markdown table row sorting by one or more columns, including numeric, date, and workspace path comparisons.
+
 #### Loupe reviews
 
 - Add `--artifact-only` to save runner results directly to the requested artifact.
@@ -51,6 +55,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Documentation
 
+- Align installation recipe conventions, organize workspace paths into topic inventories, and distinguish adopted guidance from editable and installed sources.
 - Clarified the computer workspace guidance Codex loads at startup, what it reads for a task, and how to apply the templates.
 - Grouped guides, skill and action references, marketplace documentation, and Python package references by topic. Links to the former paths on `main` stop resolving. This affects earlier plugin manifests and PyPI descriptions, plus published listings and generated computer workspaces that use those URLs. Use the [documentation index](docs/README.md) to find the current paths.
 - In existing computer workspaces, replace `docs/computer_workspace_recipe.md` with the [workspace recipe](docs/guides/computer_workspace/computer_workspace_recipe.md), `docs/templates/computer_workspace.md` with the [template index](docs/guides/computer_workspace/templates/README.md), `docs/codex_watch.md` with the [Watch guide](docs/skills/codex_watch.md), and `docs/codex_perform.md#computer-workspace-actions` with the [workspace actions section](docs/skills/codex_perform.md#computer-workspace-actions).
