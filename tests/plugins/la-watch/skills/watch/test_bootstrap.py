@@ -15,7 +15,7 @@ import uuid
 
 import pytest
 
-SCRIPT = pathlib.Path(__file__).resolve().parents[5] / "plugins/toolkit/skills/watch/scripts/watch.py"
+SCRIPT = pathlib.Path(__file__).resolve().parents[5] / "plugins/la-watch/skills/watch/scripts/watch.py"
 THREAD = "11111111-1111-4111-8111-111111111111"
 TURN = "22222222-2222-4222-8222-222222222222"
 
@@ -137,7 +137,7 @@ def test_unverifiable_evidence_enrolls_and_keeps_the_genuine_prompt_fallback(wat
 
 @pytest.mark.parametrize(
     "fields",
-    [{"hook_event_name": "SessionStart"}, {"prompt": '{"toolkit_watch":1,"id":"obsolete"}'}, {"turn_id": None}, {"turn_id": "invalid"}, {"agent_id": str(uuid.UUID(int=3))}, {"agent_type": "worker"}],
+    [{"hook_event_name": "SessionStart"}, {"prompt": '{"la_watch":1,"id":"obsolete"}'}, {"turn_id": None}, {"turn_id": "invalid"}, {"agent_id": str(uuid.UUID(int=3))}, {"agent_type": "worker"}],
 )
 def test_non_main_or_nonordinary_inputs_never_create_evidence(watch, home, monkeypatch, fields):
     payload = {"session_id": THREAD, "turn_id": TURN, "hook_event_name": "UserPromptSubmit", "prompt": "Question"}

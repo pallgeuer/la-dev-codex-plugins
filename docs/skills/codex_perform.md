@@ -107,7 +107,9 @@ $toolkit:perform setup-new-repo
 
 The action follows the [New repository setup recipe](../guides/repository_setup/new_repo_recipe.md), using any project brief already in the conversation and asking for missing decisions. It preserves small starter contents such as notes, a README, a license, or instructions, and asks before applying the bootstrap workflow to an established project. After agreeing on the plan, switch to Default mode and request implementation in the same chat. This Plan-mode action cannot be launched by `codex-perform`.
 
-The installed skill bundles the setup recipes, workspace templates, setup and development guides, recommended user instructions, Python/GitHub release template, and supporting Markdown-table, pytest-isolation, and release-checksum guides under `references/repository_setup/`. These files preserve the source directory layout and are tested byte for byte against their repository sources. Both setup actions prefer these local copies even when a guide links to their GitHub URLs; unbundled supporting documentation remains online. The two `audit-project-setup` variants use the same bundled project-setup guides.
+The installed skill bundles setup recipes, workspace templates, recommended user instructions, and supporting setup and release guides under `references/repository_setup/`. The files preserve their source-relative paths and match their sources byte for byte. Both setup actions prefer the bundled copies when available. The two `audit-project-setup` variants use the bundled project-setup guides.
+
+The [development guide](../guides/repository_setup/ai_supported_development.md), [Markdown table formatter](../python_package/markdown_tables.md), [pytest isolation](../python_package/pytest_isolation.md), and [release checksums](../python_package/release_checksums.md) are public references.
 
 ## Set up a computer workspace
 

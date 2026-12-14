@@ -2,7 +2,7 @@
 
 Effective date: 2026-09-24
 
-These terms cover the Loupe Code Review (`la-review`) and Perform Action Toolkit (`toolkit`) plugins published by Philipp Allgeuer from this repository.
+These terms cover the Loupe Code Review (`la-review`), Perform Action Toolkit (`toolkit`), and Codex Watch (`la-watch`) plugins published by Philipp Allgeuer from this repository.
 
 ## License and local execution
 

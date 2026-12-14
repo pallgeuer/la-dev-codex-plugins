@@ -66,6 +66,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Perform actions
 
+- Keep the setup and audit inputs bundled and link to the public Watch, development, and Python utility guides for further reading. Updates to those guides no longer change the Toolkit bundle through its setup references.
 - Added optional general `loupe-fixes` planning automation alongside the preferred manual Plan-mode selection of numbered findings and fix options, plus computer-workspace-local task reporting, reboot/login verification and scoped wrap-up definitions with high/high metadata and a shared `actions.json` template preserving existing maintenance behavior.
 - Clarified that optional action notes are startup notices for the user, with empty notes as the default; separated their purpose from selection advice, input guidance and execution instructions, and corrected misleading examples.
 
@@ -159,7 +160,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Background watches
 
-- Added Toolkit Watch for independent OS-managed deadlines, custom probes and event streams, compact same-chat trigger messages, and native desktop notifications.
+- Added the `la-watch` plugin for independent OS-managed deadlines, custom probes and event streams, compact same-chat trigger messages, and native desktop notifications. Invoke it with `$la-watch:watch`.
 - Added trusted-hook cancellation and stale-event filtering, reusable saved conditions, and automatically expiring private state without boot/login automation.
 - Integrated Watch setup and reuse guidance into plugin documentation and workspace templates.
 - Hardened Watch prompt-hook readiness, atomic event expiry and lifecycle transitions, cancellation receipts, independent delivery paths and stream EOF/clock handling; bounded maintenance work, reduced cancellation polling and retained rolling stream diagnostics.

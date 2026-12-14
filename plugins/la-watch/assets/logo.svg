@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Codex Watch">
+  <path d="M53 30a21 21 0 1 0-7 17" fill="none" stroke="#4C39A4" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 17v15l-8 7" fill="none" stroke="#4C39A4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M54 37v11H43" fill="none" stroke="#0D6973" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
