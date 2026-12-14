@@ -160,7 +160,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Background watches
 
-- Added Toolkit Watch for independent OS-managed deadlines, custom probes and event streams, compact same-chat trigger messages, and native desktop notifications.
+- Added the `la-watch` plugin for independent OS-managed deadlines, custom probes and event streams, compact same-chat trigger messages, and native desktop notifications. Invoke it with `$la-watch:watch`.
 - Added trusted-hook cancellation and stale-event filtering, reusable saved conditions, and automatically expiring private state without boot/login automation.
 - Integrated Watch setup and reuse guidance into plugin documentation and workspace templates.
 - Hardened Watch prompt-hook readiness, atomic event expiry and lifecycle transitions, cancellation receipts, independent delivery paths and stream EOF/clock handling; bounded maintenance work, reduced cancellation polling and retained rolling stream diagnostics.

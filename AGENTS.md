@@ -89,7 +89,7 @@ Refer to `TESTING.md` for more details on linting, formatting, type checking, un
 
 ## Workflows
 
-- For independent waits within approved work, use [Toolkit Watch](docs/skills/codex_watch.md) rather than rebuilding waiting/notification machinery. Supply a concrete deadline and topic, reuse saved conditions with `rearm`, and keep intended next steps in chat history. Trusted hooks cancel on ordinary prompts and filter obsolete events; an automatic return grants no new approval.
+- For independent waits within approved work, use [Watch](docs/skills/codex_watch.md) rather than rebuilding waiting/notification machinery. Supply a concrete deadline and topic, reuse saved conditions with `rearm`, and keep intended next steps in chat history. Trusted hooks cancel on ordinary prompts and filter obsolete events; an automatic return grants no new approval.
 - Interview me for relevant details when making plans, unless the details are quite clear already from the provided information.
 - When changing function signatures or class attributes, update all affected docstrings in the same change.
 - Update `CHANGELOG.md` under `Unreleased` when significant user-facing or development-workflow outcomes change, using `Added`/`Changed`/`Fixed`/`Removed` headings, short general level-four category headings, outcome bullets beneath those category headings, and horizontal rules between top-level changelog sections.

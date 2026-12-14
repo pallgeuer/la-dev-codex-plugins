@@ -1,4 +1,4 @@
-# FAQ: Loupe, Perform, and the Codex plugin marketplace
+# FAQ: Loupe, Perform, Watch, and the Codex plugin marketplace
 
 This FAQ answers common questions about choosing, installing, and configuring the repository's marketplace plugins. See the [installation guide](installation.md) for commands and troubleshooting, and the [compatibility policy](compatibility.md) for stability guarantees.
 
@@ -16,7 +16,7 @@ Plugin installation belongs to the active user-level Codex home rather than to o
 
 ## Can I use only one plugin from the marketplace?
 
-Yes. Install `la-review` for Loupe, `toolkit` for Perform, or both. Neither plugin requires the other, and neither marketplace plugin requires installation of the repository's separate Python distribution. The [installation guide](installation.md#2-install-the-plugins-you-want) shows the independent selectors.
+Yes. Install `la-review` for Loupe, `toolkit` for Perform, and `la-watch` for Watch in any combination. Each plugin works independently of the others and of the Python distribution. The [installation guide](installation.md#2-install-the-plugins-you-want) shows the independent selectors.
 
 ## What data is sent to external models?
 
