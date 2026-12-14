@@ -100,6 +100,14 @@ Before editing any linked document, resolve its actual destination, read that de
 
 ### 5. Encode documentation and source conventions
 
+#### Optional repository checks
+
+Offer [workspace checks](templates/checks.md) for automatic path inventory formatting and sorting, structured-file validation, conflict markers, and common private-key signatures. Agree separately whether to install the local hook and whether to run hosted CI. For either selection, create or merge the shared configuration and preserve deliberate local rules. Offer general Markdown table formatting and language checks only when the workspace has suitable files and a reviewed baseline.
+
+Use a separate supported tooling interpreter on Ubuntu or macOS. Pre-commit 4.7 needs Python 3.11 or newer. Use a durable isolated pre-commit environment for an installed Git hook, and ask before installing tools or configuring Git hooks. After approval, run `pre-commit install --hook-type pre-commit --install-hooks` to install the local commit hook without changing other hook types. The `pre-push` stage is the shared read-only check entry point; the starter setup does not install a Git pre-push hook.
+
+After substituting paths and writing the intended inventory rows, run the manual format and sort hooks on the populated files. Review their changes. Then run `pre-commit validate-config` and `pre-commit run --all-files --hook-stage pre-push`. In a disposable repository using the selected config, create an unformatted and unsorted inventory. Run `pre-commit run paths-format --hook-stage pre-push --files paths/fixture.md` and the corresponding `paths-sort` command. Verify that both fail and leave the file unchanged. If publishing CI, use the approved remote and verify the first run after publication. Add the configured commands and their locations to the workspace paths guide.
+
 #### Record ownership and upkeep
 
 Give each fact/procedure one authoritative home. Keep generic procedures upstream (in this repository, i.e. in this guide and referenced templates), machine-specific reproduction instructions in the selected installation document, current settings/preferences in topic notes, decisions/results in dated history, and unresolved work in tasks. Preserve essential local context when linking upstream; do not duplicate changing procedures wholesale.

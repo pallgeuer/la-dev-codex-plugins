@@ -43,6 +43,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
+- Add opt-in workspace templates for path inventory checks, CI, Markdown formatting, and Python and shell checks.
 - Added a reusable human overview for `overview.md` with common planning, implementation, review, closeout, and reboot-check workflows.
 - Add portable software update tracking, a read-only status checker and a Plan-mode review action with consolidated task-list reporting. Reserve user post-update checks for specific unresolved risks.
 

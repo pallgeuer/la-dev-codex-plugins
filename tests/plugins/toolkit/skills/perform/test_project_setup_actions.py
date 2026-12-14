@@ -27,6 +27,7 @@ SETUP_RESOURCES = (
     "docs/guides/computer_workspace/templates/instructions.md",
     "docs/guides/computer_workspace/templates/navigation.md",
     "docs/guides/computer_workspace/templates/paths.md",
+    "docs/guides/computer_workspace/templates/checks.md",
     "docs/guides/computer_workspace/templates/system.md",
     "docs/guides/computer_workspace/templates/software.md",
     "docs/guides/computer_workspace/templates/automation.md",
