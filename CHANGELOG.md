@@ -66,6 +66,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Perform actions
 
+- Keep the setup and audit inputs bundled and link to the public Watch, development, and Python utility guides for further reading. Updates to those guides no longer change the Toolkit bundle through its setup references.
 - Added optional general `loupe-fixes` planning automation alongside the preferred manual Plan-mode selection of numbered findings and fix options, plus computer-workspace-local task reporting, reboot/login verification and scoped wrap-up definitions with high/high metadata and a shared `actions.json` template preserving existing maintenance behavior.
 - Clarified that optional action notes are startup notices for the user, with empty notes as the default; separated their purpose from selection advice, input guidance and execution instructions, and corrected misleading examples.
 

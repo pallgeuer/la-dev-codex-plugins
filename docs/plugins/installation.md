@@ -137,7 +137,7 @@ Perform the applicable non-destructive check inside the new session:
 - For `la-review`, type `$la-review:loupe` and confirm that skill autocomplete recognizes it, but do not submit the invocation merely as an installation check because that would launch external reviewers.
 - For `toolkit`, submit `$toolkit:perform` with no arguments. It should list the effective actions and stop without executing one.
 
-The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal. Watch supports normal implicit selection. For a read-only check, review/trust Toolkit's bundled hooks through `/hooks`, then ask for `$toolkit:watch` prerequisite diagnostics (`doctor`) without arming a timer. Normal `start` and `rearm` commands enroll automatically; another prompt is needed only if the helper reports `send-prompt`. See [Watch setup](../skills/codex_watch.md#setup) for readiness and updated-hook review recovery.
+The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal. Watch supports normal implicit selection. For a read-only check, review/trust Toolkit's bundled hooks through `/hooks`, then ask for `$toolkit:watch` prerequisite diagnostics (`doctor`) without arming a timer. Normal `start` and `rearm` commands enroll automatically; another prompt is needed only if the helper reports `send-prompt`. See [Watch setup](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md#setup) for readiness and updated-hook review recovery.
 
 ## Requirements by skill
 
@@ -185,7 +185,7 @@ To avoid approving that exact script on every Watch command, add the following l
 prefix_rule(pattern=["/home/YOUR_USER/.codex/plugins/cache/la-dev-codex-plugins/toolkit/X.Y.Z/skills/watch/scripts/watch.py"], decision="allow")
 ```
 
-See [Watch's execution boundary](../skills/codex_watch.md#lifecycle-and-delivery) before deciding whether this persistent permission is suitable for your environment. It covers custom conditions as well as helper commands; hook trust through `/hooks` remains separate.
+See [Watch's execution boundary](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md#lifecycle-and-delivery) before deciding whether this persistent permission is suitable for your environment. It covers custom conditions as well as helper commands; hook trust through `/hooks` remains separate.
 
 Both allow-rule examples use the default Linux installation path. Substitute the actual installed path on macOS or with a custom `CODEX_HOME`, preserve existing rules, and restart Codex after editing.
 
