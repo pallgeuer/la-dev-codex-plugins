@@ -54,7 +54,7 @@ jobs:
           version: "0.11.29"
 
       - name: Run non-mutating project checks
-        run: uvx --python 3.10 --from pre-commit==4.6.0 pre-commit run --all-files --hook-stage manual --show-diff-on-failure
+        run: uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run --all-files --hook-stage manual --show-diff-on-failure
 
       - name: Build source and wheel distributions
         run: uvx --python 3.10 --from build==1.5.0 python -m build
@@ -83,7 +83,7 @@ jobs:
           - python-version: "3.8"
             pytest-version: "8.3.5"
           - python-version: "3.x"
-            pytest-version: "9.1.1"
+            pytest-version: "9.2.0"
     steps:
       - name: Check out tested source
         uses: actions/checkout@v6

@@ -18,6 +18,7 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 | [Instructions](instructions.md)                          | AGENTS.md                                                                 |
 | [Navigation](navigation.md)                              | root README.md                                                            |
 | [Paths inventory](paths.md)                              | paths/README.md, workspace locations and populated topic inventories      |
+| [Workspace checks](checks.md)                            | optional local hooks, table and language checks, and hosted CI            |
 | [Human overview](../computer_workspace_overview.md)      | overview.md, copied verbatim for a new workspace                          |
 | [System](system.md)                                      | system overview, workspace and index                                      |
 | [Software](software.md)                                  | software index and actual application topics                              |

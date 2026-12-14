@@ -79,7 +79,7 @@ Watch operates within the approved task and normal launch permissions. Its indep
 Behavioral tests use isolated fake queue and notification executables, covering cancellation/replacement, deadlines, custom conditions, delivery outcomes, stale events, private state and retention. The dependency-free supported-platform smoke checks exercise runtime behavior on the repository's Linux/macOS matrix. Native service-manager lifecycle tests are opt-in:
 
 ```bash
-LA_WATCH_NATIVE_TESTS=1 uvx --python 3.8 --from pytest==8.3.5 --with pytest-xdist==3.6.1 pytest -n 0 tests/plugins/la-watch/skills/watch/
+LA_WATCH_NATIVE_TESTS=1 uvx --python 3.12 --from pytest==9.2.0 --with pytest-xdist==3.9.0 pytest -n 0 tests/plugins/la-watch/skills/watch/
 ```
 
 Real idle wake, hook trust/admission, and desktop presentation require a controlled in-session acceptance check. Mocked CLI success is not proof of those behaviors. Follow [Testing](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/TESTING.md) for all repository checks.
