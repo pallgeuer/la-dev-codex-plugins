@@ -13,7 +13,7 @@ import time
 
 import pytest
 
-SCRIPT = pathlib.Path(__file__).resolve().parents[5] / "plugins/toolkit/skills/watch/scripts/watch.py"
+SCRIPT = pathlib.Path(__file__).resolve().parents[5] / "plugins/la-watch/skills/watch/scripts/watch.py"
 THREAD = "11111111-1111-4111-8111-111111111111"
 
 

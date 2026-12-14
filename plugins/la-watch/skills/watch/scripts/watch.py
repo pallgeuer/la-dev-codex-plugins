@@ -33,7 +33,7 @@ RECORD_LIMIT = 4096
 LIVE = ("starting", "waiting", "firing")
 TERMINAL = ("queued", "submission-failed", "submission-uncertain", "cancelled", "failed", "interrupted", "condition-finished")
 CANCEL_POLL = 5
-SCHEMA_REVISION = 2
+SCHEMA_REVISION = 1
 BOOTSTRAP_RETENTION = 86400
 BOOTSTRAP_CAPACITY = 256
 BOOTSTRAP_LIMIT = 256 * 1024
@@ -100,7 +100,7 @@ def watch_envelope(prompt):
         value = json.loads(prompt)
     except (ValueError, TypeError, RecursionError):
         return None
-    return value if isinstance(value, dict) and type(value.get("toolkit_watch")) is int and value["toolkit_watch"] == 1 else None
+    return value if isinstance(value, dict) and type(value.get("la_watch")) is int and value["la_watch"] == 1 else None
 
 
 def validate_execution(record, condition=False):
@@ -155,12 +155,16 @@ class Budget:
         return remaining
 
 
+def state_path(home):
+    """Resolve the Watch state location without creating it."""
+    return pathlib.Path(home).expanduser().resolve() / "la-watch" / "watchers"
+
+
 def state_root(home):
     """Prepare private paths without opening or waiting for SQLite."""
-    home = pathlib.Path(home).expanduser().resolve()
-    home.mkdir(parents=True, exist_ok=True)
-    directory(home / "toolkit")
-    root = home / "toolkit" / "watchers"
+    root = state_path(home)
+    root.parent.parent.mkdir(parents=True, exist_ok=True)
+    directory(root.parent)
     directory(root)
     return root
 
@@ -216,7 +220,7 @@ class Invalidations:
     """Independent per-chat epochs that remain writable during SQLite contention."""
 
     def __init__(self, home, create=True):
-        self.root = (state_root(home) if create else pathlib.Path(home).expanduser().resolve() / "toolkit" / "watchers") / "epochs"
+        self.root = (state_root(home) if create else state_path(home)) / "epochs"
         if create:
             directory(self.root)
 
@@ -271,7 +275,7 @@ class Bootstrap:
     """Bounded, disposable evidence from genuine prompts before chat enrollment."""
 
     def __init__(self, home):
-        self.root = pathlib.Path(home).expanduser().resolve() / "toolkit" / "watchers"
+        self.root = state_path(home)
         self.path = self.root / "bootstrap.json"
 
     def locked(self, budget=None):
@@ -379,7 +383,7 @@ class Store:
     def __init__(self, home, budget=None, readonly=False):
         self.budget = budget or Budget()
         self.home = pathlib.Path(home).expanduser().resolve()
-        self.root = self.home / "toolkit" / "watchers" if readonly else state_root(self.home)
+        self.root = state_path(self.home) if readonly else state_root(self.home)
         self.epochs = Invalidations(self.home, create=not readonly)
         if not readonly:
             directory(self.root / "runs")
@@ -387,7 +391,7 @@ class Store:
         memory = readonly and not path.exists()
         if readonly:
             if not memory:
-                private(self.home / "toolkit", directory=True)
+                private(self.root.parent, directory=True)
                 private(self.root, directory=True)
                 private(path)
             self.db = sqlite3.connect(":memory:" if memory else path.as_uri() + "?mode=ro", uri=True, timeout=self.budget.remaining(3), isolation_level=None)
@@ -402,27 +406,24 @@ class Store:
             if version not in (0, 1):
                 raise ValueError("unsupported Watch state layout")
             tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            base = {"chats", "runs", "maintenance", "notification_clears"}
-            if version == 1 and not base.issubset(tables):
-                raise ValueError("incomplete Watch state schema")
-            row = self.db.execute("SELECT value FROM maintenance WHERE key='schema_revision'").fetchone() if "maintenance" in tables else None
-            schema_revision = int(row[0]) if row else 1
-            if schema_revision not in (1, SCHEMA_REVISION):
-                raise ValueError("unsupported Watch state schema revision")
-            if readonly and not memory:
-                return
-            if schema_revision == SCHEMA_REVISION:
-                if not (base | {"ownership", "closed_notifications"}).issubset(tables):
+            if tables:
+                required = {"chats", "runs", "maintenance", "notification_clears", "ownership", "closed_notifications"}
+                if not required.issubset(tables):
                     raise ValueError("incomplete Watch state schema")
+                row = self.db.execute("SELECT value FROM maintenance WHERE key='schema_revision'").fetchone()
+                if row is None or row[0] != str(SCHEMA_REVISION):
+                    raise ValueError("unsupported Watch state schema revision")
                 return
-            if version == 0:
-                self.db.execute("PRAGMA auto_vacuum=FULL")
-            # Layout major 1 remains readable by running snapshots. Additive migrations have their own explicit revision, committed atomically with the new tables and indexes.
+            if version or (readonly and not memory):
+                raise ValueError("incomplete Watch state schema")
+            self.db.execute("PRAGMA auto_vacuum=FULL")
             deadline = self.budget.end
             if deadline is not None:
                 self.db.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
             self.db.executescript(
-                "BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS chats (thread TEXT PRIMARY KEY, definition TEXT, used REAL NOT NULL, generation TEXT, valid INTEGER NOT NULL DEFAULT 0, admitted INTEGER NOT NULL DEFAULT 0, receipt TEXT, finished REAL, hook_revision TEXT, hook_seen REAL); CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, record TEXT NOT NULL); CREATE TABLE IF NOT EXISTS maintenance (key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS notification_clears (thread TEXT,generation TEXT,reference TEXT NOT NULL,queued REAL NOT NULL,PRIMARY KEY(thread,generation)); CREATE TABLE IF NOT EXISTS ownership (key TEXT PRIMARY KEY,due REAL NOT NULL); CREATE INDEX IF NOT EXISTS ownership_due ON ownership(due,key); CREATE TABLE IF NOT EXISTS closed_notifications (digest TEXT PRIMARY KEY,reference TEXT NOT NULL UNIQUE,expires REAL NOT NULL); INSERT OR IGNORE INTO ownership SELECT 'c:'||thread,0 FROM chats; INSERT OR IGNORE INTO ownership SELECT 'r:'||id,0 FROM runs; INSERT OR IGNORE INTO ownership SELECT 'n:'||thread||':'||generation,0 FROM notification_clears; INSERT OR REPLACE INTO maintenance VALUES ('schema_revision','2'); PRAGMA user_version=1; COMMIT;"
+                "BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS chats (thread TEXT PRIMARY KEY, definition TEXT, used REAL NOT NULL, generation TEXT, valid INTEGER NOT NULL DEFAULT 0, admitted INTEGER NOT NULL DEFAULT 0, receipt TEXT, finished REAL, hook_revision TEXT, hook_seen REAL); CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, record TEXT NOT NULL); CREATE TABLE IF NOT EXISTS maintenance (key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS notification_clears (thread TEXT,generation TEXT,reference TEXT NOT NULL,queued REAL NOT NULL,PRIMARY KEY(thread,generation)); CREATE TABLE IF NOT EXISTS ownership (key TEXT PRIMARY KEY,due REAL NOT NULL); CREATE INDEX IF NOT EXISTS ownership_due ON ownership(due,key); CREATE TABLE IF NOT EXISTS closed_notifications (digest TEXT PRIMARY KEY,reference TEXT NOT NULL UNIQUE,expires REAL NOT NULL); INSERT OR IGNORE INTO maintenance VALUES ('schema_revision','{}'); PRAGMA user_version=1; COMMIT;".format(
+                    SCHEMA_REVISION
+                )
             )
             self.db.set_progress_handler(None, 0)
         except BaseException:
@@ -1097,14 +1098,15 @@ class Native:
     def service(self, generation):
         """Construct an unambiguous manager identity owned by this Codex home."""
         identifier(generation)
-        return "toolkit-watch-{}-{}".format(self.namespace, generation) + (".service" if self.backend == "systemd" else "")
+        return "la-watch-{}-{}".format(self.namespace, generation) + (".service" if self.backend == "systemd" else "")
 
     def start(self, record, folder, environment):
         """Submit a one-shot service whose process is owned by the OS manager."""
-        encoded = base64.urlsafe_b64encode(str(self.store.home).encode("utf-8")).decode("ascii")
+        encoded_home = base64.urlsafe_b64encode(str(self.store.home).encode("utf-8")).decode("ascii")
+        encoded_script = base64.urlsafe_b64encode(str(folder / "worker.py").encode("utf-8")).decode("ascii")
         # Older systemd versions expand dollar signs in ExecStart arguments. Decode paths inside Python instead of depending on newer expansion switches.
-        bootstrap = "import base64,os,runpy,sys; home=base64.urlsafe_b64decode(sys.argv[1]).decode('utf-8'); path=os.path.join(home,'toolkit','watchers','runs',sys.argv[2],'worker.py'); sys.argv=[path,sys.argv[3],'--home-b64',sys.argv[1],'--id',sys.argv[2]]; runpy.run_path(path,run_name='__main__')"
-        argv = [sys.executable, "-I", "-c", bootstrap, encoded, record["id"], "_condition" if record.get("role") == "condition" else "_worker"]
+        bootstrap = "import base64,runpy,sys; path=base64.urlsafe_b64decode(sys.argv[1]).decode('utf-8'); sys.argv=[path,sys.argv[4],'--home-b64',sys.argv[2],'--id',sys.argv[3]]; runpy.run_path(path,run_name='__main__')"
+        argv = [sys.executable, "-I", "-c", bootstrap, encoded_script, encoded_home, record["id"], "_condition" if record.get("role") == "condition" else "_worker"]
         if self.backend == "systemd":
             args = [
                 "systemd-run",
@@ -1671,7 +1673,7 @@ def hook_entry(response):
 
 
 def watch_hooks(entry):
-    """Select this exact installed Toolkit's local hook declarations."""
+    """Select this exact installed Watch plugin's local hook declarations."""
     source = pathlib.Path(__file__).resolve().parents[3] / "hooks" / "hooks.json"
     result = {}
     for event in ("sessionStart", "userPromptSubmit"):
@@ -1721,7 +1723,7 @@ def inspect_session(home, thread, executable=None, need_turn=False):
         if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
             raise ValueError("unsafe local daemon control socket")
         connection = HookConnection(path, budget)
-        connection.request("initialize", {"clientInfo": {"name": "toolkit_watch", "version": "1"}})
+        connection.request("initialize", {"clientInfo": {"name": "la_watch", "version": "1"}})
         connection.send(1, compact({"method": "initialized"}).encode("utf-8"))
         loaded = hook_entry(connection.request("hooks/list", {"threadId": identifier(thread)}))
         fresh = hook_entry(connection.request("hooks/list", {"cwds": [loaded["cwd"]]}))
@@ -1776,15 +1778,15 @@ def readiness(store, thread, executable=None, inspection=None):
         code, action, message = (
             "hooks-need-review",
             "review-hooks",
-            "Ask the user to review and trust Toolkit hooks in /hooks. If review is not offered, ask them to close this chat and run `{}`, then complete the startup review.".format(resume),
+            "Ask the user to review and trust Watch hooks in /hooks. If review is not offered, ask them to close this chat and run `{}`, then complete the startup review.".format(resume),
         )
     elif state == "disabled":
-        code, action, message = "hooks-disabled", "enable-hooks", "Ask the user to enable the Toolkit hooks in /hooks, then check readiness again."
+        code, action, message = "hooks-disabled", "enable-hooks", "Ask the user to enable the Watch hooks in /hooks, then check readiness again."
     elif state == "missing":
         code, action, message = (
             "hooks-missing",
             "inspect-hooks",
-            "Toolkit hooks for this installed helper are missing from the chat or directory inventory. Check the active Toolkit installation and hook configuration.",
+            "Watch hooks for this installed helper are missing from the chat or directory inventory. Check the active Watch installation and hook configuration.",
         )
     elif state == "changed":
         code, action, message = (
@@ -1887,7 +1889,7 @@ def unenrolled_prompt(home, payload, marker_path=None):
                 Bootstrap(home).record(thread, payload["turn_id"])
             return True
     except (OSError, ValueError, TypeError, RecursionError):
-        marker = marker_path or pathlib.Path(home).expanduser() / "toolkit" / "watchers" / "epochs" / thread
+        marker = marker_path or state_path(home) / "epochs" / thread
         try:
             marker.lstat()
         except FileNotFoundError:
@@ -2280,7 +2282,7 @@ def worker(store, native, generation):
                 time.sleep(wake)
         if control(force=True) == "cancelled":
             raise WorkerCancelled()
-        prompt = compact(dict({"toolkit_watch": 1, "id": generation, "topic": record["label"]}, **event))
+        prompt = compact(dict({"la_watch": 1, "id": generation, "topic": record["label"]}, **event))
         trigger = dict(event, trigger_kind=trigger_kind, prompt=prompt, triggered=time.time())
         if diagnostic:
             trigger["diagnostic"] = diagnostic
@@ -2360,7 +2362,7 @@ def hook(store, payload, epoch_advanced=False):
             generation = None
         if generation and store.admit(thread, prompt, generation):
             return None
-        return {"decision": "block", "reason": "Obsolete Toolkit Watch event"}
+        return {"decision": "block", "reason": "Obsolete Watch event"}
     if store.epochs.read(thread) is None:
         return None
     if event == "UserPromptSubmit":
@@ -2424,7 +2426,7 @@ def main(argv=None):
                 return 0
             hook_budget = Budget()
             hook_budget.end = entered + (4 if payload.get("hook_event_name") == "UserPromptSubmit" else 8)
-            marker_path = pathlib.Path(home).expanduser() / "toolkit" / "watchers" / "epochs" / thread
+            marker_path = state_path(home) / "epochs" / thread
             marker_required = payload.get("hook_event_name") == "UserPromptSubmit" and envelope is None
             try:
                 marker_path.lstat()
@@ -2441,7 +2443,7 @@ def main(argv=None):
             if not args.thread:
                 raise ValueError("--thread or CODEX_THREAD_ID is required")
             identifier(args.thread)
-            if not (pathlib.Path(home).expanduser() / "toolkit" / "watchers" / "state.sqlite").exists():
+            if not (state_path(home) / "state.sqlite").exists():
                 print(compact({"phase": "absent"}))
                 return 0
             if args.action == "deactivate":
@@ -2457,7 +2459,7 @@ def main(argv=None):
             if payload.get("hook_event_name") == "SessionStart" and payload.get("source") != "compact":
                 maintenance = reconcile(store, Native(store), budget=Budget(2))
                 if maintenance["interrupted"]:
-                    output = {"systemMessage": "Toolkit Watch interrupted: " + compact(maintenance["interrupted"])[:1000]}
+                    output = {"systemMessage": "Watch interrupted: " + compact(maintenance["interrupted"])[:1000]}
             if output:
                 print(compact(output))
             return 0
@@ -2530,7 +2532,7 @@ def main(argv=None):
             elif envelope is not None:
                 print(compact({"decision": "block", "reason": "Watch state unavailable; event not admitted"}))
             else:
-                print(compact({"systemMessage": "Toolkit Watch unavailable: " + str(exc)[:240]}))
+                print(compact({"systemMessage": "Watch unavailable: " + str(exc)[:240]}))
             return 0
         diagnostic = {"error": str(exc)[:512]}
         if isinstance(exc, ReadinessError):

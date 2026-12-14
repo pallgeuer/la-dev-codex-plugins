@@ -2,20 +2,21 @@
 
 This repository is a Codex plugin marketplace, version 0.5.5.
 
-Use the marketplace plugins to get a second, independently verified perspective on a code change, to turn recurring development work into reusable Codex actions, or to wait independently and return to a chat automatically. Loupe and Toolkit (Perform and Watch) are the collection's entry points: start with the problem you need to solve and install only the plugin that addresses it.
+Use the marketplace plugins to get a second, independently verified perspective on a code change, to turn recurring development work into reusable Codex actions, or to wait independently and return to a chat automatically. Install Loupe, Perform, or Watch according to the work you want to do.
 
 ## Plugin catalog
 
 | Plugin                  | Problem it solves                                                                                                                                | Start with         | Status                         | Guide                                                          |
 |-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|--------------------------------|----------------------------------------------------------------|
 | **Loupe** (`la-review`) | Runs independent code reviews, verifies their candidate findings, and consolidates the evidence instead of merely concatenating reviewer output. | `$la-review:loupe` | Team-ready (pre-1.0 interface) | [Loupe code review](docs/skills/loupe.md)                      |
-| **Perform** (`toolkit`) | Runs reusable development actions and independent background watches with automatic same-chat continuation.                                      | `$toolkit:perform` | Team-ready (pre-1.0 interface) | [Codex Perform reusable actions](docs/skills/codex_perform.md) |
+| **Perform** (`toolkit`) | Runs reusable development actions selected from built-in and custom catalogs.                                                                    | `$toolkit:perform` | Team-ready (pre-1.0 interface) | [Codex Perform reusable actions](docs/skills/codex_perform.md) |
+| **Watch** (`la-watch`)  | Waits independently for deadlines, conditions, or events and requests automatic continuation in the same chat.                                   | `$la-watch:watch`  | Team-ready (pre-1.0 interface) | [Codex Watch](docs/skills/codex_watch.md)                      |
 
-Both plugins are maintained for team-wide adoption. Their current `0.x` versions mean that commands and configuration remain pre-1.0 interfaces; incompatible changes are identified and versioned according to the repository's semantic-versioning policy.
+The plugins are maintained for team-wide adoption. Their current `0.x` versions mean that commands and configuration remain pre-1.0 interfaces; incompatible changes are identified and versioned according to the repository's semantic-versioning policy.
 
 See the [plugin FAQ](docs/plugins/faq.md) for common adoption questions and [plugin compatibility and stability](docs/plugins/compatibility.md) for the public interface and release guarantees.
 
-Both plugins execute locally through the user's Codex session and permissions; neither supplies a hosted service, developer authentication flow, telemetry collector, or external data store. Review the repository [privacy policy](PRIVACY.md), [terms of use](TERMS.md), and [security policy](SECURITY.md). Use [GitHub Issues](https://github.com/pallgeuer/la-dev-codex-plugins/issues) for support and non-security bugs.
+The plugins run locally with the user's permissions. They do not provide a hosted service, developer authentication flow, telemetry collector, or external data store. Review the repository [privacy policy](PRIVACY.md), [terms of use](TERMS.md), and [security policy](SECURITY.md). Use [GitHub Issues](https://github.com/pallgeuer/la-dev-codex-plugins/issues) for support and non-security bugs.
 
 ## Find a tool by task
 
@@ -27,9 +28,9 @@ Both plugins execute locally through the user's Codex session and permissions; n
 | Format or check Markdown tables                                      | [Markdown table formatting](docs/python_package/markdown_tables.md)           | Python distribution                      | `la-dev-markdown-tables --check`                                     |
 | Isolate pytest working directories                                   | [Pytest working-directory isolation](docs/python_package/pytest_isolation.md) | Optional Python integration              | `pytest -p la_dev_codex_plugins.pytest_isolation.plugin`             |
 | Generate and verify release checksum manifests                       | [Release checksum manifests](docs/python_package/release_checksums.md)        | Python distribution                      | `la-dev-release-checksums --output dist/SHA256SUMS dist/package.whl` |
-| Wait for long-running work and check back into the same chat         | [Watch](docs/skills/codex_watch.md)                                           | Skill bundled with the `toolkit` plugin  | `$toolkit:watch`                                                     |
+| Wait for long-running work and check back into the same chat         | [Watch](docs/skills/codex_watch.md)                                           | `la-watch` marketplace plugin            | `$la-watch:watch`                                                    |
 
-The marketplace plugins and the Python distribution are installed separately. Installing one plugin does not require installing the other plugin or the Python package.
+The marketplace plugins and the Python distribution are installed separately. Installing one plugin does not require any of the other plugins or the Python package.
 
 ## Install and verify marketplace plugins
 
@@ -53,13 +54,19 @@ Install the **Perform Action Toolkit** when you want reusable development action
 codex plugin add toolkit@la-dev-codex-plugins
 ```
 
+Install **Codex Watch** when you want independent waits with automatic same-chat continuation.
+
+```bash
+codex plugin add la-watch@la-dev-codex-plugins
+```
+
 Verify that every plugin you selected reports `installed, enabled`:
 
 ```bash
 codex plugin list --marketplace la-dev-codex-plugins
 ```
 
-Restart Codex. To smoke-test Loupe without launching external reviewers, type `$la-review:loupe` and confirm that autocomplete recognizes it, but do not submit it. To smoke-test Perform, submit `$toolkit:perform` with no arguments; it should list the effective actions without executing one.
+Restart Codex. To smoke-test Loupe without launching external reviewers, type `$la-review:loupe` and confirm that autocomplete recognizes it, but do not submit it. To smoke-test Perform, submit `$toolkit:perform` with no arguments. It should list the effective actions without executing one. For Watch, review and trust its hooks through `/hooks`, then ask `$la-watch:watch` to run `doctor` without arming a timer.
 
 See [Marketplace plugin installation](docs/plugins/installation.md) for per-skill requirements, stable release pinning, focused troubleshooting, optional Loupe/Watch allow rules, updates, and removal.
 
@@ -135,11 +142,13 @@ Alternatively, activate it directly from a source checkout, e.g. to run install-
 source /PATH/TO/la-dev-codex-plugins/activate.sh
 ```
 
-Use `$toolkit:watch` to wait for deadlines, custom conditions, or event streams without keeping a model turn active. Trusted hooks handle cancellation and obsolete events; saved definitions can be rearmed. See [Codex Watch](docs/skills/codex_watch.md) for setup and lifecycle behavior.
-
 See [Codex Perform](docs/skills/codex_perform.md) for action discovery and overrides, inheritance, catalogue safety, installation and activation, all CLI forms, output modes, variables, qualifications, and launcher/plugin compatibility.
 
 The bundled `audit-test-performance[agnostic]` action measures a repository's test suite and creates or updates one evidence-based audit document without changing implementation or tests. See [Test-performance audit action](docs/actions/audit_test_performance.md).
+
+### Watch
+
+Use `$la-watch:watch` to wait for deadlines, custom conditions, or event streams without keeping a model turn active. Trusted Watch hooks handle cancellation and obsolete events. Saved definitions can be rearmed. See [Codex Watch](docs/skills/codex_watch.md) for setup and lifecycle behavior.
 
 ## Recommended further setup
 

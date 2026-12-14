@@ -1,8 +1,8 @@
 # Releasing
 
-This runbook describes how to make a stable release of the repository, its Codex plugin marketplace, and its dependency-free Python distribution. A release consists of version updates committed to `main`, an unsigned annotated Git tag named `vX.Y.Z`, a validated Python-package preflight, and a published GitHub Release. Publishing the GitHub Release triggers trusted publication of the matching minimal sdist and universal wheel to PyPI.
+This runbook describes how to make a stable release of the repository, its Codex plugin marketplace, and its dependency-free Python distribution. Prepare the version updates on a release branch from `develop` and merge them into `main` through a checked pull request. Then tag the verified merge commit with an unsigned annotated `vX.Y.Z` tag, run the Python-package preflight, and publish the GitHub Release. Publishing the GitHub Release triggers trusted publication of the matching minimal sdist and universal wheel to PyPI.
 
-Run `$toolkit:perform publish-release` to execute this runbook. The action must stop for the exact-version confirmation, the final publication confirmation, and any protected-environment approval required below. After the release is fully verified, it must also ask whether the user wants to update changed plugins in channels where they are already published; the default is not to update any external discovery channel.
+Run `$toolkit:perform publish-release` to execute this runbook. Follow the [manual checkpoints](#manual-checkpoints), including separate approval to merge into the marketplace's `main` branch and to publish the GitHub Release. After the release is fully verified, ask whether the user wants to update changed plugins in channels where they are already published.
 
 Run all commands from the repository root. Replace example values such as `X.Y.Z` before executing them. Stop whenever a command fails and resolve the failure before continuing.
 
@@ -12,7 +12,7 @@ The release maintainer needs:
 
 - Push access to `pallgeuer/la-dev-codex-plugins`.
 - Git, Python 3, `uvx`, ripgrep (`rg`), and the GitHub CLI (`gh`).
-- A GitHub CLI session authorized to read Actions and create releases.
+- A GitHub CLI session authorized to read Actions, open and merge pull requests, and create releases.
 - Access to approve the protected `pypi` GitHub environment when approval is required.
 - A configured PyPI trusted publisher for project `la-dev-codex-plugins`, repository `pallgeuer/la-dev-codex-plugins`, workflow `python-package-release.yml`, and environment `pypi`.
 
@@ -50,6 +50,7 @@ Check that the installed GitHub CLI exposes the options used by this runbook:
 ```bash
 GH_RUN_LIST_HELP="$(gh run list --help)"
 GH_RELEASE_CREATE_HELP="$(gh release create --help)"
+GH_PR_MERGE_HELP="$(gh pr merge --help)"
 require_help_flag() {
     case "$1" in
         *"$2"*) ;;
@@ -57,6 +58,7 @@ require_help_flag() {
     esac
 }
 require_help_flag "$GH_RUN_LIST_HELP" "--commit"
+require_help_flag "$GH_PR_MERGE_HELP" "--match-head-commit"
 require_help_flag "$GH_RELEASE_CREATE_HELP" "--verify-tag"
 require_help_flag "$GH_RELEASE_CREATE_HELP" "--generate-notes"
 require_help_flag "$GH_RELEASE_CREATE_HELP" "--notes-start-tag"
@@ -64,17 +66,18 @@ require_help_flag "$GH_RELEASE_CREATE_HELP" "--fail-on-no-commits"
 require_help_flag "$GH_RELEASE_CREATE_HELP" "--latest"
 ```
 
-Stable releases are made directly from `main`. Finish and commit all intended development work first, then start from a clean, up-to-date checkout:
+Integrate the intended development changes into `develop` first. In a clean editable worktree dedicated to the release, check out the published candidate base:
 
 ```bash
-git switch main
 git status --short --branch
-git fetch origin main --tags
-git pull --ff-only origin main
 test -z "$(git status --porcelain)"
+git fetch origin main develop --tags
+RELEASE_BASE="$(git rev-parse origin/develop)"
+git merge-base --is-ancestor origin/main "$RELEASE_BASE"
+git switch --detach "$RELEASE_BASE"
 ```
 
-The final command must succeed. Do not release from a dirty worktree, a detached `HEAD`, or a local `main` that has diverged from `origin/main`.
+The ancestry check confirms that `develop` includes the published `main` history. If it fails, reconcile the branch through reviewed work before restarting release preparation.
 
 ## 2. Find the previous release and inspect the changes
 
@@ -190,6 +193,14 @@ test -z "$(git ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}")"
 ```
 
 ## 4. Update the version declarations
+
+After the user confirms the exact versions, create a release branch at the verified candidate base:
+
+```bash
+RELEASE_BRANCH="release/$TAG"
+test "$(git rev-parse HEAD)" = "$RELEASE_BASE"
+git switch -c "$RELEASE_BRANCH" "$RELEASE_BASE"
+```
 
 Update the repository version in all three locations:
 
@@ -317,23 +328,50 @@ Confirm manually that:
 - No unchanged plugin was bumped.
 - The staged snapshot contains all intended work and no unrelated files.
 
-## 6. Commit, push, and wait for CI
+## 6. Review and merge the release pull request
 
-Create the release commit:
+After approval of the staged commit, record the exact release candidate:
 
 ```bash
 git commit -m "Release $TAG"
-RELEASE_COMMIT="$(git rev-parse HEAD)"
+RELEASE_CANDIDATE="$(git rev-parse HEAD)"
 test -z "$(git status --porcelain)"
 ```
 
-Push `main`:
+Prepare the PR description and set `RELEASE_PR_BODY` to the path of that text file. Include the release scope, component versions, and checks performed. Show the candidate SHA, branch, and PR destination before obtaining approval to push the release branch and open the PR:
 
 ```bash
-git push origin main
+test -s "$RELEASE_PR_BODY"
+git push origin "$RELEASE_CANDIDATE:refs/heads/$RELEASE_BRANCH"
+RELEASE_PR="$(gh pr create --repo "$EXPECTED_REPOSITORY" --base main --head "$RELEASE_BRANCH" --title "Release $TAG" --body-file "$RELEASE_PR_BODY")"
+gh pr checks "$RELEASE_PR" --repo "$EXPECTED_REPOSITORY" --required --watch
 ```
 
-Wait for GitHub to register the `Checks` workflow run for this exact commit, then watch it to completion:
+Verify that all seven jobs in `Checks` passed for the release PR. If checks are still registering, wait for the run associated with this candidate. Confirm the PR still targets `main` with the reviewed head, and that the candidate includes current `main`:
+
+```bash
+git fetch origin main
+git merge-base --is-ancestor origin/main "$RELEASE_CANDIDATE"
+test "$(gh pr view "$RELEASE_PR" --repo "$EXPECTED_REPOSITORY" --json baseRefName --jq .baseRefName)" = main
+test "$(gh pr view "$RELEASE_PR" --repo "$EXPECTED_REPOSITORY" --json headRefOid --jq .headRefOid)" = "$RELEASE_CANDIDATE"
+```
+
+If `main` or the PR head changed, update the candidate through reviewed changes, then repeat validation and approval on the new head. Merging updates the marketplace ref used by people tracking `main`. Show the exact PR and head SHA and obtain explicit merge approval before running:
+
+```bash
+gh pr merge "$RELEASE_PR" --repo "$EXPECTED_REPOSITORY" --merge --match-head-commit "$RELEASE_CANDIDATE"
+test "$(gh pr view "$RELEASE_PR" --repo "$EXPECTED_REPOSITORY" --json state --jq .state)" = MERGED
+RELEASE_COMMIT="$(gh pr view "$RELEASE_PR" --repo "$EXPECTED_REPOSITORY" --json mergeCommit --jq .mergeCommit.oid)"
+test -n "$RELEASE_COMMIT"
+git fetch origin main
+test "$(git rev-parse origin/main)" = "$RELEASE_COMMIT"
+git merge-base --is-ancestor "$RELEASE_CANDIDATE" "$RELEASE_COMMIT"
+test "$(git rev-parse "${RELEASE_COMMIT}^{tree}")" = "$(git rev-parse "${RELEASE_CANDIDATE}^{tree}")"
+test -z "$(git status --porcelain)"
+git switch --detach "$RELEASE_COMMIT"
+```
+
+Wait for GitHub to register the `Checks` workflow run on `main` for this exact merge commit, then watch it to completion:
 
 ```bash
 RUN_ID=""
@@ -352,7 +390,7 @@ else
 fi
 ```
 
-The registration wait is limited to five minutes so a disabled, renamed, inaccessible, or untriggered workflow cannot leave the release shell polling forever. Once the exact run appears, `gh run watch` waits without a separate time limit. If registration or CI fails, do not tag the commit. Diagnose the workflow problem or fix the failure on `main`, repeat the local checks, commit and push any required fix, update `RELEASE_COMMIT`, and wait for the new commit's workflow run.
+The registration wait is limited to five minutes. Once the exact run appears, `gh run watch` waits without a separate time limit. If registration or CI fails, hold the tag while diagnosing the failure. Retry an infrastructure failure on the same SHA. Make changes needed on `main` through another reviewed PR, reconfirm the release versions and scope, and verify CI on the resulting merge commit before tagging it.
 
 After CI succeeds, ensure that the local checkout and remote branch still identify the verified commit:
 
@@ -551,6 +589,8 @@ Open `https://pypi.org/project/la-dev-codex-plugins/$NEW_REPO_VERSION/` and veri
 
 No local Codex marketplace or plugin installation needs to be modified as part of release verification.
 
+After verifying publication, fetch both branches and show the proposed synchronization of `develop` with the verified release commit. With approval, fast-forward `develop` when its tip is an ancestor of the release commit. If `develop` has newer changes, merge the released commit into it through a topic PR so those changes and the release history are retained. Apply the same synchronization after an approved urgent fix on `main`.
+
 ## 9. Ask about published-channel updates
 
 After the GitHub Release, Python publication, checksum asset, and public package page are verified, identify which plugins changed in this release and consult [Published discovery channels](docs/plugins/submissions/published_channels.md). For each changed plugin, list only the channels where that plugin has already been successfully published, meaning it has a live public listing or a merged installable catalogue entry. A draft, submission queue, open pull request, unresolved support ticket, or unanswered maintainer question is not a successfully published channel.
@@ -584,8 +624,9 @@ If no changed plugin has an already-published channel, state that there are no e
 Most of the recipe is command-driven, but the maintainer must make and verify these decisions:
 
 1. Before version editing, inspect all commits and diffs since `LAST_TAG`, classify each changed existing plugin and the independent repository changes, choose the exact plugin and repository versions, and obtain explicit confirmation of those versions.
-2. Before committing, run the release validator, review its component summary and the complete staged snapshot, and confirm every version declaration and changelog entry.
-3. After tagging and the nonpublishing preflight, summarize the exact release identity, artifacts, destinations, and pipeline, then obtain a second explicit approval before creating the GitHub Release.
-4. When the protected `pypi` deployment is requested, show the exact run and stop without polling until the user approves it and sends new input.
-5. After publication, inspect the GitHub Release, checksum asset, successful package workflow, and PyPI project version. No local plugin reinstall, checksum regeneration, or manual package upload is required.
-6. After release verification, list the changed plugins and their already-published channels, then ask whether the user wants those channel updates. Do nothing unless the user explicitly opts in.
+2. Before committing, run the release validator and show its component summary, the staged snapshot, and the release branch. Obtain approval for the commit and for the reviewed branch push and PR creation.
+3. Before merging, show the exact PR, approved candidate SHA and required check results. Obtain explicit approval to publish that merge to `main`.
+4. Verify the exact merge commit and its CI before creating and pushing the approved tag. After the nonpublishing preflight, summarize the release identity, artifacts, destinations, and pipeline, then obtain separate approval to create the GitHub Release.
+5. When the protected `pypi` deployment is requested, show the exact run and stop without polling until the user approves it and sends new input.
+6. After publication, inspect the GitHub Release, checksum asset, successful package workflow, and PyPI project version. Verify the separately approved synchronization of `develop`.
+7. After release verification, list the changed plugins and their already-published channels, then ask whether the user wants those channel updates.

@@ -45,14 +45,9 @@ SETUP_RESOURCES = (
     "docs/guides/computer_workspace/templates/automation/scripts/spring-clean/README.md",
     "docs/guides/computer_workspace/computer_workspace_maintainer.md",
     "docs/guides/codex_notifications.md",
-    "docs/skills/codex_watch.md",
     "docs/guides/repository_setup/project_setup_agnostic.md",
     "docs/guides/repository_setup/project_setup_python.md",
     "docs/guides/repository_setup/pycharm_setup.md",
-    "docs/guides/repository_setup/ai_supported_development.md",
-    "docs/python_package/markdown_tables.md",
-    "docs/python_package/pytest_isolation.md",
-    "docs/python_package/release_checksums.md",
     "docs/guides/repository_setup/release_python_github.md",
 )
 
@@ -64,8 +59,23 @@ def test_project_setup_guidance_mirrors_are_current(relative_path):
 
 
 def test_project_setup_payload_preserves_the_selected_source_tree():
-    """Ship every selected document in its source-relative location."""
-    assert {path.relative_to(SETUP_REFERENCES).as_posix() for path in SETUP_REFERENCES.rglob("*") if path.is_file() and path.suffix in (".md", ".json", ".py")} == set(SETUP_RESOURCES)
+    """Ship exactly the selected files and their source-relative directories."""
+    expected_files = {pathlib.Path(path) for path in SETUP_RESOURCES}
+    expected_directories = {parent for path in expected_files for parent in path.parents} - {pathlib.Path()}
+    files = set()
+    directories = set()
+    for path in SETUP_REFERENCES.rglob("*"):
+        relative = path.relative_to(SETUP_REFERENCES)
+        if "__pycache__" in relative.parts or path.suffix == ".pyc":
+            continue
+        assert not path.is_symlink()
+        if path.is_dir():
+            directories.add(relative)
+        else:
+            assert path.is_file()
+            files.add(relative)
+    assert files == expected_files
+    assert directories == expected_directories
 
 
 @pytest.mark.parametrize("action_name", ["setup-new-repo", "setup-computer-workspace"])
@@ -88,10 +98,17 @@ def test_repository_setup_actions_are_interactive_and_plan_only(load_catalog, ac
     assert fields["custom_codex_args"] == []
 
 
-@pytest.mark.parametrize("action_name", ["setup-new-repo", "setup-computer-workspace"])
+@pytest.mark.parametrize(
+    ("action_name", "variants", "mode"),
+    [
+        ("setup-new-repo", ("agnostic",), "plan"),
+        ("setup-computer-workspace", ("agnostic",), "plan"),
+        ("audit-project-setup", ("agnostic", "python"), "default"),
+    ],
+)
 @pytest.mark.parametrize("existing_workspace", [False, True])
-def test_copied_plugin_supports_setup_intake_without_changing_target(tmp_path, action_name, existing_workspace):
-    """Resolve setup actions offline while preserving fresh or populated targets."""
+def test_copied_plugin_resolves_setup_and_audit_actions_without_changing_target(tmp_path, action_name, variants, mode, existing_workspace):
+    """Resolve setup and audit selectors from the isolated plugin bundle."""
     plugin = tmp_path / "installed toolkit"
     shutil.copytree(SKILL_ROOT.parents[1], plugin, ignore=shutil.ignore_patterns("__pycache__"))
     skill = plugin / "skills" / "perform"
@@ -107,10 +124,10 @@ def test_copied_plugin_supports_setup_intake_without_changing_target(tmp_path, a
     environment = {key: value for key, value in os.environ.items() if key not in ("PYTHONPATH", "PYTHONHOME", "CODEX_HOME")}
     environment["CODEX_HOME"] = str(codex_home)
 
-    for script, arguments in (
-        ("list_perform_actions.py", ["--name=" + action_name]),
-        ("get_perform_action.py", ["--inspect=" + action_name + "[agnostic]"]),
-    ):
+    selectors = [action_name + "[" + variant + "]" for variant in variants]
+    invocations = [("list_perform_actions.py", ["--name=" + action_name])]
+    invocations.extend(("get_perform_action.py", ["--inspect=" + selector]) for selector in selectors)
+    for script, arguments in invocations:
         completed = subprocess.run(
             [sys.executable, str(skill / "scripts" / script), *arguments], cwd=str(target), env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, check=False
         )
@@ -119,9 +136,9 @@ def test_copied_plugin_supports_setup_intake_without_changing_target(tmp_path, a
         response = json.loads(completed.stdout)
         assert not response.get("diagnostics")
         if script == "list_perform_actions.py":
-            assert [variant["selector"] for variant in response["variants"]] == [action_name + "[agnostic]"]
+            assert [variant["selector"] for variant in response["variants"]] == selectors
         else:
-            assert response["mode"] == "plan"
+            assert response["mode"] == mode
             assert "prompt_vars" not in response
 
     for relative_path in SETUP_RESOURCES:

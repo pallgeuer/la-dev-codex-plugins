@@ -8,11 +8,12 @@ The documented public plugin interfaces include:
 
 - the `la-dev-codex-plugins` marketplace identity;
 - the `la-review` plugin identity and `$la-review:loupe` skill invocation;
-- the `toolkit` plugin identity and `$toolkit:perform` and `$toolkit:watch` skill invocations;
+- the `toolkit` plugin identity and `$toolkit:perform` skill invocation;
+- the `la-watch` plugin identity and `$la-watch:watch` skill invocation;
 - the `codex-perform` command and its documented launcher-facing API; and
 - documented configuration formats, selectors, and behavior in the plugin guides.
 
-Loupe and Perform are maintained for team-wide adoption, but their current `0.x` versions remain pre-1.0 interfaces. A breaking change to a pre-1.0 plugin advances that plugin's minor version; after a plugin reaches `1.0.0`, a breaking change advances its major version. Removing or renaming a plugin identity is also a breaking repository change.
+Loupe, Perform, and Watch are maintained for team-wide adoption, but their current `0.x` versions remain pre-1.0 interfaces. A breaking change to a pre-1.0 plugin advances that plugin's minor version; after a plugin reaches `1.0.0`, a breaking change advances its major version. Removing or renaming a plugin identity is also a breaking repository change.
 
 ## Compatible and breaking changes
 
@@ -24,7 +25,7 @@ Repository-only changes are classified independently from plugin changes. Docume
 
 ## Product documentation links
 
-The plugin manifests on `main` point `homepage` and `websiteURL` to the latest Loupe and Perform guides. Update both fields if a guide moves. Older installed manifests can still carry the previous URLs. Use the [documentation index](../README.md) to find the current guides.
+The plugin manifests on `main` point `homepage` and `websiteURL` to the latest Loupe, Perform, and Watch guides. Update both fields if a guide moves. Older installed manifests can still carry the previous URLs. Use the [documentation index](../README.md) to find the current guides.
 
 Pinning a marketplace to `vX.Y.Z` selects the repository snapshot and installed plugin payload at that tag. For release-matched documentation, open the repository at the same tag and find the product guide through the tagged `docs/README.md`. The index for each release points to the paths used in that release.
 

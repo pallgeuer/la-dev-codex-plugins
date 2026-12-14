@@ -20,13 +20,13 @@ import uuid
 
 import pytest
 
-SCRIPT = pathlib.Path(__file__).resolve().parents[5] / "plugins/toolkit/skills/watch/scripts/watch.py"
+SCRIPT = pathlib.Path(__file__).resolve().parents[5] / "plugins/la-watch/skills/watch/scripts/watch.py"
 THREAD = "11111111-1111-4111-8111-111111111111"
 
 
 @pytest.fixture
 def watch(monkeypatch):
-    spec = importlib.util.spec_from_file_location("toolkit_watch", str(SCRIPT))
+    spec = importlib.util.spec_from_file_location("la_watch", str(SCRIPT))
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -291,9 +291,9 @@ def test_pending_probe_runs_until_deadline(watch, store, tools, manager):
 def test_hook_state_failure_preserves_human_input_and_blocks_watch(tmp_path):
     home = tmp_path / "unsafe home"
     home.mkdir()
-    (home / "toolkit").mkdir(mode=0o755)
+    (home / "la-watch").mkdir(mode=0o755)
     environment = dict(os.environ, CODEX_HOME=str(home))
-    for prompt, blocked in (("Ordinary question", False), ('{"toolkit_watch":1,"id":"old"}', True)):
+    for prompt, blocked in (("Ordinary question", False), ('{"la_watch":1,"id":"old"}', True)):
         payload = json.dumps({"session_id": THREAD, "hook_event_name": "UserPromptSubmit", "prompt": prompt}).encode()
         result = subprocess.run([sys.executable, str(SCRIPT), "hook"], env=environment, input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
         assert result.returncode == 0
@@ -454,11 +454,11 @@ def test_gc_protects_active_definition_and_only_latest_receipt(watch, store, too
 def test_private_state_rejects_symlinks_and_public_permissions(watch, tmp_path):
     home = tmp_path / "home"
     home.mkdir()
-    (home / "toolkit").mkdir(mode=0o755)
+    (home / "la-watch").mkdir(mode=0o755)
     with pytest.raises(ValueError, match=r"\S"):
         watch.Store(home)
-    (home / "toolkit").chmod(0o700)
-    root = home / "toolkit" / "watchers"
+    (home / "la-watch").chmod(0o700)
+    root = home / "la-watch" / "watchers"
     root.symlink_to(tmp_path, target_is_directory=True)
     with pytest.raises(ValueError, match=r"\S"):
         watch.Store(home)
@@ -480,27 +480,37 @@ def test_gc_reclaims_database_pages(watch, store, manager):
     assert store.db.execute("PRAGMA freelist_count").fetchone()[0] == 0
 
 
-def test_native_linux_and_mac_submission_are_one_shot(watch, store, monkeypatch, tmp_path):
+@pytest.mark.parametrize(("role", "worker_command"), [("watch", "_worker"), ("condition", "_condition")])
+def test_native_linux_and_mac_submission_are_one_shot(watch, store, monkeypatch, tmp_path, role, worker_command):
     calls = []
+    folder = tmp_path / "snapshot $dollar ' \u00e9"
+    folder.mkdir()
+    script = folder / "worker.py"
+    script.write_text("import json, sys\nprint(json.dumps(sys.argv))\n", encoding="utf-8")
     monkeypatch.setattr(watch, "checked", lambda args, **_kwargs: calls.append(args) or "")
     monkeypatch.setattr(watch.sys, "platform", "linux")
     native = watch.Native(store)
     generation = str(uuid.uuid4())
-    record = {"id": generation, "service": native.service(generation), "domain": ""}
-    native.start(record, tmp_path, {"CODEX_HOME": str(store.home)})
+    record = {"id": generation, "service": native.service(generation), "domain": "", "role": role}
+    native.start(record, folder, {"CODEX_HOME": str(store.home)})
     assert "--property=Restart=no" in calls[0]
     assert "--scope" not in calls[0]
     assert "--property=CollectMode=inactive-or-failed" in calls[0]
+    linux_argv = calls[0][calls[0].index("--") + 1 :]
     monkeypatch.setattr(watch.sys, "platform", "darwin")
     native = watch.Native(store)
     record.update(service=native.service(generation), domain=native.domain)
-    native.start(record, tmp_path, {"CODEX_HOME": str(store.home)})
+    native.start(record, folder, {"CODEX_HOME": str(store.home)})
     assert calls[-1][:2] == ["launchctl", "bootstrap"]
-    with (tmp_path / "job.plist").open("rb") as source:
+    with (folder / "job.plist").open("rb") as source:
         job = plistlib.load(source)
     assert job["RunAtLoad"]
     assert not job["KeepAlive"]
-    assert job["ProgramArguments"][0] == sys.executable
+    for argv in (linux_argv, job["ProgramArguments"]):
+        stub_argv = json.loads(subprocess.check_output(argv, cwd=str(tmp_path), universal_newlines=True, timeout=5))
+        assert stub_argv[:3] == [str(script), worker_command, "--home-b64"]
+        assert base64.urlsafe_b64decode(stub_argv[3]).decode("utf-8") == str(store.home)
+        assert stub_argv[4:] == ["--id", generation]
 
 
 def test_notification_clear_is_bound_to_session_owner(watch, monkeypatch):
@@ -524,7 +534,7 @@ def test_notification_text_is_passed_as_data(watch, monkeypatch):
     assert "bad" in calls[0][3]
 
 
-@pytest.mark.skipif(not os.environ.get("TOOLKIT_WATCH_NATIVE_TESTS"), reason="explicit native service-manager test")
+@pytest.mark.skipif(not os.environ.get("LA_WATCH_NATIVE_TESTS"), reason="explicit native service-manager test")
 @pytest.mark.parametrize("home_name", ["native home", "native $UNSET ${USER} \u00e9"])
 def test_real_service_survives_launcher_and_never_restarts(watch, store, tools, monkeypatch, home_name):
     native_store = watch.Store(store.home / home_name)
@@ -590,7 +600,7 @@ def test_late_delivery_result_is_retained_without_readmission(watch, store, tool
 @pytest.mark.parametrize("completed", [True, False])
 def test_event_expiry_is_checked_without_maintenance(watch, store, tools, manager, monkeypatch, completed):
     generation = reserved(watch, store, tools, manager, monkeypatch)
-    prompt = watch.compact({"toolkit_watch": 1, "id": generation})
+    prompt = watch.compact({"la_watch": 1, "id": generation})
     old = time.time() - watch.RETENTION - 1
     store.update(generation, phase="queued" if completed else "firing", prompt=prompt, triggered=old)
     if completed:
@@ -600,7 +610,7 @@ def test_event_expiry_is_checked_without_maintenance(watch, store, tools, manage
 
 def test_new_trigger_from_long_running_watch_is_not_expired(watch, store, tools, manager, monkeypatch):
     generation = reserved(watch, store, tools, manager, monkeypatch)
-    prompt = watch.compact({"toolkit_watch": 1, "id": generation})
+    prompt = watch.compact({"la_watch": 1, "id": generation})
     record = store.run(generation)
     record["created"] = time.time() - watch.RETENTION - 100
     store.db.execute("UPDATE runs SET record=? WHERE id=?", (watch.compact(record), generation))
@@ -1003,7 +1013,7 @@ def test_locked_database_prompt_still_invalidates_generation(watch, store, tools
         lock.execute("ROLLBACK")
         lock.close()
     assert not store.current(THREAD, generation)
-    prompt = watch.compact({"toolkit_watch": 1, "id": generation})
+    prompt = watch.compact({"la_watch": 1, "id": generation})
     store.update(generation, phase="firing", prompt=prompt, triggered=time.time())
     assert not store.admit(THREAD, prompt, generation)
     assert not store.status(THREAD)["valid"]
@@ -1155,7 +1165,7 @@ def test_missing_launchd_job_requires_a_responsive_manager(watch, store, monkeyp
             native.remove(record)
 
 
-@pytest.mark.skipif(not os.environ.get("TOOLKIT_WATCH_NATIVE_TESTS"), reason="explicit native condition supervision")
+@pytest.mark.skipif(not os.environ.get("LA_WATCH_NATIVE_TESTS"), reason="explicit native condition supervision")
 @pytest.mark.parametrize("database_locked", [False, True])
 def test_native_condition_stops_after_watcher_sigkill(watch, store, tools, database_locked):
     native = watch.Native(store)
@@ -1298,13 +1308,13 @@ def test_expired_enrollment_does_not_refresh_itself_on_an_ordinary_prompt(watch,
 @pytest.mark.parametrize("value", [True, 1.0, False, "1", None])
 def test_noninteger_event_markers_are_ordinary_prompts(watch, store, tools, manager, monkeypatch, value):
     generation = reserved(watch, store, tools, manager, monkeypatch)
-    assert watch.hook(store, {"session_id": THREAD, "hook_event_name": "UserPromptSubmit", "prompt": watch.compact({"toolkit_watch": value})}) is None
+    assert watch.hook(store, {"session_id": THREAD, "hook_event_name": "UserPromptSubmit", "prompt": watch.compact({"la_watch": value})}) is None
     assert not store.current(THREAD, generation)
 
 
 def test_deep_ordinary_json_still_invalidates_pending_delivery(watch, store, tools, manager, monkeypatch):
     generation = reserved(watch, store, tools, manager, monkeypatch)
-    prompt = watch.compact({"toolkit_watch": 1, "id": generation})
+    prompt = watch.compact({"la_watch": 1, "id": generation})
     store.update(generation, phase="queued", complete=True, spec=None, prompt=prompt)
     payload = watch.compact({"session_id": THREAD, "hook_event_name": "UserPromptSubmit", "prompt": "[" * 1200 + "0" + "]" * 1200})
     result = subprocess.run(
@@ -2010,29 +2020,34 @@ def test_busy_timeout_is_only_reset_when_its_value_changes(watch, store, monkeyp
         assert store.db.execute("PRAGMA busy_timeout").fetchone()[0] <= 100
 
 
-def test_schema_migration_preserves_existing_data_and_worker_compatibility(watch, store):
+def test_reopening_current_schema_preserves_existing_data(watch, store):
     before = store.chat(THREAD)
-    store.db.execute("DELETE FROM maintenance WHERE key='schema_revision'")
-    store.db.execute("DROP TABLE ownership")
-    store.db.execute("DROP TABLE closed_notifications")
-    other = watch.Store(store.home)
-    try:
+    with contextlib.closing(watch.Store(store.home)) as other:
         assert other.chat(THREAD) == before
         assert other.db.execute("SELECT value FROM maintenance WHERE key='schema_revision'").fetchone()[0] == str(watch.SCHEMA_REVISION)
         assert other.db.execute("PRAGMA user_version").fetchone()[0] == 1
-        assert "c:" + THREAD in other.maintenance_keys(time.time())
-    finally:
-        other.close()
+        assert "c:" + THREAD in other.maintenance_keys(time.time() + watch.RETENTION + 1)
 
 
-def test_schema_migration_rolls_back_ddl_and_revision_together(watch, store):
-    store.db.execute("DELETE FROM maintenance WHERE key='schema_revision'")
-    store.db.execute("DROP TABLE closed_notifications")
-    store.db.execute("CREATE TRIGGER migration_failure BEFORE INSERT ON ownership BEGIN SELECT RAISE(ABORT,'migration blocked'); END")
-    with pytest.raises(sqlite3.Error):
-        watch.Store(store.home)
-    assert store.db.execute("SELECT value FROM maintenance WHERE key='schema_revision'").fetchone() is None
-    assert store.db.execute("SELECT name FROM sqlite_master WHERE name='closed_notifications'").fetchone() is None
+def test_failed_schema_initialization_leaves_no_partial_schema(watch, tmp_path, monkeypatch):
+    home = tmp_path / "codex home"
+    connect = sqlite3.connect
+
+    def fail_setup(*args, **kwargs):
+        db = connect(*args, **kwargs)
+        db.set_authorizer(lambda action, name, *_args: sqlite3.SQLITE_DENY if action == sqlite3.SQLITE_CREATE_TABLE and name == "closed_notifications" else sqlite3.SQLITE_OK)
+        return db
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sqlite3, "connect", fail_setup)
+        with pytest.raises(sqlite3.DatabaseError):
+            watch.Store(home)
+
+    with contextlib.closing(connect(watch.state_path(home) / "state.sqlite")) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 0
+        assert not db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    with contextlib.closing(watch.Store(home)) as store:
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 1
 
 
 def test_future_schema_revision_is_rejected_without_overwrite(watch, store):
@@ -2042,13 +2057,12 @@ def test_future_schema_revision_is_rejected_without_overwrite(watch, store):
     assert store.db.execute("SELECT value FROM maintenance WHERE key='schema_revision'").fetchone()[0] == "999"
 
 
-def test_readonly_inspection_does_not_migrate_legacy_state(watch, store):
+@pytest.mark.parametrize("readonly", [True, False])
+def test_missing_schema_revision_is_rejected_without_overwrite(watch, store, readonly):
     store.db.execute("DELETE FROM maintenance WHERE key='schema_revision'")
-    other = watch.Store(store.home, readonly=True)
-    try:
-        assert other.db.execute("SELECT value FROM maintenance WHERE key='schema_revision'").fetchone() is None
-    finally:
-        other.close()
+    with pytest.raises(ValueError, match=r"\S"):
+        watch.Store(store.home, readonly=readonly)
+    assert store.db.execute("SELECT value FROM maintenance WHERE key='schema_revision'").fetchone() is None
 
 
 @pytest.mark.parametrize("code", [0, 1, 7])
@@ -2287,7 +2301,7 @@ def test_worker_records_custom_trigger_origin_without_changing_chat_event(watch,
     assert record["triggered"] < record["deadline"]
     assert watch.notification_text(record)[1].splitlines()[0] == "Condition met: " + event["summary"]
     message = json.loads(record["prompt"])
-    assert set(message) == {"toolkit_watch", "id", "topic", "trigger", "summary"}
+    assert set(message) == {"la_watch", "id", "topic", "trigger", "summary"}
     assert message["trigger"] == trigger
 
 

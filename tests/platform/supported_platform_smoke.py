@@ -103,7 +103,7 @@ def smoke_activated_launcher(environment):
 
 def smoke_watch(environment, temporary_root):
     """Exercise private Watch state, reusable snapshots, and stale-event admission."""
-    script = TOOLKIT_ROOT / "skills" / "watch" / "scripts" / "watch.py"
+    script = REPOSITORY_ROOT / "plugins" / "la-watch" / "skills" / "watch" / "scripts" / "watch.py"
     run([str(script), "--help"], environment)
     watch = load_module("platform_watch", script)
     thread = "11111111-1111-4111-8111-111111111111"
@@ -121,7 +121,7 @@ def smoke_watch(environment, temporary_root):
         result = watch.command([sys.executable, "-c", 'print(\'{"ready":true,"trigger":"finished"}\')'], env=environment)
         assert result["returncode"] == 0
         assert watch.event_record(result["stdout"].encode("utf-8"))["trigger"] == "finished"
-        assert watch.hook(store, {"session_id": thread, "hook_event_name": "UserPromptSubmit", "prompt": '{"toolkit_watch":1,"id":"obsolete"}'})["decision"] == "block"
+        assert watch.hook(store, {"session_id": thread, "hook_event_name": "UserPromptSubmit", "prompt": '{"la_watch":1,"id":"obsolete"}'})["decision"] == "block"
         assert watch.absolute("2026-12-06T09:00:00+01:00") == watch.absolute("2026-12-06T08:00:00Z")
     finally:
         store.close()

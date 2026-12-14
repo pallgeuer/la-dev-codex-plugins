@@ -2,11 +2,11 @@
 
 Effective date: 2026-09-24
 
-This policy covers the Loupe Code Review (`la-review`) and Perform Action Toolkit (`toolkit`) plugins published by Philipp Allgeuer from this repository.
+This policy covers the Loupe Code Review (`la-review`), Perform Action Toolkit (`toolkit`), and Codex Watch (`la-watch`) plugins published by Philipp Allgeuer from this repository.
 
 ## Developer-operated data collection
 
-Neither plugin independently collects telemetry, sends analytics, creates a developer account, or transmits data to a service operated by Philipp Allgeuer. The plugins do not provide a hosted service or external data store.
+The plugins do not independently collect telemetry, send analytics, create a developer account, or transmit data to a service operated by Philipp Allgeuer. The plugins do not provide a hosted service or external data store.
 
 ## Loupe data handling
 
@@ -18,9 +18,11 @@ Loupe does not redact secrets or confine reviewers to the captured diff. Users m
 
 Perform discovers action definitions from the bundled, system, user, and repository catalogues, previews the selected action, and executes it through the user's Codex session. Perform itself does not transmit data to a developer-operated service. An individual action may read files, write files, run tools, or access networks only according to its action definition, the active Codex session, and the permissions the user grants.
 
-Watch stores private local definitions, optional Python condition source, small per-chat invalidation markers and the latest receipt under the active Codex home. Only explicitly activated chats write prompt state. Idle enrollment and definitions expire after 30 days; receipts expire 30 days after completion. Small trigger/delivery journals support recovery from temporary database contention; execution payloads are cleaned automatically. Watch queues a short event through the user's Codex CLI and sends native desktop notifications. It does not store transcripts, credentials or full shell environments, and sends nothing to a developer-operated backend.
+The optional `codex-perform` launcher is distributed in the separate Python package. It launches Codex locally with the selected action prompt and does not add a developer-operated service or telemetry collector.
 
-The optional `codex-perform` companion is installed separately from the Python distribution. It launches Codex locally with the selected action prompt and does not add a developer-operated service or telemetry collector.
+## Watch data handling
+
+Watch stores private local definitions, optional Python condition source, small per-chat invalidation markers and the latest receipt under the active Codex home. Enrolled chats write prompt state. A genuine ordinary prompt in an unenrolled chat can cache bounded first-use evidence without enrolling. Idle enrollment and definitions expire after 30 days; receipts expire 30 days after completion. Small trigger/delivery journals support recovery from temporary database contention; execution payloads are cleaned automatically. Watch queues a short event through the user's Codex CLI and sends native desktop notifications. It does not store transcripts, credentials or full shell environments, and sends nothing to a developer-operated backend.
 
 ## Third-party services and credentials
 

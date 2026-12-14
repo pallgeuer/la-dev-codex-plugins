@@ -1,0 +1,43 @@
+{
+  "name": "la-watch",
+  "version": "0.1.0",
+  "description": "Independent background waits with automatic same-chat continuation in Codex.",
+  "author": {
+    "name": "Philipp Allgeuer",
+    "url": "https://github.com/pallgeuer"
+  },
+  "homepage": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md",
+  "repository": "https://github.com/pallgeuer/la-dev-codex-plugins",
+  "license": "MIT",
+  "keywords": [
+    "background waits",
+    "automatic continuation",
+    "notifications",
+    "codex hooks"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex Watch",
+    "shortDescription": "Wait and resume the same chat",
+    "longDescription": "Wait independently for a deadline, custom condition, or event stream. On a trigger, Watch queues a compact message to the same Codex chat, requests continuation, and attempts a desktop notification. Trusted hooks cancel watches on ordinary new prompts and filter obsolete events. Saved conditions can be rearmed.\n\nWatch runs locally with the user's permissions. It requires a supported user service manager, trusted Watch hooks, and Codex queue and hook support. Private local state expires automatically. It installs no boot or login automation.",
+    "developerName": "Philipp Allgeuer",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Wait independently for deadlines, scripted conditions, or system events",
+      "Return to the same chat with generation-validated trigger events",
+      "Reuse and cancel saved watches with automatic local cleanup"
+    ],
+    "websiteURL": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md",
+    "privacyPolicyURL": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/TERMS.md",
+    "supportURL": "https://github.com/pallgeuer/la-dev-codex-plugins/issues",
+    "brandColor": "#4C39A4",
+    "brandColorDark": "#C4B5FD",
+    "composerIcon": "./assets/composer-icon.svg",
+    "logo": "./assets/logo.svg",
+    "logoDark": "./assets/logo-dark.svg",
+    "defaultPrompt": [
+      "$la-watch:watch"
+    ]
+  }
+}

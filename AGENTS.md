@@ -31,6 +31,12 @@ Do not lock incidental text into test assertions. If tests fail only because wor
 - Write tests as module-level pytest functions using plain `assert`, fixtures, `pytest.raises`, and `@pytest.mark.parametrize` where appropriate.
 - Pytest uses pytest-xdist multiprocessing by default; pass `-n 0` for serial debugging or focused runs where worker startup is slower.
 
+## Branches and publication
+
+- Use the permanent `develop` branch for development. Start from the current `origin/develop`. Land small, isolated changes directly on `develop` with approval. Use topic branches and pull requests into `develop` for larger changes or parallel work. Review and test the exact changes before integrating them.
+- Publish to `main` through a release pull request as described in [RELEASE.md](RELEASE.md). Marketplace installations that track `main` receive the merged bundle, so group changes into tested releases. An urgent fix requires an explicitly approved PR to `main` and a follow-up that integrates the fix into `develop`.
+- Keep each release PR up to date with `main` and require its GitHub Actions checks to pass before using a merge commit. Obtain approval for the exact PR and head revision before merging. Treat permission to commit, push a development branch, or open a PR as separate from approval to publish to `main`.
+
 ## Release versioning
 
 Do not change repository or plugin versions during ordinary development; update them only when the user explicitly requests a version bump or release. The rules below govern those explicit versioning and release tasks; they do not authorize automatic development-time bumps.
@@ -83,7 +89,7 @@ Refer to `TESTING.md` for more details on linting, formatting, type checking, un
 
 ## Workflows
 
-- For independent waits within approved work, use [Toolkit Watch](docs/skills/codex_watch.md) rather than rebuilding waiting/notification machinery. Supply a concrete deadline and topic, reuse saved conditions with `rearm`, and keep intended next steps in chat history. Trusted hooks cancel on ordinary prompts and filter obsolete events; an automatic return grants no new approval.
+- For independent waits within approved work, use [Watch](docs/skills/codex_watch.md) rather than rebuilding waiting/notification machinery. Supply a concrete deadline and topic, reuse saved conditions with `rearm`, and keep intended next steps in chat history. Trusted hooks cancel on ordinary prompts and filter obsolete events; an automatic return grants no new approval.
 - Interview me for relevant details when making plans, unless the details are quite clear already from the provided information.
 - When changing function signatures or class attributes, update all affected docstrings in the same change.
 - Update `CHANGELOG.md` under `Unreleased` when significant user-facing or development-workflow outcomes change, using `Added`/`Changed`/`Fixed`/`Removed` headings, short general level-four category headings, outcome bullets beneath those category headings, and horizontal rules between top-level changelog sections.
