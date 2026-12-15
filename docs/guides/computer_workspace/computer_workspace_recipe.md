@@ -175,18 +175,13 @@ Before deletion inspect exact paths and incoming references, explain their origi
 
 Present the applicable settings and proposed changes before installation, reuse prior explicit selections and wait for an explicit answer. Preserve unrelated configuration, stronger rules and platform differences. The following workspace integrations are independent of Toolkit availability. Record selected locations, effective scope, verification, rollback and declined/pending choices in the appropriate workspace references and installation instructions.
 
+#### Project Codex settings
+
+Use the [project config template](templates/codex.md#codexconfigtoml) to merge the selected reasoning defaults and writable roots. Verify model support and inspect the effective list before offering external write access. In a fresh trusted session, check the loaded config and effective settings with `/debug-config` and `/status`.
+
 #### Project Git command allowances
 
-Recommend these project-local allowances as part of the proposed setup baseline, requiring explicit acceptance before creating or merging `.codex/rules/git.rules` and adding the [conditional operating-rule exception](templates/instructions.md#optional-agentsmd-operating-rule-git-command-allowances):
-
-```python
-prefix_rule(pattern=["git", "add"], decision="allow")
-prefix_rule(pattern=["git", "fetch"], decision="allow")
-```
-
-Inspect existing project/user rules first. Preserve duplicates/conflicts for deliberate reconciliation; do not broaden the prefix to `git`, add commit/push allowances or weaken more restrictive rules. These entries allow matching commands outside the sandbox without a tool prompt. Project scope controls where rules load, not which repository Git may target; task authorization and destination instructions still apply. The TUI's persistent allow-list shortcut normally writes user-level rules, so do not use it to create these project-scoped entries.
-
-Follow the current [Codex rules documentation](https://learn.chatgpt.com/docs/agent-configuration/rules). Trusted projects load `.codex/rules/` at startup. Exact prefixes accept trailing arguments, including `git add -p` and `git fetch origin --prune`, but do not cover `git -C ...`, aliases or arbitrary shell wrappers. Simple compound commands are evaluated individually when supported; an allowed first command does not allow a subsequent commit/push. Complex shell invocations may be evaluated as a single wrapper.
+Offer the [project Git rules and matching operating-rule exception](templates/codex.md#codexrulesgitrules). Inspect existing project and user rules, preserve stronger rules, and resolve conflicts explicitly. The TUI's persistent allow-list shortcut normally writes to the user layer. Install these entries directly in the project rules file after approval.
 
 Check matching without running the Git commands, using the workspace as the working directory:
 
@@ -198,14 +193,7 @@ Also check add/fetch variants and nonmatches for commit, push, pull, remote crea
 
 #### KDE configuration commands
 
-When KDE is actually used on the target machine, offer this repository-scoped setting to suppress KConfig's startup writability warning during configuration commands. Establish the desktop from the actual session; installed KDE/Qt libraries or a remote process's missing desktop variables are insufficient. Ask about unknown or mixed environments before applying a static workspace setting. Non-KDE hosts, including ordinary macOS sessions, receive no setting.
-
-```toml
-[shell_environment_policy.set]
-KDE_HOME_READONLY = "1"
-```
-
-After explicit acceptance, merge into `.codex/config.toml`, preserving existing tables, environment entries, permissions and writable roots. Despite its name, the variable suppresses the automatic warning; it neither makes configuration read-only nor grants write access or suppresses every application dialog. See the [KConfig startup check](https://github.com/KDE/kconfig/blob/v6.24.0/src/core/ksharedconfig.cpp) and [Codex shell environment configuration](https://learn.chatgpt.com/docs/config-file/config-advanced#shell-environment-policy).
+Determine the desktop from the actual session before offering the [KDE command environment block](templates/codex.md#optional-kde-command-environment). Installed KDE libraries and remote shell variables alone are insufficient. Merge the block after explicit acceptance, preserving existing options and permissions.
 
 Start a fresh trusted Codex session to check inheritance. Existing sessions can prefix relevant commands with `KDE_HOME_READONLY=1`. Verify an actual bounded configuration read and, only within approved write scope, an isolated permitted write/read. Do not broaden home access, redirect configuration to another profile or change shell/desktop startup environments to silence a dialog. Rollback removes only this entry and starts a fresh session; the warning can then recur.
 
@@ -227,7 +215,7 @@ Check effective Toolkit installation/availability, not just old cache directorie
 
 When Toolkit Perform is available, include the [computer-workspace actions](templates/maintenance.md) by default as part of the approved setup. Generate `.codex/toolkit_perform_actions/actions.json` containing `list-tasks`, `reboot-checks`, `spring-clean`, `software-updates` and `wrap-up`; these administration workflows are workspace-local, not global Toolkit defaults. Copy the conditional usage/navigation additions from the task and navigation templates so future sessions can discover them. Toolkit separately bundles the general Plan-only `loupe-fixes` action; do not generate a redundant local copy without a deliberate override.
 
-Merge existing definitions/configuration, creating the comment-only .codex/config.toml discovery marker only when needed and preserving unrelated/stronger settings. For existing workspaces, inspect the complete layered catalog before consolidating the old `spring-clean-docs.json` into `actions.json`: preserve its definition, custom variants, ignore rules and other actions, and account for filename ordering. Resolve conflicts explicitly; remove the old definition file only after the merged file and effective catalog are verified, without leaving duplicate active definitions. The filename consolidation is already the convention. The expanded spring-clean replaces the old default spring-clean-docs only through a reviewed migration; preserve custom definitions and resolve conflicting overrides before retirement, without leaving duplicate active defaults.
+Follow the [project config template](templates/codex.md#codexconfigtoml) to create the discovery file if needed. Inspect the complete layered catalog before consolidating any `spring-clean-docs.json` into `actions.json`. Preserve custom variants, ignore rules and other actions, and account for filename ordering. Resolve conflicts explicitly. Retire a superseded definition only after the merged file and effective catalog are verified.
 
 Verify valid JSON, discovery, listing, inspection and rendering without executing the workflows. `list-tasks` is Default/read-only/noninteractive; `reboot-checks` and `wrap-up` are Default/interactive with scoped edits; `spring-clean` is Plan-only/read-only/interactive with its selected xhigh/xhigh metadata. `software-updates` is Plan-only, read-only and interactive with high/high metadata. Other template actions retain high/high. All inherit the model and have empty notes. In-chat execution inherits the client's actual model/reasoning settings. Follow the [workflow boundaries](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md#computer-workspace-actions), including wrap-up's substantive-completion gate and its scoped invocation authorization subject to stricter instructions. Do not install an approval exception in AGENTS.md or run cleanup, transition checks, commits or pushes merely to test setup.
 

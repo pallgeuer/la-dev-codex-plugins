@@ -2,11 +2,7 @@
 
 Copy only applicable blocks to the named workspace destinations. Replace placeholders with confirmed facts or explicit unknown/pending state. These are templates, not authorization to execute commands.
 
-## .codex/config.toml
-
-```toml
-# Enable repository-local Perform action discovery; no runtime overrides.
-```
+For the discovery file and optional project overrides, use the [project Codex configuration template](codex.md#codexconfigtoml).
 
 ## .codex/toolkit_perform_actions/actions.json
 

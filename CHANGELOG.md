@@ -93,7 +93,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Project setup
 
-- Keep Codex-created test and diagnostic scratch in private, per-task directories under a per-user `/tmp` directory, with guidance on cleanup and retention.
+- Use the thread name in the recommended Codex terminal title and provide comment-free workspace templates for project settings and Git command rules.
+- Allow workspace and user defaults for private Codex task scratch ahead of the platform default, with a copyable command for consistent UTC names and guidance on cleanup.
 - In the recommended user-level instructions, use blocking questions in Plan mode and reserve async questions for optional input in Default mode.
 - Recommended high reasoning in both modes across user/project setup and documentation examples, preserving existing explicit choices and noting model support and latency/token costs.
 - Added permissions and command approval mode to the recommended Codex status line, placing usage allowances before token totals while retaining run state and task progress.
