@@ -83,7 +83,11 @@ The validator accepts only supported manifest and marketplace fields, requires s
 
 ## Run tests
 
-For ad hoc checks, put generated inputs, copied checkouts, and captured output in one private, project- and task-named directory under the platform's temporary directory. Remove that directory after the subprocesses finish, or record its path and reason for retention. When choosing an explicit pytest `--basetemp`, give it a dedicated child directory because pytest can clear the supplied path. Keep temporary roots short for tests that use Unix-domain sockets, and scope any temporary-directory environment overrides to the command that needs them.
+For ad hoc checks, put generated inputs, copied checkouts, and captured output in one private, project- and task-named directory under the platform's temporary directory. Remove that directory after the subprocesses finish, or record its path and reason for retention.
+
+Set `task_scratch` to the private task directory. If you choose an explicit pytest base directory, pass `pytest --basetemp "$task_scratch/pytest"` on the outer command line with a fresh, dedicated child. Pytest clears the supplied directory if it exists. Directly launched pytest subprocesses can inherit `PYTEST_ADDOPTS` and clear the parent's base if the option is set there. Pytest's `pytester` helper clears `PYTEST_ADDOPTS` before launching its children.
+
+Keep both `TMPDIR` and pytest's base directory short for tests that use Unix-domain sockets, including the multiprocessing forkserver test. Scope any temporary-directory environment overrides to the command that needs them.
 
 Tests that deliberately cause `la-dev-pytest-isolation` to preserve a boundary should allocate that boundary inside their pytest-owned `tmp_path`. Verify the preserved entries before cleaning up the test fixture. This keeps evidence from failed assertions within pytest's temporary-file retention.
 

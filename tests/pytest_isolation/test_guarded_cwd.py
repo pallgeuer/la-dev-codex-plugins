@@ -1,7 +1,10 @@
 """Read-only poisoned guarded working-directory behavior tests."""
 
+import json
 import pathlib
 import stat
+
+import pytest
 
 
 def test_symlinked_temporary_root_is_the_same_guarded_directory(run_isolation, monkeypatch, tmp_path):
@@ -229,71 +232,80 @@ def test_cleanup_safely(guarded_cwd):
 
 
 def test_replaced_guarded_directory_fails_closed_without_touching_target(run_isolation, monkeypatch, tmp_path, remove_preserved_boundary):
-    record = tmp_path / "guard-replacement-boundary.txt"
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    record = tmp_path / "guard-replacement-boundary.json"
+    outside = tmp_path / "guard-replacement-outside"
+    outside.mkdir()
+    sentinel = outside / "sentinel.txt"
+    sentinel.write_text("keep", encoding="ascii")
+    outside.chmod(0o500)
+    monkeypatch.setenv("GUARD_REPLACEMENT_OUTSIDE", str(outside))
     monkeypatch.setenv("GUARD_REPLACEMENT_RECORD", str(record))
     result = run_isolation(
         """
+import json
 import os
 import pathlib
 
 def test_replace_guard(guarded_cwd):
     outside = pathlib.Path(os.environ["GUARD_REPLACEMENT_OUTSIDE"])
     boundary = guarded_cwd.parent
-    pathlib.Path(os.environ["GUARD_REPLACEMENT_RECORD"]).write_text(str(boundary), encoding="ascii")
+    record = pathlib.Path(os.environ["GUARD_REPLACEMENT_RECORD"])
+    assert boundary.parent == record.parent.resolve(), "isolation boundary escaped test scratch"
+    record.write_text(json.dumps(str(boundary)), encoding="ascii")
     os.chdir(str(boundary / "tmp"))
     os.chmod(str(guarded_cwd), 0o700)
     guarded_cwd.rename(boundary / "original-cwd")
     guarded_cwd.symlink_to(outside, target_is_directory=True)
 """,
-        conftest="""
-import os
-import pathlib
-
-outside = pathlib.Path.cwd() / "guard-replacement-outside"
-outside.mkdir()
-outside.chmod(0o500)
-os.environ["GUARD_REPLACEMENT_OUTSIDE"] = str(outside)
-""",
     )
     result.assert_outcomes(passed=1, errors=1)
     result.stdout.fnmatch_lines(["*could not safely open recorded working directory*"])
-    boundary = pathlib.Path(record.read_text(encoding="ascii"))
+    boundary = pathlib.Path(json.loads(record.read_text(encoding="ascii")))
+    assert boundary.parent == tmp_path
     assert boundary.is_dir()
     assert (boundary / "cwd").is_symlink()
     assert (boundary / "original-cwd").is_dir()
+    assert (boundary / "cwd").resolve() == outside
+    assert sentinel.read_text(encoding="ascii") == "keep"
+    assert stat.S_IMODE(outside.stat().st_mode) == 0o500
     remove_preserved_boundary(boundary)
 
 
-def test_private_cleanup_preserves_identity_replaced_cwd_and_tmp(run_isolation, monkeypatch, tmp_path, remove_preserved_boundary):
-    for fixture_name in ("isolated_cwd", "guarded_cwd"):
-        for child_name in ("cwd", "tmp"):
-            label = "{}-{}".format(fixture_name, child_name)
-            external = tmp_path / (label + "-external")
-            external.mkdir()
-            (external / "sentinel.txt").write_text("keep", encoding="ascii")
-            record = tmp_path / (label + "-boundary.txt")
-            monkeypatch.setenv("PRIVATE_REPLACEMENT_EXTERNAL", str(external))
-            monkeypatch.setenv("PRIVATE_REPLACEMENT_RECORD", str(record))
-            result = run_isolation(
-                """
+@pytest.mark.parametrize("fixture_name", ["isolated_cwd", "guarded_cwd"])
+@pytest.mark.parametrize("child_name", ["cwd", "tmp"])
+def test_private_cleanup_preserves_identity_replaced_cwd_and_tmp(run_isolation, monkeypatch, tmp_path, remove_preserved_boundary, fixture_name, child_name):
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    external = tmp_path / "external"
+    external.mkdir()
+    (external / "sentinel.txt").write_text("keep", encoding="ascii")
+    record = tmp_path / "boundary.json"
+    monkeypatch.setenv("PRIVATE_REPLACEMENT_EXTERNAL", str(external))
+    monkeypatch.setenv("PRIVATE_REPLACEMENT_RECORD", str(record))
+    result = run_isolation(
+        """
+import json
 import os
 import pathlib
 
 def test_replace({fixture_name}):
     boundary = {fixture_name}.parent
     target = boundary / {child_name!r}
-    pathlib.Path(os.environ["PRIVATE_REPLACEMENT_RECORD"]).write_text(str(boundary), encoding="ascii")
+    record = pathlib.Path(os.environ["PRIVATE_REPLACEMENT_RECORD"])
+    assert boundary.parent == record.parent.resolve(), "isolation boundary escaped test scratch"
+    record.write_text(json.dumps(str(boundary)), encoding="ascii")
     if pathlib.Path.cwd() == target:
         os.chdir(str(boundary))
     target.rename(boundary / ({child_name!r} + "-original"))
     pathlib.Path(os.environ["PRIVATE_REPLACEMENT_EXTERNAL"]).rename(target)
 """.format(fixture_name=fixture_name, child_name=child_name)
-            )
-            result.assert_outcomes(passed=1, errors=1)
-            boundary = pathlib.Path(record.read_text(encoding="ascii"))
-            assert (boundary / child_name / "sentinel.txt").read_text(encoding="ascii") == "keep"
-            assert (boundary / (child_name + "-original")).is_dir()
-            remove_preserved_boundary(boundary)
+    )
+    result.assert_outcomes(passed=1, errors=1)
+    boundary = pathlib.Path(json.loads(record.read_text(encoding="ascii")))
+    assert boundary.parent == tmp_path
+    assert (boundary / child_name / "sentinel.txt").read_text(encoding="ascii") == "keep"
+    assert (boundary / (child_name + "-original")).is_dir()
+    remove_preserved_boundary(boundary)
 
 
 def test_private_cleanup_restores_unreadable_temporary_descendants(run_isolation, monkeypatch, tmp_path):
@@ -322,16 +334,20 @@ def test_unreadable_tmp({fixture_name}):
 
 
 def test_cleanup_descriptor_exhaustion_is_reported_and_preserved(run_isolation, monkeypatch, tmp_path, remove_preserved_boundary):
-    record = tmp_path / "descriptor-exhaustion-boundary.txt"
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    record = tmp_path / "descriptor-exhaustion-boundary.json"
     monkeypatch.setenv("DESCRIPTOR_EXHAUSTION_RECORD", str(record))
     result = run_isolation(
         """
+import json
 import os
 import pathlib
 
 def test_descriptor_exhaustion(isolated_cwd):
     boundary = isolated_cwd.parent
-    pathlib.Path(os.environ["DESCRIPTOR_EXHAUSTION_RECORD"]).write_text(str(boundary), encoding="ascii")
+    record = pathlib.Path(os.environ["DESCRIPTOR_EXHAUSTION_RECORD"])
+    assert boundary.parent == record.parent.resolve(), "isolation boundary escaped test scratch"
+    record.write_text(json.dumps(str(boundary)), encoding="ascii")
     nested = boundary / "tmp" / "nested"
     nested.mkdir()
     (nested / "sentinel.txt").write_text("keep", encoding="ascii")
@@ -353,7 +369,8 @@ isolation_plugin.os.open = fail_nested_open
     result.assert_outcomes(passed=1, errors=1)
     output = "\n".join(result.stdout.lines + result.stderr.lines)
     assert "injected descriptor exhaustion" in output
-    boundary = pathlib.Path(record.read_text(encoding="ascii"))
+    boundary = pathlib.Path(json.loads(record.read_text(encoding="ascii")))
+    assert boundary.parent == tmp_path
     assert (boundary / "tmp" / "nested" / "sentinel.txt").read_text(encoding="ascii") == "keep"
     remove_preserved_boundary(boundary)
 
