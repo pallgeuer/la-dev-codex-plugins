@@ -156,6 +156,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Keep synthetic pytest-isolation leftovers and Loupe fallback test artifacts inside pytest-owned directories.
 - Nested Git-hook pytest runs now preserve the outer run's scratch.
+- Forkserver retention, Watch readiness, and release checksum tests now work with long pytest and temporary directory paths.
 - Isolated temporary Git repositories from inherited commit-hook state by default, with exact environment restoration and a suite-wide compatibility opt-out, so `git commit -a` hooks cannot make isolated tests share the caller's index.
 - Made CLI directory/symlink rejection tests independent of the caller's repository and migrated release-validator tests to the shared Git environment isolation policy.
 

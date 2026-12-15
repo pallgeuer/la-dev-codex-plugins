@@ -87,7 +87,7 @@ For ad hoc checks, put generated inputs, copied checkouts, and captured output i
 
 Set `task_scratch` to the private task directory. If you choose an explicit pytest base directory, pass `pytest --basetemp "$task_scratch/pytest"` on the outer command line with a fresh, dedicated child. Pytest clears the supplied directory if it exists. Directly launched pytest subprocesses can inherit `PYTEST_ADDOPTS` and clear the parent's base if the option is set there. Pytest's `pytester` helper clears `PYTEST_ADDOPTS` before launching its children.
 
-Keep both `TMPDIR` and pytest's base directory short for tests that use Unix-domain sockets, including the multiprocessing forkserver test. Scope any temporary-directory environment overrides to the command that needs them.
+Keep addresses short for tests that bind Unix-domain sockets. The forkserver and Watch readiness tests use private short paths under `/tmp`. The release-checksum test binds a relative filename inside its pytest directory. Scope any temporary-directory environment overrides to the command that needs them.
 
 Tests that deliberately cause `la-dev-pytest-isolation` to preserve a boundary should allocate that boundary inside their pytest-owned `tmp_path`. Verify the preserved entries before cleaning up the test fixture. This keeps evidence from failed assertions within pytest's temporary-file retention.
 
