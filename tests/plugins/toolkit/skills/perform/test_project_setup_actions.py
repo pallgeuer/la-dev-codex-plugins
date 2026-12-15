@@ -16,17 +16,19 @@ SKILL_ROOT = REPOSITORY_ROOT / "plugins" / "toolkit" / "skills" / "perform"
 BUNDLED_ACTIONS = SKILL_ROOT / "assets" / "toolkit_perform_actions"
 SETUP_REFERENCES = SKILL_ROOT / "references" / "repository_setup"
 SETUP_RESOURCES = (
-    "AGENTS_user.md",
     "docs/guides/repository_setup/new_repo_recipe.md",
     "docs/plugins/installation.md",
     "docs/guides/recommended_setup.md",
     "docs/guides/git_setup.md",
+    "docs/guides/templates/codex_user_instructions.md",
     "docs/guides/computer_workspace/computer_workspace_recipe.md",
     "docs/guides/computer_workspace/computer_workspace_overview.md",
     "docs/guides/computer_workspace/templates/README.md",
     "docs/guides/computer_workspace/templates/instructions.md",
     "docs/guides/computer_workspace/templates/navigation.md",
     "docs/guides/computer_workspace/templates/paths.md",
+    "docs/guides/computer_workspace/templates/checks.md",
+    "docs/guides/computer_workspace/templates/codex.md",
     "docs/guides/computer_workspace/templates/system.md",
     "docs/guides/computer_workspace/templates/software.md",
     "docs/guides/computer_workspace/templates/automation.md",

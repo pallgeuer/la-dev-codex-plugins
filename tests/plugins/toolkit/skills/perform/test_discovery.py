@@ -382,7 +382,6 @@ def test_bounded_git_launches_only_exact_read_only_command_without_shell(tmp_pat
         "start_new_session": True,
     }
     assert calls == [(["git", "-C", str(tmp_path), "rev-parse", "--show-toplevel"], expected_kwargs)]
-    assert all("codex" not in part and "uv" not in part for part in calls[0][0])
 
 
 def test_bounded_git_receives_exact_supplied_environment(tmp_path):

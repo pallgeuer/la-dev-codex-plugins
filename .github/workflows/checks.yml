@@ -22,26 +22,40 @@ jobs:
           version: "0.11.29"
 
       - name: Run pre-commit hooks
-        run: uvx --python 3.10 --from pre-commit==4.6.0 pre-commit run --all-files --hook-stage manual
+        run: uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run --all-files --hook-stage manual
 
       - name: Validate published pre-commit hook manifest
-        run: uvx --python 3.10 --from pre-commit==4.6.0 pre-commit validate-manifest .pre-commit-hooks.yaml
+        run: uvx --python 3.12 --from pre-commit==4.7.0 pre-commit validate-manifest .pre-commit-hooks.yaml
 
       - name: Exercise published Markdown hooks
         shell: bash
         run: |
-          fixture="pre-commit-hook-fixture.md"
-          trap 'rm -f "$fixture"' EXIT
+          fixture="--pre-commit-hook-fixture.md"
+          trap 'rm -f -- "$fixture"' EXIT
           printf '| A|B |\n|-|-|\n' > "$fixture"
-          before="$(sha256sum "$fixture")"
-          if uvx --python 3.10 --from pre-commit==4.6.0 pre-commit try-repo . markdown-tables-check --files "$fixture"; then
+          before="$(sha256sum -- "$fixture")"
+          if uvx --python 3.12 --from pre-commit==4.7.0 pre-commit try-repo . markdown-tables-check --files="$fixture"; then
               echo "Published check hook unexpectedly accepted an unformatted fixture" >&2
               exit 1
           fi
-          test "$before" = "$(sha256sum "$fixture")"
-          uvx --python 3.10 --from pre-commit==4.6.0 pre-commit try-repo . markdown-tables-fix --files "$fixture"
-          python3 -c 'from pathlib import Path; assert Path("pre-commit-hook-fixture.md").read_bytes() == b"| A | B |\n|---|---|\n"'
-          uvx --python 3.10 --from pre-commit==4.6.0 pre-commit try-repo . markdown-tables-check --files "$fixture"
+          test "$before" = "$(sha256sum -- "$fixture")"
+          uvx --python 3.12 --from pre-commit==4.7.0 pre-commit try-repo . markdown-tables-fix --files="$fixture"
+          python3 -c 'from pathlib import Path; assert Path("--pre-commit-hook-fixture.md").read_bytes() == b"| A | B |\n|---|---|\n"'
+          uvx --python 3.12 --from pre-commit==4.7.0 pre-commit try-repo . markdown-tables-check --files="$fixture"
+
+  pytest-python-38:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.11.29"
+
+      - name: Run the compatibility suite on Python 3.8 with pytest 8
+        run: uvx --python 3.8 --from pytest==8.3.5 --with pytest-xdist==3.6.1 --with tomli==2.2.1 pytest tests
 
   pytest-isolation-current:
     runs-on: ubuntu-latest
@@ -55,7 +69,7 @@ jobs:
           version: "0.11.29"
 
       - name: Run focused tests with current pytest
-        run: uvx --python 3.10 --from pytest==9.1.1 --with pytest-xdist==3.8.0 pytest tests/pytest_isolation
+        run: uvx --python 3.10 --from pytest==9.2.0 --with pytest-xdist==3.9.0 pytest tests/pytest_isolation
 
   pytest-isolation-python-314:
     runs-on: ubuntu-latest
@@ -69,7 +83,7 @@ jobs:
           version: "0.11.29"
 
       - name: Run focused tests with Python 3.14 and current pytest
-        run: uvx --python 3.14 --from pytest==9.1.1 --with pytest-xdist==3.8.0 pytest tests/pytest_isolation
+        run: uvx --python 3.14 --from pytest==9.2.0 --with pytest-xdist==3.9.0 pytest tests/pytest_isolation
 
   ubuntu-18-04:
     runs-on: ubuntu-latest
@@ -154,5 +168,5 @@ jobs:
         run: |
           python3 -m venv pytest-isolation-venv
           pytest-isolation-venv/bin/python -m pip install --no-deps .
-          pytest-isolation-venv/bin/python -m pip install pytest==9.1.1
-          pytest-isolation-venv/bin/python tests/python_distribution/smoke_pytest_isolation.py --expected-pytest-version 9.1.1
+          pytest-isolation-venv/bin/python -m pip install pytest==9.2.0
+          pytest-isolation-venv/bin/python tests/python_distribution/smoke_pytest_isolation.py --expected-pytest-version 9.2.0

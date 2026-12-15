@@ -24,7 +24,7 @@ Do not lock incidental text into test assertions. If tests fail only because wor
 ## Commands
 
 - Use the fixed-version `uvx` commands documented in `TESTING.md`; do not introduce a project lock or development environment without an explicit decision to change this policy.
-- Run the complete non-mutating check with `uvx --python 3.10 --from pre-commit==4.6.0 pre-commit run --all-files --hook-stage manual`.
+- Run the complete non-mutating check with `uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run --all-files --hook-stage manual`.
 
 ## Tests
 
@@ -34,6 +34,8 @@ Do not lock incidental text into test assertions. If tests fail only because wor
 ## Branches and publication
 
 - Use the permanent `develop` branch for development. Start from the current `origin/develop`. Land small, isolated changes directly on `develop` with approval. Use topic branches and pull requests into `develop` for larger changes or parallel work. Review and test the exact changes before integrating them.
+- When creating a temporary worktree that will outlast the current run, record its absolute path, branch or base commit, and retirement trigger in the task record or PR. Arrange cleanup in the same run for temporary test worktrees.
+- When closing a task or merging a topic, run `git worktree list --porcelain` and check its worktrees for active use, staged and unstaged changes, untracked and ignored files, and commits or artifacts still needed. Use `git worktree remove` for approved disposable worktrees. Record the reason and next review checkpoint for retained worktrees. Treat forced removal and local or remote branch deletion as separate approvals. Verify ancestry into the intended published branch before retiring a merged topic branch and guard remote deletion against a changed tip.
 - Publish to `main` through a release pull request as described in [RELEASE.md](RELEASE.md). Marketplace installations that track `main` receive the merged bundle, so group changes into tested releases. An urgent fix requires an explicitly approved PR to `main` and a follow-up that integrates the fix into `develop`.
 - Keep each release PR up to date with `main` and require its GitHub Actions checks to pass before using a merge commit. Obtain approval for the exact PR and head revision before merging. Treat permission to commit, push a development branch, or open a PR as separate from approval to publish to `main`.
 
@@ -72,7 +74,7 @@ Keep the wheel and sdist manifests minimal. The wheel must not contain plugin pa
 After changing any file under `plugins/*/skills/*/scripts/`, run:
 
 ```bash
-uvx --python 3.10 --from pre-commit==4.6.0 pre-commit run --all-files
+uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run --all-files
 ```
 
 As part of the pre-commit hooks, Vermin checks minimum Python-version compatibility. After changing behavior, run applicable functional tests in addition to formatting, linting, type checking, and compatibility checks.

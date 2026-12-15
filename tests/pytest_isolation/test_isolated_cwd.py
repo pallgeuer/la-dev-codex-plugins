@@ -74,7 +74,8 @@ def test_guarded(guarded_cwd):
     result.assert_outcomes(passed=2)
 
 
-def test_accessible_chdir_is_allowed_and_deleted_final_cwd_fails_after_restoration(run_isolation):
+def test_accessible_chdir_is_allowed_and_deleted_final_cwd_fails_after_restoration(run_isolation, monkeypatch, tmp_path, remove_preserved_boundary):
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
     result = run_isolation(
         """
 import os
@@ -95,6 +96,10 @@ def test_later_unmarked_still_runs():
     )
     result.assert_outcomes(passed=3, errors=1)
     result.stdout.fnmatch_lines(["*could not inspect the test's final working directory*"])
+    (boundary,) = tmp_path.glob("la-dev-pytest-isolation-*")
+    assert not (boundary / "cwd").exists()
+    assert (boundary / "tmp").is_dir()
+    remove_preserved_boundary(boundary)
 
 
 def test_process_state_restores_after_pass_failure_skip_and_fixture_failures(run_isolation):

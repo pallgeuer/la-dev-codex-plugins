@@ -1565,7 +1565,14 @@ sibling = runner.Reviewer('sibling', 'printf completed', '{review_scope}')
 sys.exit(runner.main(['scope', '--artifact-only', '--output', sys.argv[2]], reviewers=(noisy, sibling)))
 """
     source = "import sys; out=sys.stderr.buffer; out.write(b'head'); [out.write(b'x'*1024**2) for _ in range(40)]; out.write(b'tail')"
-    subprocess.run([sys.executable, "-c", driver, str(RUNNER_PATH), str(artifact), fixture_command(source)], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
+    subprocess.run(
+        [sys.executable, "-c", driver, str(RUNNER_PATH), str(artifact), fixture_command(source)],
+        env=dict(os.environ, TMPDIR=str(tmp_path)),
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=15,
+    )
 
     noisy, sibling = json.loads(artifact.read_text(encoding="utf-8"))["reviewers"]
     expected_omitted = 40 * 1024**2 + len(b"headtail") - 64 * 1024

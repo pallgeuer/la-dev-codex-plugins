@@ -276,7 +276,7 @@ git status --short
 Run the repository's auto-fixing hooks:
 
 ```bash
-uvx --python 3.10 --from pre-commit==4.6.0 pre-commit run --all-files
+uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run --all-files
 ```
 
 If a hook changes files, inspect and stage those changes:
@@ -289,13 +289,13 @@ git add --all
 Run the exact read-only checks used by CI's main pre-commit job:
 
 ```bash
-uvx --python 3.10 --from pre-commit==4.6.0 pre-commit run --all-files --hook-stage manual
+uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run --all-files --hook-stage manual
 ```
 
-The manual-stage suite validates JSON, TOML, YAML, linting, formatting, typing, tests, and Python 3.6 compatibility. Run the focused release-validator and version-declaration tests as an explicit release check:
+The manual-stage suite checks JSON, TOML, YAML, plugin manifests, Markdown tables, shell lint, Python lint and formatting, types, functional tests, and Python 3.6 compatibility. Run the focused release-validator and version-declaration tests as an explicit release check:
 
 ```bash
-uvx --python 3.8 --from pytest==8.3.5 --with pytest-xdist==3.6.1 pytest tests/scripts/test_validate_release.py tests/repo/test_versions.py
+uvx --python 3.12 --from pytest==9.2.0 --with pytest-xdist==3.9.0 pytest tests/scripts/test_validate_release.py tests/repo/test_versions.py
 ```
 
 The Python distribution is built only during release preflight and publication. Its workflow first runs this repository's complete non-mutating manual-stage checks, builds the wheel from the sdist, validates exact archive contents and metadata, and installs the wheel without package-index access on Python 3.6, Python 3.8, and the newest stable Python. Only after every smoke job succeeds does it generate `SHA256SUMS` and upload the finalized wheel, sdist, and checksum manifest as one workflow artifact.

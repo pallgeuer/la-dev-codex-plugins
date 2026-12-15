@@ -43,6 +43,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
+- Add opt-in workspace templates for path inventory checks, CI, Markdown formatting, and Python and shell checks.
 - Added a reusable human overview for `overview.md` with common planning, implementation, review, closeout, and reboot-check workflows.
 - Add portable software update tracking, a read-only status checker and a Plan-mode review action with consolidated task-list reporting. Reserve user post-update checks for specific unresolved risks.
 
@@ -52,6 +53,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Added a portable PyCharm guide covering Toolbox installation on Ubuntu/macOS, Git staging, language-specific indentation, editing plugins, optional AI integration and project verification, with bundled setup references.
 
 ### Changed
+
+#### Development checks
+
+- Update the pinned development check tools and run ShellCheck on tracked shell sources before commits and in CI.
 
 #### Development workflow
 
@@ -63,6 +68,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Clarified the computer workspace guidance Codex loads at startup, what it reads for a task, and how to apply the templates.
 - Grouped guides, skill and action references, marketplace documentation, and Python package references by topic. Links to the former paths on `main` stop resolving. This affects earlier plugin manifests and PyPI descriptions, plus published listings and generated computer workspaces that use those URLs. Use the [documentation index](docs/README.md) to find the current paths.
 - In existing computer workspaces, replace `docs/computer_workspace_recipe.md` with the [workspace recipe](docs/guides/computer_workspace/computer_workspace_recipe.md), `docs/templates/computer_workspace.md` with the [template index](docs/guides/computer_workspace/templates/README.md), `docs/codex_watch.md` with the [Watch guide](docs/skills/codex_watch.md), and `docs/codex_perform.md#computer-workspace-actions` with the [workspace actions section](docs/skills/codex_perform.md#computer-workspace-actions).
+
+#### Loupe reviews
+
+- Ask reviewers to keep validation scratch in a private directory and report any files they retain.
 
 #### Perform actions
 
@@ -84,6 +93,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Project setup
 
+- Use the thread name in the recommended Codex terminal title and provide comment-free workspace templates for project settings and Git command rules.
+- Allow workspace and user defaults for private Codex task scratch ahead of the platform default, with a copyable command for consistent UTC names and guidance on cleanup.
 - In the recommended user-level instructions, use blocking questions in Plan mode and reserve async questions for optional input in Default mode.
 - Recommended high reasoning in both modes across user/project setup and documentation examples, preserving existing explicit choices and noting model support and latency/token costs.
 - Added permissions and command approval mode to the recommended Codex status line, placing usage allowances before token totals while retaining run state and task progress.
@@ -143,6 +154,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Test isolation
 
+- Keep synthetic pytest-isolation leftovers and Loupe fallback test artifacts inside pytest-owned directories.
 - Isolated temporary Git repositories from inherited commit-hook state by default, with exact environment restoration and a suite-wide compatibility opt-out, so `git commit -a` hooks cannot make isolated tests share the caller's index.
 - Made CLI directory/symlink rejection tests independent of the caller's repository and migrated release-validator tests to the shared Git environment isolation policy.
 
