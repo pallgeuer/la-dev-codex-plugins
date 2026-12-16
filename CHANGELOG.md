@@ -43,13 +43,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
+- Standardize the host overview used before system changes and provide system record templates with durable layout, maintenance and cleanup guidance.
 - Add opt-in workspace templates for path inventory checks, CI, Markdown formatting, and Python and shell checks.
 - Added a reusable human overview for `overview.md` with common planning, implementation, review, closeout, and reboot-check workflows.
 - Add portable software update tracking, a read-only status checker and a Plan-mode review action with consolidated task-list reporting. Reserve user post-update checks for specific unresolved risks.
 
 #### Development setup
 
-- Added an independent Git setup guide covering core defaults, Delta, safe native word diffs, editors and an optional cross-platform toolbox, linked from general and computer-workspace setup; added a portable word-diff reminder to global instructions.
+- Added an independent Git setup guide covering core defaults, Delta, safe native word diffs, editors and an optional cross-platform toolbox, linked from general and computer-workspace setup.
 - Added a portable PyCharm guide covering Toolbox installation on Ubuntu/macOS, Git staging, language-specific indentation, editing plugins, optional AI integration and project verification, with bundled setup references.
 
 ### Changed
@@ -95,6 +96,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Use the thread name in the recommended Codex terminal title and provide comment-free workspace templates for project settings and Git command rules.
 - Allow workspace and user defaults for private Codex task scratch ahead of the platform default, with a copyable command for consistent UTC names and guidance on cleanup.
+- Ask Codex to track and report Git worktrees and clones it creates, including outside private scratch, and clean up temporary checkouts within the approved scope.
 - In the recommended user-level instructions, use blocking questions in Plan mode and reserve async questions for optional input in Default mode.
 - Recommended high reasoning in both modes across user/project setup and documentation examples, preserving existing explicit choices and noting model support and latency/token costs.
 - Added permissions and command approval mode to the recommended Codex status line, placing usage allowances before token totals while retaining run state and task progress.

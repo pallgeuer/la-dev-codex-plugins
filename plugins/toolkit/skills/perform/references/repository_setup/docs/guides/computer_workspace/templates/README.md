@@ -20,7 +20,7 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 | [Paths inventory](paths.md)                              | paths/README.md, workspace locations and populated topic inventories      |
 | [Workspace checks](checks.md)                            | optional local hooks, table and language checks, and hosted CI            |
 | [Human overview](../computer_workspace_overview.md)      | overview.md, copied verbatim for a new workspace                          |
-| [System](system.md)                                      | system overview, workspace and index                                      |
+| [System](system.md)                                      | host overview, provenance, system index and optional topic guides         |
 | [Software](software.md)                                  | software index and actual application topics                              |
 | [Automation](automation.md)                              | automation context; add helper notes only for actual deployments          |
 | [History](history.md)                                    | history index, populated year index and actual work note                  |
