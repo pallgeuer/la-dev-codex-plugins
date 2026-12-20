@@ -301,10 +301,10 @@ def smoke_sqlite_snapshot(temporary_root):
         writer.execute("INSERT INTO entries VALUES (99)")
         result = snapshots.create_snapshot(source, output, timeout=15)
         assert result.size > 0
+        assert not list(temporary_root.glob("sqlite snapshot*.db-*"))
     with contextlib.closing(sqlite3.connect(output.as_uri() + "?mode=ro", uri=True)) as reader:
         assert reader.execute("PRAGMA journal_mode").fetchone() == ("delete",)
         assert reader.execute("SELECT value FROM entries").fetchall() == [(42,)]
-    assert not list(temporary_root.glob("sqlite snapshot*.db-*"))
 
 
 def smoke_loupe_runner():

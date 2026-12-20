@@ -232,6 +232,63 @@ def test_cancellation_while_busy_preserves_absent_output(database, tmp_path):
     assert_no_stage(tmp_path)
 
 
+def staging_request(database, output):
+    output.touch(mode=0o600)
+    return {
+        "source": str(database),
+        "source_identity": paths.identity(database.stat()),
+        "staging": str(output),
+        "staging_identity": paths.identity(output.stat()),
+        "check": "quick",
+        "limits": snapshots.SnapshotPolicy()._asdict(),
+    }
+
+
+def test_closed_native_staging_can_leave_a_shared_memory_sidecar(database, tmp_path, monkeypatch):
+    output = tmp_path / "staging.sqlite"
+    shm = output.with_name(output.name + "-shm")
+    copy = native.copy
+    verify = native.verify
+
+    def copy_and_leave_shm(*args):
+        copy(*args)
+        shm.touch()
+
+    def verify_and_leave_shm(*args):
+        assert not shm.exists()
+        verify(*args)
+        shm.touch()
+
+    monkeypatch.setattr(native, "copy", copy_and_leave_shm)
+    monkeypatch.setattr(native, "verify", verify_and_leave_shm)
+    assert worker._capture(staging_request(database, output), None)["status"] == "ok"
+    assert not shm.exists()
+    assert read_output(output) == [(42,)]
+
+
+@pytest.mark.parametrize("suffix", ["-wal", "-journal", "-shm"])
+def test_worker_preserves_unexpected_staging_sidecar(database, tmp_path, monkeypatch, suffix):
+    output = tmp_path / "staging.sqlite"
+    retained = output.with_name(output.name + suffix)
+    copy = native.copy
+
+    def copy_and_add_sidecar(*args):
+        copy(*args)
+        if suffix == "-shm":
+            retained.symlink_to(database)
+        else:
+            retained.write_bytes(b"unexpected recovery data")
+
+    monkeypatch.setattr(native, "copy", copy_and_add_sidecar)
+    with pytest.raises(snapshots.SnapshotError, match="sidecar"):
+        worker._capture(staging_request(database, output), None)
+    if suffix == "-shm":
+        assert retained.is_symlink()
+        assert retained.resolve() == database
+    else:
+        assert retained.read_bytes() == b"unexpected recovery data"
+
+
 def test_native_restart_keeps_an_external_commit_consistent(database, tmp_path, monkeypatch):
     output = tmp_path / "staging.sqlite"
     with contextlib.closing(sqlite3.connect(str(database))) as writer:
@@ -239,8 +296,6 @@ def test_native_restart_keeps_an_external_commit_consistent(database, tmp_path, 
         writer.execute("CREATE TABLE large(value)")
         writer.execute("INSERT INTO large VALUES (zeroblob(2097152))")
         writer.commit()
-    output.touch(mode=0o600)
-    initial = output.stat()
     library = native.load()
     step = library.sqlite3_backup_step
     changed = []
@@ -255,15 +310,7 @@ def test_native_restart_keeps_an_external_commit_consistent(database, tmp_path, 
 
     library.sqlite3_backup_step = change_during_step
     monkeypatch.setattr(native, "load", lambda: library)
-    request = {
-        "source": str(database),
-        "source_identity": paths.identity(database.stat()),
-        "staging": str(output),
-        "staging_identity": paths.identity(initial),
-        "check": "quick",
-        "limits": snapshots.SnapshotPolicy()._asdict(),
-    }
-    assert worker._capture(request, None)["status"] == "ok"
+    assert worker._capture(staging_request(database, output), None)["status"] == "ok"
     assert changed
     with contextlib.closing(sqlite3.connect(str(output))) as reader:
         assert reader.execute("SELECT value FROM committed").fetchall() == reader.execute("SELECT value FROM entries").fetchall() == [(77,)]

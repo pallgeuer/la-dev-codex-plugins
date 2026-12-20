@@ -93,9 +93,9 @@ def _capture(request, cancel):
         lib = native.load()
         native.copy(lib, str(reader.path), str(staged.path), budget)
         verified = paths.fingerprint(paths.check_staging(staged, staging_identity))
-        paths.require_empty_family(staged)
+        paths.clear_closed_staging_shm(staged)
         native.verify(lib, str(staged.path), check, budget)
-        paths.require_empty_family(staged)
+        paths.clear_closed_staging_shm(staged)
         size = paths.sync_staging(staged, staging_identity)
         if paths.fingerprint(paths.check_staging(staged, staging_identity)) != verified:
             raise policy.SnapshotError("Staged database changed during validation")

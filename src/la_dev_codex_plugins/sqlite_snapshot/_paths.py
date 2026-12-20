@@ -143,6 +143,21 @@ def require_empty_family(output, main=False):
             raise policy.SnapshotError("Snapshot output or sidecar already exists: {!r}".format(str(output.path) + suffix))
 
 
+def clear_closed_staging_shm(staged):
+    """Discard an owned WAL index left by a closed rollback-mode connection."""
+    staged.verify()
+    for suffix in ("-journal", "-wal"):
+        if staged.stat(suffix) is not None:
+            raise policy.SnapshotError("Unexpected SQLite recovery sidecar: {!r}".format(str(staged.path) + suffix))
+    shm = staged.stat("-shm")
+    if shm is not None:
+        _require_regular(shm, "the staging SQLite shared-memory sidecar")
+        if shm.st_uid != os.getuid() or shm.st_nlink != 1:
+            raise policy.SnapshotError("Expected an owned, single-link staging SQLite shared-memory sidecar")
+        os.unlink(staged.name + "-shm", dir_fd=staged.fd)
+    require_empty_family(staged)
+
+
 def check_staging(staged, expected, empty=False):
     """Verify ownership and the same inode before using or accepting staging."""
     staged.verify()

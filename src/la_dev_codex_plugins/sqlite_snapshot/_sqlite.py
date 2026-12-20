@@ -180,5 +180,6 @@ def verify(lib, destination, check, budget):
     """Reopen the closed standalone file and check it with the same native library."""
     statement = b"PRAGMA quick_check(1)" if check == "quick" else b"PRAGMA integrity_check(1)"
     with _connection(lib, destination, _READONLY, budget) as reader:
+        _expect_row(lib, reader, b"PRAGMA main.journal_mode", b"delete", budget)
         _expect_row(lib, reader, statement, b"ok", budget)
     budget.check()
