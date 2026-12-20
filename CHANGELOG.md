@@ -33,6 +33,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+#### Python package
+
+- Add `la-dev-directory-checksums` and a Python API for portable directory manifests, live verification, and offline comparison.
+
 #### Markdown tables
 
 - Add opt-in Markdown table row sorting by one or more columns, including numeric, date, and workspace path comparisons.

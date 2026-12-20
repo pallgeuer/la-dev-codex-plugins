@@ -5,6 +5,7 @@
 The Python distribution installs three commands:
 
 - `codex-perform`, a standalone launcher for actions configured by the marketplace's Toolkit plugin.
+- `la-dev-directory-checksums`, a portable directory manifest tool for baseline creation, live verification, and offline comparison.
 - `la-dev-markdown-tables`, a canonical Markdown pipe-table formatter and checker.
 - `la-dev-release-checksums`, a deterministic, failure-safe SHA-256 manifest generator.
 
@@ -19,13 +20,14 @@ python3 -m venv /PATH/TO/VENV
 source /PATH/TO/VENV/bin/activate
 python -m pip install la-dev-codex-plugins
 codex-perform --version
+la-dev-directory-checksums --version
 la-dev-markdown-tables --version
 la-dev-release-checksums --version
 ```
 
 The command is available while the virtual environment is active. It always uses that environment's Python interpreter and restarts it in isolated mode before importing the package, so the caller's current directory, `PYTHONPATH`, and user site-packages cannot replace the installed launcher.
 
-The published pure-Python wheel supports Python 3.6 through current Python releases. The base install has no mandatory dependencies; Codex Perform, Markdown tables, and release checksums use only the Python standard library. On an older Python installation, use `--only-binary=:all:` if you want installation to fail rather than fall back to building the source distribution:
+The published pure-Python wheel supports Python 3.6 through current Python releases. The base install has no mandatory dependencies; Codex Perform, Markdown tables, and both checksum tools use only the Python standard library. On an older Python installation, use `--only-binary=:all:` if you want installation to fail rather than fall back to building the source distribution:
 
 ```bash
 python -m pip install --only-binary=:all: la-dev-codex-plugins
@@ -45,6 +47,7 @@ Detailed documentation:
 - [Codex Perform](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md)
 - [Markdown tables](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/markdown_tables.md)
 - [Pytest working-directory isolation](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/pytest_isolation.md)
+- [Directory checksum manifests](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/directory_checksums.md)
 - [Release checksums](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/release_checksums.md)
 - [Changelog](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/CHANGELOG.md)
 
