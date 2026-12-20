@@ -59,6 +59,8 @@ Use this list to find existing automation by task. Link to each tool's owning gu
 
 ## Conditional reusable tool entries
 
+If a qualified version of the upstream Python distribution includes `la-dev-sqlite-snapshot`, add a reusable tool entry for making coherent copies of individual SQLite databases. Link to the SQLite snapshots guide at that version or verified development commit. State how this workspace can invoke the tool and link any existing local backup policy separately.
+
 If a qualified version of the upstream Python distribution includes `la-dev-directory-checksums`, add a reusable tool entry for recording and comparing directory trees. Link to the Directory checksum manifests guide at that version or verified development commit. State how this workspace can invoke the tool.
 
 Add only the entries whose workspace files are present. Link to the workspace's inventory sort procedure when its sort hooks are configured.

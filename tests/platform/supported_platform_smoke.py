@@ -283,6 +283,30 @@ def smoke_directory_checksums(temporary_root):
     assert checksums.compare_manifests(first, second).matches
 
 
+def smoke_sqlite_snapshot(temporary_root):
+    """Capture committed WAL data as a standalone rollback-journal database."""
+    sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
+    try:
+        snapshots = importlib.import_module("la_dev_codex_plugins.sqlite_snapshot")
+    finally:
+        sys.path.pop(0)
+    source = temporary_root / "sqlite source #?.db"
+    output = temporary_root / "sqlite snapshot #?.db"
+    with contextlib.closing(sqlite3.connect(str(source))) as writer:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        writer.execute("PRAGMA wal_autocheckpoint=0")
+        writer.execute("CREATE TABLE entries(value)")
+        writer.execute("INSERT INTO entries VALUES (42)")
+        writer.commit()
+        writer.execute("INSERT INTO entries VALUES (99)")
+        result = snapshots.create_snapshot(source, output, timeout=15)
+        assert result.size > 0
+    with contextlib.closing(sqlite3.connect(output.as_uri() + "?mode=ro", uri=True)) as reader:
+        assert reader.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+        assert reader.execute("SELECT value FROM entries").fetchall() == [(42,)]
+    assert not list(temporary_root.glob("sqlite snapshot*.db-*"))
+
+
 def smoke_loupe_runner():
     """Exercise Loupe's Bash launch, native exit observation, and JSON capture."""
     runner = load_module("supported_platform_loupe_runner", LOUPE_RUNNER)
@@ -388,6 +412,7 @@ def main():
         smoke_bounded_process(environment)
         smoke_release_checksums(temporary_root)
         smoke_directory_checksums(temporary_root)
+        smoke_sqlite_snapshot(temporary_root)
         smoke_deployment_receipt(environment, temporary_root)
         smoke_loupe_runner()
         smoke_completion_sound(environment, temporary_root)

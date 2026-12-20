@@ -2,12 +2,13 @@
 
 `la-dev-codex-plugins` supplies dependency-free Python command-line tooling and reusable development utilities from the [Language-Agnostic Development Codex Plugins](https://github.com/pallgeuer/la-dev-codex-plugins) repository.
 
-The Python distribution installs three commands:
+The Python distribution installs five commands:
 
 - `codex-perform`, a standalone launcher for actions configured by the marketplace's Toolkit plugin.
 - `la-dev-directory-checksums`, a portable directory manifest tool for baseline creation, live verification, and offline comparison.
 - `la-dev-markdown-tables`, a canonical Markdown pipe-table formatter and checker.
 - `la-dev-release-checksums`, a deterministic, failure-safe SHA-256 manifest generator.
+- `la-dev-sqlite-snapshot`, a coherent standalone copy of a live SQLite database.
 
 It also contains an explicitly loaded pytest-isolation plugin. The distribution does not install Codex, the marketplace, any Codex plugin, or the Toolkit action runtime and assets.
 
@@ -23,11 +24,12 @@ codex-perform --version
 la-dev-directory-checksums --version
 la-dev-markdown-tables --version
 la-dev-release-checksums --version
+la-dev-sqlite-snapshot --version
 ```
 
 The command is available while the virtual environment is active. It always uses that environment's Python interpreter and restarts it in isolated mode before importing the package, so the caller's current directory, `PYTHONPATH`, and user site-packages cannot replace the installed launcher.
 
-The published pure-Python wheel supports Python 3.6 through current Python releases. The base install has no mandatory dependencies; Codex Perform, Markdown tables, and both checksum tools use only the Python standard library. On an older Python installation, use `--only-binary=:all:` if you want installation to fail rather than fall back to building the source distribution:
+The published pure-Python wheel supports Python 3.6 through current Python releases. The base install has no mandatory dependencies. The bundled commands use only the Python standard library. SQLite snapshots also use the system SQLite library. On an older Python installation, use `--only-binary=:all:` if you want installation to fail rather than fall back to building the source distribution:
 
 ```bash
 python -m pip install --only-binary=:all: la-dev-codex-plugins
@@ -49,6 +51,7 @@ Detailed documentation:
 - [Pytest working-directory isolation](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/pytest_isolation.md)
 - [Directory checksum manifests](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/directory_checksums.md)
 - [Release checksums](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/release_checksums.md)
+- [SQLite snapshots](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/sqlite_snapshot.md)
 - [Changelog](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/CHANGELOG.md)
 
 ## Install the Toolkit plugin separately
