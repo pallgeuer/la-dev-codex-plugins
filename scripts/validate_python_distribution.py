@@ -38,11 +38,19 @@ PACKAGE_FILES = {
     "la_dev_codex_plugins/release_checksums/__init__.py",
     "la_dev_codex_plugins/release_checksums/cli.py",
     "la_dev_codex_plugins/release_checksums/core.py",
+    "la_dev_codex_plugins/sqlite_snapshot/__init__.py",
+    "la_dev_codex_plugins/sqlite_snapshot/_paths.py",
+    "la_dev_codex_plugins/sqlite_snapshot/_policy.py",
+    "la_dev_codex_plugins/sqlite_snapshot/_sqlite.py",
+    "la_dev_codex_plugins/sqlite_snapshot/_worker.py",
+    "la_dev_codex_plugins/sqlite_snapshot/cli.py",
+    "la_dev_codex_plugins/sqlite_snapshot/core.py",
 }
 CONSOLE_SCRIPTS = {
     "la-dev-directory-checksums": "la_dev_codex_plugins.directory_checksums.cli:main",
     "la-dev-markdown-tables": "la_dev_codex_plugins.markdown_tables.cli:main",
     "la-dev-release-checksums": "la_dev_codex_plugins.release_checksums.cli:main",
+    "la-dev-sqlite-snapshot": "la_dev_codex_plugins.sqlite_snapshot.cli:main",
 }
 OPTIONAL_REQUIREMENTS = {
     'pytest>=7.0.1; extra == "dev"',

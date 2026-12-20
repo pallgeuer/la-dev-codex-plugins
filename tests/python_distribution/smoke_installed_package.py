@@ -2,12 +2,14 @@
 """Dependency-free smoke checks for an installed Python distribution."""
 
 import argparse
+import contextlib
 import hashlib
 import importlib.util
 import json
 import os
 import pathlib
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -107,7 +109,21 @@ def smoke_reusable_tools(expected_version):
         run([checksums, "create", str(tree), str(saved)])
         run([checksums, "compare", str(baseline), str(saved)])
 
-    for name in ("la-dev-directory-checksums", "la-dev-markdown-tables", "la-dev-release-checksums"):
+        source_db = pathlib.Path(temporary_directory) / "source.sqlite"
+        snapshot_db = pathlib.Path(temporary_directory) / "snapshot.sqlite"
+        with contextlib.closing(sqlite3.connect(str(source_db))) as db:
+            db.execute("CREATE TABLE entry(value)")
+            db.execute("INSERT INTO entry VALUES (42)")
+            db.commit()
+        snapshot_command = shutil.which("la-dev-sqlite-snapshot")
+        if snapshot_command is None:
+            raise AssertionError("la-dev-sqlite-snapshot is missing from PATH")
+        run([snapshot_command, str(source_db), str(snapshot_db)])
+        with contextlib.closing(sqlite3.connect(snapshot_db.as_uri() + "?mode=ro", uri=True)) as db:
+            if db.execute("SELECT value FROM entry").fetchall() != [(42,)]:
+                raise AssertionError("Unexpected content in the installed command's snapshot")
+
+    for name in ("la-dev-directory-checksums", "la-dev-markdown-tables", "la-dev-release-checksums", "la-dev-sqlite-snapshot"):
         executable = shutil.which(name)
         if executable is None:
             raise AssertionError("{} is not available on PATH".format(name))

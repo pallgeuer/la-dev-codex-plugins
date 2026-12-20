@@ -57,7 +57,7 @@ def test_setup_declares_dependency_free_python36_package_and_script():
     assert not parser["options"]["install_requires"].strip()
     assert parser["options"]["scripts"].split() == ["package_scripts/codex-perform"]
     assert dict(parser.items("options.entry_points")) == {
-        "console_scripts": "\nla-dev-directory-checksums = la_dev_codex_plugins.directory_checksums.cli:main\nla-dev-markdown-tables = la_dev_codex_plugins.markdown_tables.cli:main\nla-dev-release-checksums = la_dev_codex_plugins.release_checksums.cli:main",
+        "console_scripts": "\nla-dev-directory-checksums = la_dev_codex_plugins.directory_checksums.cli:main\nla-dev-markdown-tables = la_dev_codex_plugins.markdown_tables.cli:main\nla-dev-release-checksums = la_dev_codex_plugins.release_checksums.cli:main\nla-dev-sqlite-snapshot = la_dev_codex_plugins.sqlite_snapshot.cli:main",
     }
     assert dict(parser.items("options.extras_require")) == {
         "dev": "\npytest>=7.0.1",

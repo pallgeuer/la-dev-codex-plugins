@@ -36,6 +36,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Python package
 
 - Add `la-dev-directory-checksums` and a Python API for portable directory manifests, live verification, and offline comparison.
+- Add `la-dev-sqlite-snapshot` and a Python API for verified single-file SQLite snapshots.
 
 #### Markdown tables
 
