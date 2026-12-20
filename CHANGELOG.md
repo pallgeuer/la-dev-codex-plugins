@@ -43,6 +43,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
+- Add reusable automation record templates and an optional helper to prepare and verify deployment receipts for user-owned copies. The helper rejects repeated mode options, malformed receipts, and receipts that change during verification. Offer an optional standard-library suite for checking the workspace copy.
+- Add a task-based index for finding existing workspace tools and helpers.
 - Standardize the host overview used before system changes and provide system record templates with durable layout, maintenance and cleanup guidance.
 - Add opt-in workspace templates for path inventory checks, CI, Markdown formatting, and Python and shell checks.
 - Added a reusable human overview for `overview.md` with common planning, implementation, review, closeout, and reboot-check workflows.
@@ -54,6 +56,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Added a portable PyCharm guide covering Toolbox installation on Ubuntu/macOS, Git staging, language-specific indentation, editing plugins, optional AI integration and project verification, with bundled setup references.
 
 ### Changed
+
+#### Computer workspace
+
+- Align workspace configuration and automation guides on ownership, activation, record formatting and deployment verification.
+- Group multi-file workspace helpers with their dedicated tests and include empty or cache-only automation directories in spring-clean review.
 
 #### Development checks
 

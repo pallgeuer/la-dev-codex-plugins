@@ -313,6 +313,23 @@ def smoke_completion_sound(environment, temporary_root):
     assert run([*command, "{}"], environment) == ""
 
 
+def smoke_deployment_receipt(environment, temporary_root):
+    """Check receipt preparation and the optional workspace test suite."""
+    verifier = TOOLKIT_ROOT / "skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/verify-deployment/verify-deployment.py"
+    target = temporary_root / "receipt target"
+    content = b"deployment fixture"
+    target.write_bytes(content)
+    target.chmod(0o600)
+    receipt = temporary_root / "receipt.json"
+    candidate = run([sys.executable, "-B", str(verifier), "--candidate", str(target)], environment)
+    assert json.loads(candidate) == {"version": 1, "files": [{"path": str(target), "mode": 0o600, "sha256": hashlib.sha256(content).hexdigest()}]}
+    receipt.write_text(candidate, encoding="utf-8")
+    result = run([sys.executable, "-B", str(verifier), "--receipt", str(receipt)], environment)
+    assert json.loads(result) == {"matches": True, "changed": []}
+    suite = verifier.with_name("test_verify_deployment.py")
+    run([sys.executable, "-B", str(suite)], dict(environment, TMPDIR=str(temporary_root)))
+
+
 def main():
     """Run every dependency-free supported-platform smoke check."""
     if sys.version_info < (3, 6):
@@ -337,6 +354,7 @@ def main():
         smoke_watch(environment, temporary_root)
         smoke_bounded_process(environment)
         smoke_release_checksums(temporary_root)
+        smoke_deployment_receipt(environment, temporary_root)
         smoke_loupe_runner()
         smoke_completion_sound(environment, temporary_root)
     print("Supported-platform smoke checks passed on {} with Python {}.{}.{}.".format(sys.platform, *sys.version_info[:3]))

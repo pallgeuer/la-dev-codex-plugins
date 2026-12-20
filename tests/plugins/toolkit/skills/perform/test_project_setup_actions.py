@@ -45,6 +45,8 @@ SETUP_RESOURCES = (
     "docs/guides/computer_workspace/templates/automation/scripts/software-updates/README.md",
     "docs/guides/computer_workspace/templates/automation/scripts/spring-clean/status.py",
     "docs/guides/computer_workspace/templates/automation/scripts/spring-clean/README.md",
+    "docs/guides/computer_workspace/templates/automation/scripts/verify-deployment/test_verify_deployment.py",
+    "docs/guides/computer_workspace/templates/automation/scripts/verify-deployment/verify-deployment.py",
     "docs/guides/computer_workspace/computer_workspace_maintainer.md",
     "docs/guides/codex_notifications.md",
     "docs/guides/repository_setup/project_setup_agnostic.md",
