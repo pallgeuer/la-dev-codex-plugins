@@ -250,6 +250,39 @@ def smoke_release_checksums(temporary_root):
     assert artifact.read_bytes() == alias_output.read_bytes() == artifact_data
 
 
+def smoke_directory_checksums(temporary_root):
+    """Exercise the portable directory scanner, manifest codec, and saved comparison."""
+    sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
+    try:
+        checksums = importlib.import_module("la_dev_codex_plugins.directory_checksums")
+    finally:
+        sys.path.pop(0)
+    root = temporary_root / "checksum-tree"
+    root.mkdir()
+    folder = root / "empty"
+    folder.mkdir()
+    excluded = root / ".skip"
+    excluded.mkdir()
+    (excluded / "untracked").touch()
+    target = root / os.fsdecode(b"caf\xc3\xa9")
+    target.write_bytes(b"fixture")
+    (root / "link").symlink_to("missing")
+    first = temporary_root / "tree-before.jsonl.gz"
+    second = temporary_root / "tree-after.jsonl.gz"
+    summary = checksums.create_manifest(root, first, exclude_dir_names=(".skip",), jobs=2)
+    assert (summary.files, summary.directories, summary.symlinks, summary.bytes) == (1, 1, 1, 7)
+    assert checksums.verify_manifest(root, first).matches
+    target.write_bytes(b"changed")
+    differences = []
+    changes = checksums.verify_manifest(root, first, jobs=2, on_difference=differences.append)
+    assert (changes.added, changes.missing, changes.changed) == (0, 0, 1)
+    assert [entry.path for entry in differences] == ["caf\u00e9"]
+    checksums.create_manifest(root, second, exclude_dir_names=(".skip",))
+    assert checksums.compare_manifests(first, second) == changes
+    checksums.create_manifest(root, first, exclude_dir_names=(".skip",), replace=True)
+    assert checksums.compare_manifests(first, second).matches
+
+
 def smoke_loupe_runner():
     """Exercise Loupe's Bash launch, native exit observation, and JSON capture."""
     runner = load_module("supported_platform_loupe_runner", LOUPE_RUNNER)
@@ -354,6 +387,7 @@ def main():
         smoke_watch(environment, temporary_root)
         smoke_bounded_process(environment)
         smoke_release_checksums(temporary_root)
+        smoke_directory_checksums(temporary_root)
         smoke_deployment_receipt(environment, temporary_root)
         smoke_loupe_runner()
         smoke_completion_sound(environment, temporary_root)

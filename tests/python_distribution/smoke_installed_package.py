@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 import la_dev_codex_plugins
+import la_dev_codex_plugins.directory_checksums as directory_checksums
 import la_dev_codex_plugins.markdown_tables as markdown_tables
 import la_dev_codex_plugins.pytest_isolation as pytest_isolation
 import la_dev_codex_plugins.release_checksums as release_checksums
@@ -90,7 +91,23 @@ def smoke_reusable_tools(expected_version):
         if release_checksums.generate_sha256_manifest(artifact) != expected_manifest:
             raise AssertionError("Release checksum library returned unexpected manifest text")
 
-    for name in ("la-dev-markdown-tables", "la-dev-release-checksums"):
+        tree = pathlib.Path(temporary_directory) / "tree"
+        tree.mkdir()
+        (tree / "one").write_bytes(b"fixture")
+        (tree / "link").symlink_to("missing")
+        baseline = pathlib.Path(temporary_directory) / "tree.jsonl.gz"
+        saved = pathlib.Path(temporary_directory) / "saved.jsonl.gz"
+        summary = directory_checksums.create_manifest(tree, baseline, jobs=2)
+        if (summary.files, summary.symlinks) != (1, 1):
+            raise AssertionError("Directory checksum library returned unexpected entry counts")
+        checksums = shutil.which("la-dev-directory-checksums")
+        if checksums is None:
+            raise AssertionError("la-dev-directory-checksums is missing from PATH")
+        run([checksums, "verify", str(tree), str(baseline)])
+        run([checksums, "create", str(tree), str(saved)])
+        run([checksums, "compare", str(baseline), str(saved)])
+
+    for name in ("la-dev-directory-checksums", "la-dev-markdown-tables", "la-dev-release-checksums"):
         executable = shutil.which(name)
         if executable is None:
             raise AssertionError("{} is not available on PATH".format(name))

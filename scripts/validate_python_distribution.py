@@ -18,6 +18,13 @@ PACKAGE_FILES = {
     "la_dev_codex_plugins/codex_perform/_output.py",
     "la_dev_codex_plugins/codex_perform/_runtime.py",
     "la_dev_codex_plugins/codex_perform/cli.py",
+    "la_dev_codex_plugins/directory_checksums/__init__.py",
+    "la_dev_codex_plugins/directory_checksums/_files.py",
+    "la_dev_codex_plugins/directory_checksums/_manifest.py",
+    "la_dev_codex_plugins/directory_checksums/_models.py",
+    "la_dev_codex_plugins/directory_checksums/_scan.py",
+    "la_dev_codex_plugins/directory_checksums/cli.py",
+    "la_dev_codex_plugins/directory_checksums/core.py",
     "la_dev_codex_plugins/markdown_tables/__init__.py",
     "la_dev_codex_plugins/markdown_tables/cli.py",
     "la_dev_codex_plugins/markdown_tables/files.py",
@@ -33,6 +40,7 @@ PACKAGE_FILES = {
     "la_dev_codex_plugins/release_checksums/core.py",
 }
 CONSOLE_SCRIPTS = {
+    "la-dev-directory-checksums": "la_dev_codex_plugins.directory_checksums.cli:main",
     "la-dev-markdown-tables": "la_dev_codex_plugins.markdown_tables.cli:main",
     "la-dev-release-checksums": "la_dev_codex_plugins.release_checksums.cli:main",
 }
