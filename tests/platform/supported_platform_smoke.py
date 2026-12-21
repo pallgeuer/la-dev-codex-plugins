@@ -306,6 +306,27 @@ def smoke_sqlite_snapshot(temporary_root):
         assert reader.execute("PRAGMA journal_mode").fetchone() == ("delete",)
         assert reader.execute("SELECT value FROM entries").fetchall() == [(42,)]
 
+    def compare(left, right):
+        return (left > right) - (left < right)
+
+    with contextlib.closing(sqlite3.connect(str(source))) as writer:
+        writer.create_collation("smoke_collation", compare)
+        writer.execute("CREATE TABLE names(value TEXT COLLATE smoke_collation)")
+        writer.execute("CREATE INDEX smoke_names ON names(value)")
+        writer.execute("INSERT INTO names VALUES ('snapshot')")
+        writer.commit()
+    candidate = temporary_root / "sqlite-limited.db"
+    candidate.touch(mode=0o600)
+    identity = candidate.stat()
+    limits = snapshots.SnapshotPolicy(timeout=15)
+    result = snapshots.capture_into_empty(source, candidate, expected_identity=(identity.st_dev, identity.st_ino), limits=limits, allow_missing_collation="smoke_collation")
+    assert result.check is None
+    assert not list(temporary_root.glob("sqlite-limited.db-*"))
+    with contextlib.closing(sqlite3.connect(candidate.as_uri() + "?mode=ro", uri=True)) as reader:
+        reader.create_collation("smoke_collation", compare)
+        assert reader.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert reader.execute("SELECT value FROM names").fetchall() == [("snapshot",)]
+
 
 def smoke_loupe_runner():
     """Exercise Loupe's Bash launch, native exit observation, and JSON capture."""

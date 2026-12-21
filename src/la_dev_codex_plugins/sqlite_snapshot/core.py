@@ -64,13 +64,15 @@ def create_snapshot(source, output, *, timeout=120.0, check="quick", cancel=None
 
 
 @_operation
-def capture_into_empty(source, staging, *, expected_identity, limits=_DEFAULT_LIMITS, check="quick", cancel=None):
+def capture_into_empty(source, staging, *, expected_identity, limits=_DEFAULT_LIMITS, check="quick", cancel=None, allow_missing_collation=None):
     """Capture into a caller-owned empty 0600 file in a private directory.
 
     The caller supplies its (device, inode), owns cleanup on failure, and
     publishes the file only after this function returns successfully.
+    If validation preparation reports the exact name in allow_missing_collation,
+    the accepted copy has result.check set to None.
     """
-    budget = policy.Budget(limits, check, cancel)
+    budget = policy.Budget(limits, check, cancel, allow_missing_collation)
     if not isinstance(expected_identity, (tuple, list)) or len(expected_identity) != 2 or any(type(value) is not int or value < 0 for value in expected_identity):
         raise policy.SnapshotError("Expected the staging device and inode as two nonnegative integers")
     seeded = tuple(expected_identity)
@@ -81,4 +83,4 @@ def capture_into_empty(source, staging, *, expected_identity, limits=_DEFAULT_LI
             raise policy.SnapshotError("Caller staging directory must be owned and mode 0700")
         budget.check()
         accepted = _capture(reader, original, staged, seeded, check, budget)
-        return policy.SnapshotResult(staged.path, accepted.size, check)
+        return policy.SnapshotResult(staged.path, accepted.size, check if accepted.verified else None)

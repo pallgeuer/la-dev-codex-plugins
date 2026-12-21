@@ -1,6 +1,7 @@
 """SQLite snapshot behavior and publication regressions."""
 
 import contextlib
+import json
 import os
 import signal
 import sqlite3
@@ -9,6 +10,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
@@ -241,6 +243,7 @@ def staging_request(database, output):
         "staging_identity": paths.identity(output.stat()),
         "check": "quick",
         "limits": snapshots.SnapshotPolicy()._asdict(),
+        "allow_missing_collation": None,
     }
 
 
@@ -256,8 +259,9 @@ def test_closed_native_staging_can_leave_a_shared_memory_sidecar(database, tmp_p
 
     def verify_and_leave_shm(*args):
         assert not shm.exists()
-        verify(*args)
+        verified = verify(*args)
         shm.touch()
+        return verified
 
     monkeypatch.setattr(native, "copy", copy_and_leave_shm)
     monkeypatch.setattr(native, "verify", verify_and_leave_shm)
@@ -314,6 +318,84 @@ def test_native_restart_keeps_an_external_commit_consistent(database, tmp_path, 
     assert changed
     with contextlib.closing(sqlite3.connect(str(output))) as reader:
         assert reader.execute("SELECT value FROM committed").fetchall() == reader.execute("SELECT value FROM entries").fetchall() == [(77,)]
+
+
+@pytest.mark.parametrize("check", ["quick", "full"])
+def test_staging_accepts_only_the_named_missing_collation(database, tmp_path, check):
+    with contextlib.closing(sqlite3.connect(str(database))) as db:
+        db.create_collation("example_collation", lambda a, b: (a > b) - (a < b))
+        db.execute("CREATE TABLE custom(value TEXT COLLATE example_collation)")
+        db.execute("CREATE INDEX custom_order ON custom(value)")
+        db.execute("INSERT INTO custom VALUES ('place')")
+        db.commit()
+    standalone = tmp_path / "standalone.sqlite"
+    with pytest.raises(snapshots.SnapshotError, match="example_collation"):
+        snapshots.create_snapshot(database, standalone, check=check)
+    assert not standalone.exists()
+    assert_no_stage(tmp_path)
+
+    for allowed in ("another", "example", "example_collation_suffix", "EXAMPLE_COLLATION"):
+        wrong = tmp_path / ("wrong-" + allowed + ".sqlite")
+        wrong.touch(mode=0o600)
+        with pytest.raises(snapshots.SnapshotError, match="example_collation"):
+            snapshots.capture_into_empty(database, wrong, expected_identity=paths.identity(wrong.stat()), check=check, allow_missing_collation=allowed)
+
+    accepted = tmp_path / "accepted.sqlite"
+    accepted.touch(mode=0o600)
+    result = snapshots.capture_into_empty(database, accepted, expected_identity=paths.identity(accepted.stat()), check=check, allow_missing_collation="example_collation")
+    assert result.path == accepted
+    assert result.size == accepted.stat().st_size
+    assert result.check is None
+    assert not list(tmp_path.glob("accepted.sqlite-*"))
+    with contextlib.closing(sqlite3.connect(accepted.as_uri() + "?mode=ro", uri=True)) as reader:
+        reader.create_collation("example_collation", lambda a, b: (a > b) - (a < b))
+        assert reader.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert reader.execute("SELECT value FROM custom").fetchall() == [("place",)]
+
+
+def test_collation_exception_preserves_success(database, tmp_path):
+    accepted = tmp_path / "accepted.sqlite"
+    accepted.touch(mode=0o600)
+    result = snapshots.capture_into_empty(database, accepted, expected_identity=paths.identity(accepted.stat()), allow_missing_collation="example_collation")
+    assert result.check == "quick"
+
+
+@pytest.mark.parametrize("check", ["quick", "full"])
+def test_collation_exception_rejects_an_integrity_error_row(database, tmp_path, check):
+    pragma = "quick_check" if check == "quick" else "integrity_check"
+    with contextlib.closing(sqlite3.connect(str(database))) as db:
+        db.execute("CREATE TABLE duplicate(value)")
+        db.execute("PRAGMA writable_schema=ON")
+        db.execute("UPDATE sqlite_master SET rootpage=(SELECT rootpage FROM sqlite_master WHERE name='entries') WHERE name='duplicate'")
+        db.commit()
+    with contextlib.closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as db:
+        assert db.execute("PRAGMA main.journal_mode").fetchone() == ("delete",)
+        row = db.execute("PRAGMA " + pragma + "(1)").fetchone()
+        assert row
+        assert row != ("ok",)
+
+    bad = tmp_path / "bad.sqlite"
+    bad.touch(mode=0o600)
+    with pytest.raises(snapshots.SnapshotError, match=pragma):
+        snapshots.capture_into_empty(database, bad, expected_identity=paths.identity(bad.stat()), check=check, allow_missing_collation="example_collation")
+
+
+@pytest.mark.parametrize("verification", [{}, {"verified": False}, {"verified": 0}, {"verified": 1}, {"verified": None}, {"verified": "false"}])
+def test_strict_snapshot_refuses_invalid_worker_confirmation(database, tmp_path, monkeypatch, verification):
+    result = {"status": "ok", "size": 1, "fingerprint": [0] * 6 + [1, 0, 0]}
+    result.update(verification)
+    process = mock.MagicMock()
+    process.__enter__.return_value = process
+    process.communicate.return_value = (json.dumps(result).encode("ascii"), None)
+    process.returncode = 0
+    monkeypatch.setattr(worker.subprocess, "Popen", mock.Mock(return_value=process))
+
+    output = tmp_path / "strict.sqlite"
+    with pytest.raises(snapshots.SnapshotError) as failure:
+        snapshots.create_snapshot(database, output)
+    assert isinstance(failure.value.__cause__, (KeyError, ValueError))
+    assert not output.exists()
+    assert_no_stage(tmp_path)
 
 
 def test_caller_sqlite_exclusive_lock_survives_snapshot_attempt(database, tmp_path):

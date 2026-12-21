@@ -33,19 +33,28 @@ _ERRORS = {"busy": policy.SnapshotBusy, "timeout": policy.SnapshotTimeout, "canc
 
 
 class Accepted(NamedTuple):
-    """The verified staging-file size and fingerprint returned by the worker."""
+    """Size, fingerprint and validation result from closed, synced staging."""
 
     size: int
     fingerprint: tuple
+    verified: bool
 
 
 def run(source, source_identity, staged, staging_identity, check, budget):
     """Capture in an exec'd process, keeping SQLite away from the caller's locks."""
     limits = budget.policy._asdict()
     limits["timeout"] = budget.remaining()
-    request = json.dumps({"source": str(source.path), "source_identity": source_identity, "staging": str(staged.path), "staging_identity": staging_identity, "check": check, "limits": limits}).encode(
-        "ascii"
-    )
+    request = json.dumps(
+        {
+            "source": str(source.path),
+            "source_identity": source_identity,
+            "staging": str(staged.path),
+            "staging_identity": staging_identity,
+            "check": check,
+            "limits": limits,
+            "allow_missing_collation": budget.allow_missing_collation,
+        }
+    ).encode("ascii")
     root = pathlib.Path(__file__).absolute().parents[2]
     with subprocess.Popen([sys.executable, "-I", "-B", "-c", _BOOTSTRAP, str(root)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True) as process:
         try:
@@ -69,7 +78,9 @@ def run(source, source_identity, staged, staging_identity, check, budget):
         if result.get("status") == "ok":
             state = result["fingerprint"]
             if len(state) == 9 and all(type(value) is int for value in state) and type(result["size"]) is int and state[6] == result["size"] and result["size"] > 0:
-                return Accepted(result["size"], tuple(state))
+                verified = result["verified"]
+                if verified is True or (verified is False and budget.allow_missing_collation is not None):
+                    return Accepted(result["size"], tuple(state), verified)
             raise ValueError("invalid accepted file identity")
         error_type = _ERRORS[result["status"]]
         message = result["message"]
@@ -82,7 +93,7 @@ def run(source, source_identity, staged, staging_identity, check, budget):
 
 def _capture(request, cancel):
     check = request["check"]
-    budget = policy.Budget(policy.SnapshotPolicy(**request["limits"]), check, cancel)
+    budget = policy.Budget(policy.SnapshotPolicy(**request["limits"]), check, cancel, request["allow_missing_collation"])
     source_identity = tuple(request["source_identity"])
     staging_identity = tuple(request["staging_identity"])
     with paths.location(request["source"], budget) as reader, paths.location(request["staging"], budget) as staged:
@@ -92,16 +103,16 @@ def _capture(request, cancel):
         paths.require_empty_family(staged)
         lib = native.load()
         native.copy(lib, str(reader.path), str(staged.path), budget)
-        verified = paths.fingerprint(paths.check_staging(staged, staging_identity))
+        fingerprint = paths.fingerprint(paths.check_staging(staged, staging_identity))
         paths.clear_closed_staging_shm(staged)
-        native.verify(lib, str(staged.path), check, budget)
+        verified = native.verify(lib, str(staged.path), check, budget)
         paths.clear_closed_staging_shm(staged)
         size = paths.sync_staging(staged, staging_identity)
-        if paths.fingerprint(paths.check_staging(staged, staging_identity)) != verified:
+        if paths.fingerprint(paths.check_staging(staged, staging_identity)) != fingerprint:
             raise policy.SnapshotError("Staged database changed during validation")
         paths.verify_source(reader, source_identity)
         budget.check()
-        return {"status": "ok", "size": size, "fingerprint": verified}
+        return {"status": "ok", "size": size, "fingerprint": fingerprint, "verified": verified}
 
 
 def main():

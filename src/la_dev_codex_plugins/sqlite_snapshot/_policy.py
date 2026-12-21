@@ -2,6 +2,7 @@
 
 import contextlib
 import math
+import re
 import signal
 import threading
 import time
@@ -40,11 +41,11 @@ class SnapshotPolicy(NamedTuple):
 
 
 class SnapshotResult(NamedTuple):
-    """Accepted path, file size and completed validation mode."""
+    """Accepted path, size and validation mode, or None for an allowed limitation."""
 
     path: Path
     size: int
-    check: str
+    check: Optional[str]
 
 
 def _seconds(value, allow_zero=False):
@@ -57,9 +58,9 @@ def _seconds(value, allow_zero=False):
 
 
 class Budget:
-    """One monotonic deadline for capture, validation and pre-publication work."""
+    """Deadline, cancellation and staging validation policy for one capture."""
 
-    def __init__(self, policy, check, cancel):
+    def __init__(self, policy, check, cancel, allow_missing_collation=None):
         if check not in ("quick", "full"):
             raise SnapshotError("Expected quick or full snapshot validation")
         if not isinstance(policy, SnapshotPolicy) or not _seconds(policy.timeout) or not _seconds(policy.retry_delay, allow_zero=True):
@@ -69,7 +70,10 @@ class Budget:
                 raise SnapshotError("Retry limits must be nonnegative integers or None")
         if type(policy.retry_initialization) is not bool:
             raise SnapshotError("Initialization retry policy must be a boolean")
+        if allow_missing_collation is not None and (not isinstance(allow_missing_collation, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,128}", allow_missing_collation)):
+            raise SnapshotError("Expected a collation name with 1 to 128 ASCII letters, digits or underscores")
         self.policy = policy
+        self.allow_missing_collation = allow_missing_collation
         self.cancel = cancel
         self.deadline = time.monotonic() + policy.timeout
 
