@@ -10,7 +10,7 @@ The Python distribution installs five commands:
 - `la-dev-release-checksums`, a deterministic, failure-safe SHA-256 manifest generator.
 - `la-dev-sqlite-snapshot`, a coherent standalone copy of a live SQLite database.
 
-It also contains an explicitly loaded pytest-isolation plugin. The distribution does not install Codex, the marketplace, any Codex plugin, or the Toolkit action runtime and assets.
+The package also provides the `argparse_completion` Python API and an explicitly loaded pytest-isolation plugin. The distribution does not install Codex, the marketplace, any Codex plugin, or the Toolkit action runtime and assets.
 
 ## Install in a virtual environment
 
@@ -52,6 +52,7 @@ Detailed documentation:
 - [Directory checksum manifests](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/directory_checksums.md)
 - [Release checksums](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/release_checksums.md)
 - [SQLite snapshots](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/sqlite_snapshot.md)
+- [Bash completion for argparse](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/python_package/argparse_completion.md)
 - [Changelog](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/CHANGELOG.md)
 
 ## Install the Toolkit plugin separately

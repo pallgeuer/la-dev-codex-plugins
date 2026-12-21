@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Dependency-free smoke checks for supported operating systems and Python 3.6+."""
 
+import argparse
 import contextlib
 import hashlib
 import importlib.util
@@ -453,6 +454,32 @@ def smoke_deployment_receipt(environment, temporary_root):
     run([sys.executable, "-B", str(suite)], dict(environment, TMPDIR=str(temporary_root)))
 
 
+def smoke_argparse_completion(environment, temporary_root):
+    """Test packaged rendering and Bash execution with the platform shell."""
+    sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
+    try:
+        argparse_completion = importlib.import_module("la_dev_codex_plugins.argparse_completion")
+    finally:
+        sys.path.pop(0)
+    parser = argparse.ArgumentParser()
+    children = parser.add_subparsers()
+    child = children.add_parser("copy", aliases=("cp",))
+    child.add_argument("--format", choices=("plain text", "json"))
+    script = temporary_root / "completion.bash"
+    source = argparse_completion.render_bash(parser, command="smoke-tool")
+    script.write_text(source, encoding="utf-8")
+    bash = "/bin/bash"
+    command = r"""
+source "$1" || exit
+COMP_LINE='smoke-tool cp --format=pl'
+COMP_POINT=${#COMP_LINE}
+read -r _ _ _ _ handler _ <<< "$(complete -p smoke-tool)"
+"$handler" smoke-tool pl
+[[ ${#COMPREPLY[@]} == 1 && ${COMPREPLY[0]} == 'plain\ text ' ]]
+"""
+    run([bash, "--noprofile", "--norc", "-c", command, "completion", str(script)], environment)
+
+
 def main():
     """Run every dependency-free supported-platform smoke check."""
     if sys.version_info < (3, 6):
@@ -482,6 +509,7 @@ def main():
         smoke_deployment_receipt(environment, temporary_root)
         smoke_loupe_runner()
         smoke_completion_sound(environment, temporary_root)
+        smoke_argparse_completion(environment, temporary_root)
     print("Supported-platform smoke checks passed on {} with Python {}.{}.{}.".format(sys.platform, *sys.version_info[:3]))
     return 0
 

@@ -63,6 +63,8 @@ If a qualified version of the upstream Python distribution includes `la-dev-sqli
 
 If a qualified version of the upstream Python distribution includes `la-dev-directory-checksums`, add a reusable tool entry for recording and comparing directory trees. Link to the Directory checksum manifests guide at that version or verified development commit. State how this workspace can invoke the tool.
 
+If a qualified version of the upstream Python distribution includes `argparse_completion`, add a reusable tool entry for generating Bash completion from a Python argument parser. Link to the Bash completion guide at that version or verified development commit. State where the script is generated and how the owning application activates it.
+
 Add only the entries whose workspace files are present. Link to the workspace's inventory sort procedure when its sort hooks are configured.
 
 For workspaces with software update tracking:
