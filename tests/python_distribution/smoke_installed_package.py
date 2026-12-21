@@ -15,6 +15,7 @@ import sys
 import tempfile
 
 import la_dev_codex_plugins
+import la_dev_codex_plugins.argparse_completion as argparse_completion
 import la_dev_codex_plugins.directory_checksums as directory_checksums
 import la_dev_codex_plugins.markdown_tables as markdown_tables
 import la_dev_codex_plugins.pytest_isolation as pytest_isolation
@@ -81,6 +82,12 @@ def smoke_reusable_tools(expected_version):
         raise AssertionError("Importing the pytest-isolation package imported pytest")
     if pytest_isolation.PLUGIN_MODULE != "la_dev_codex_plugins.pytest_isolation.plugin":
         raise AssertionError("The pytest-isolation package exposes an unexpected plugin module")
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--format", choices=("json", "text"))
+    generated = argparse_completion.render_bash(parser, command="render-fixture")
+    if "--format" not in generated or not generated.endswith("render-fixture\n"):
+        raise AssertionError("Installed argparse completion renderer returned unexpected script")
 
     with tempfile.TemporaryDirectory(prefix="la-dev-reusable-tools-smoke-") as temporary_directory:
         markdown_path = pathlib.Path(temporary_directory) / "table.md"
