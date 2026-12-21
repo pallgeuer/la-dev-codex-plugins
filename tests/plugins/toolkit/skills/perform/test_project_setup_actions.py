@@ -32,6 +32,7 @@ SETUP_RESOURCES = (
     "docs/guides/computer_workspace/templates/system.md",
     "docs/guides/computer_workspace/templates/software.md",
     "docs/guides/computer_workspace/templates/automation.md",
+    "docs/guides/computer_workspace/templates/backup_recovery.md",
     "docs/guides/computer_workspace/templates/history.md",
     "docs/guides/computer_workspace/templates/tasks.md",
     "docs/guides/computer_workspace/templates/artifacts.md",
