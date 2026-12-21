@@ -9,6 +9,7 @@ import sys
 from . import _policy as policy
 
 _OK = 0
+_ERROR = 1
 _BUSY = 5
 _LOCKED = 6
 _ROW = 100
@@ -16,6 +17,7 @@ _DONE = 101
 _READONLY = 1
 _READWRITE = 2
 _NOFOLLOW = 0x01000000
+_MISSING_COLLATION = b"no such collation sequence: "
 _PTR = ctypes.c_void_p
 _PROGRESS = ctypes.CFUNCTYPE(ctypes.c_int, _PTR)
 _SIGNATURES = (
@@ -23,6 +25,7 @@ _SIGNATURES = (
     ("open_v2", (ctypes.c_char_p, ctypes.POINTER(_PTR), ctypes.c_int, ctypes.c_char_p), ctypes.c_int),
     ("close", (_PTR,), ctypes.c_int),
     ("errcode", (_PTR,), ctypes.c_int),
+    ("errmsg", (_PTR,), ctypes.c_char_p),
     ("db_readonly", (_PTR, ctypes.c_char_p), ctypes.c_int),
     ("busy_timeout", (_PTR, ctypes.c_int), ctypes.c_int),
     ("backup_init", (_PTR, ctypes.c_char_p, _PTR, ctypes.c_char_p), _PTR),
@@ -95,6 +98,14 @@ def _connection(lib, name, flags, budget):
                 _require(code, "Cannot close SQLite database", budget)
 
 
+class _MissingCollation(policy.SnapshotError):
+    """SQLite could not prepare a pragma because a collation was unavailable."""
+
+    def __init__(self, message):
+        super().__init__("Cannot prepare SQLite snapshot validation: " + message.decode("utf-8", "replace"))
+        self.name = message[len(_MISSING_COLLATION) :]
+
+
 def _expect_row(lib, connection, query, expected, budget):
     """Run a fixed pragma and accept only one exact success row."""
     statement = _PTR()
@@ -102,6 +113,11 @@ def _expect_row(lib, connection, query, expected, budget):
     failed = True
     try:
         code = lib.sqlite3_prepare_v2(connection, query, -1, ctypes.byref(statement), None)
+        if code == _ERROR and not statement:
+            message = lib.sqlite3_errmsg(connection)
+            if message and message.startswith(_MISSING_COLLATION):
+                budget.check()
+                raise _MissingCollation(message)
         _require(code, "Cannot prepare SQLite snapshot validation", budget)
         code = lib.sqlite3_step(statement)
         if code != _ROW:
@@ -177,9 +193,17 @@ def copy(lib, source, destination, budget):
 
 
 def verify(lib, destination, check, budget):
-    """Reopen the closed standalone file and check it with the same native library."""
+    """Check a standalone reopen and report whether data validation could run."""
     statement = b"PRAGMA quick_check(1)" if check == "quick" else b"PRAGMA integrity_check(1)"
+    verified = True
     with _connection(lib, destination, _READONLY, budget) as reader:
         _expect_row(lib, reader, b"PRAGMA main.journal_mode", b"delete", budget)
-        _expect_row(lib, reader, statement, b"ok", budget)
+        try:
+            _expect_row(lib, reader, statement, b"ok", budget)
+        except _MissingCollation as error:
+            allowed = budget.allow_missing_collation
+            if allowed is None or error.name != allowed.encode("ascii"):
+                raise
+            verified = False
     budget.check()
+    return verified

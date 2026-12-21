@@ -306,6 +306,72 @@ def smoke_sqlite_snapshot(temporary_root):
         assert reader.execute("PRAGMA journal_mode").fetchone() == ("delete",)
         assert reader.execute("SELECT value FROM entries").fetchall() == [(42,)]
 
+    def compare(left, right):
+        return (left > right) - (left < right)
+
+    collation_source = temporary_root / "sqlite-custom-collation.db"
+    with contextlib.closing(sqlite3.connect(str(collation_source))) as writer:
+        assert writer.execute("PRAGMA journal_mode=DELETE").fetchone() == ("delete",)
+        writer.create_collation("smoke_collation", compare)
+        writer.execute("CREATE TABLE names(value TEXT COLLATE smoke_collation)")
+        writer.execute("CREATE INDEX smoke_names ON names(value)")
+        writer.execute("INSERT INTO names VALUES ('snapshot')")
+        writer.commit()
+    candidate = temporary_root / "sqlite-limited.db"
+    candidate.touch(mode=0o600)
+    identity = candidate.stat()
+    limits = snapshots.SnapshotPolicy(timeout=15)
+    result = snapshots.capture_into_empty(collation_source, candidate, expected_identity=(identity.st_dev, identity.st_ino), limits=limits, allow_missing_collation="smoke_collation")
+    assert result.check is None
+    assert not list(temporary_root.glob("sqlite-limited.db-*"))
+    with contextlib.closing(sqlite3.connect(candidate.as_uri() + "?mode=ro", uri=True)) as reader:
+        reader.create_collation("smoke_collation", compare)
+        assert reader.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert reader.execute("SELECT value FROM names").fetchall() == [("snapshot",)]
+
+    smoke_closed_wal_source(snapshots, temporary_root)
+
+
+def smoke_closed_wal_source(snapshots, temporary_root):
+    """Check a settled WAL database against the system SQLite on macOS."""
+    fixture = temporary_root / "sqlite-wal-writer.db"
+    with contextlib.closing(sqlite3.connect(str(fixture))) as writer:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        writer.executescript("CREATE TABLE entries(value); INSERT INTO entries VALUES (42);")
+        assert writer.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone() == (0, 0, 0)
+
+    # The writer checkpointed all committed pages before closing. Give each
+    # read-only probe its own copy of this synthetic main file and no sidecars.
+    data = fixture.read_bytes()
+    assert data[18:20] == b"\x02\x02"
+    source = temporary_root / "sqlite-closed-wal.db"
+    source.write_bytes(data)
+    output = temporary_root / "sqlite-closed-wal-snapshot.db"
+    try:
+        result = snapshots.create_snapshot(source, output, timeout=15)
+    except snapshots.SnapshotError as error:
+        if sys.platform != "darwin" or "(SQLite code 14)" not in str(error):
+            raise
+        control = temporary_root / "sqlite-closed-wal-control.db"
+        control.write_bytes(data)
+        query = subprocess.run(
+            ["/usr/bin/sqlite3", "-readonly", str(control), "SELECT value FROM entries"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=15,
+            check=False,
+        )
+        if query.returncode == 0 or b"unable to open database file" not in query.stderr.lower():
+            raise AssertionError("Apple SQLite did not reproduce the snapshot open failure: {!r} {!r}".format(query.stdout, query.stderr)) from error
+        assert not output.exists()
+        assert not list(temporary_root.glob(".la-dev-sqlite-snapshot-*"))
+        print("Apple SQLite also refused the closed WAL control without sidecars. No snapshot was published.")
+    else:
+        assert result.check == "quick"
+        with contextlib.closing(sqlite3.connect(output.as_uri() + "?mode=ro", uri=True)) as reader:
+            assert reader.execute("SELECT value FROM entries").fetchall() == [(42,)]
+    assert source.read_bytes() == data
+
 
 def smoke_loupe_runner():
     """Exercise Loupe's Bash launch, native exit observation, and JSON capture."""
