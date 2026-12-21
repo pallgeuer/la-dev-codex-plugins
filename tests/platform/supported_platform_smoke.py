@@ -309,7 +309,9 @@ def smoke_sqlite_snapshot(temporary_root):
     def compare(left, right):
         return (left > right) - (left < right)
 
-    with contextlib.closing(sqlite3.connect(str(source))) as writer:
+    collation_source = temporary_root / "sqlite-custom-collation.db"
+    with contextlib.closing(sqlite3.connect(str(collation_source))) as writer:
+        assert writer.execute("PRAGMA journal_mode=DELETE").fetchone() == ("delete",)
         writer.create_collation("smoke_collation", compare)
         writer.execute("CREATE TABLE names(value TEXT COLLATE smoke_collation)")
         writer.execute("CREATE INDEX smoke_names ON names(value)")
@@ -319,7 +321,7 @@ def smoke_sqlite_snapshot(temporary_root):
     candidate.touch(mode=0o600)
     identity = candidate.stat()
     limits = snapshots.SnapshotPolicy(timeout=15)
-    result = snapshots.capture_into_empty(source, candidate, expected_identity=(identity.st_dev, identity.st_ino), limits=limits, allow_missing_collation="smoke_collation")
+    result = snapshots.capture_into_empty(collation_source, candidate, expected_identity=(identity.st_dev, identity.st_ino), limits=limits, allow_missing_collation="smoke_collation")
     assert result.check is None
     assert not list(temporary_root.glob("sqlite-limited.db-*"))
     with contextlib.closing(sqlite3.connect(candidate.as_uri() + "?mode=ro", uri=True)) as reader:
