@@ -79,6 +79,10 @@ For workspaces with the optional receipt helper and guide:
 - [Prepare or verify a deployment receipt](deployment-verification.md) with the workspace helper for user-owned regular file copies.
 ```
 
+## Optional backup and recovery records
+
+Use the [backup and recovery starters](backup_recovery.md) for actual or explicitly selected planned backup work. Link the owning topic under Topics and deployments and make its operating record and restore procedure easy to find. Reuse an existing topic or helper guide when it already owns the work.
+
 ## Optional topic directory guide
 
 Use as `automation/<topic>/README.md`. The main automation guide already supplies the shared rules. Keep this index focused on its ownership and current links.

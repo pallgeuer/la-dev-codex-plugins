@@ -23,6 +23,7 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 | [System](system.md)                                      | host overview, provenance, system index and optional topic guides    |
 | [Software](software.md)                                  | software index and actual application topics                         |
 | [Automation](automation.md)                              | automation index; optional guides and deployment receipt helper      |
+| [Backup and recovery](backup_recovery.md)                | optional backup operation and restore verification records           |
 | [History](history.md)                                    | history index, populated year index and actual work note             |
 | [Tasks](tasks.md)                                        | task index and actual pending tasks                                  |
 | [Artifacts](artifacts.md)                                | local/README.md, .gitignore and task-bundle README when needed       |
