@@ -1,5 +1,6 @@
 """Public directory-manifest behavior and filesystem regressions."""
 
+import contextlib
 import errno
 import gzip
 import hashlib
@@ -7,6 +8,9 @@ import io
 import json
 import os
 import pathlib
+import select
+import signal
+import stat
 import subprocess
 import sys
 import threading
@@ -113,6 +117,44 @@ def test_exclusions_are_exact_and_saved(tree, tmp_path):
     checksums.create_manifest(tree, new, exclude_dir_names=[".git"])
     with pytest.raises(checksums.DirectoryChecksumError, match="exclusion"):
         checksums.compare_manifests(old, new)
+
+
+def test_exclusion_byte_escapes_are_normalized_only_at_the_api_boundary(tree, tmp_path):
+    (tree / "file-\u00e9").touch()
+    (tree / "dir-\u00e9").mkdir()
+    (tree / "keep").touch()
+    names = {entry.name.split("-")[0]: os.fsencode(entry.name) for entry in tree.iterdir()}
+    baseline, escaped = tmp_path / "baseline.gz", tmp_path / "escaped.gz"
+    for destination, encoding in ((baseline, "utf-8"), (escaped, "ascii")):
+        checksums.create_manifest(
+            tree,
+            destination,
+            exclude_paths=[names["file"].decode(encoding, "surrogateescape")],
+            exclude_dir_names=[names["dir"].decode(encoding, "surrogateescape")],
+        )
+    assert baseline.read_bytes() == escaped.read_bytes()
+    entries = rows(escaped)
+    assert [row["path"] for row in entries[1:-1]] == ["keep"]
+    assert checksums.verify_manifest(tree, escaped).matches
+
+    locale_manifest = tmp_path / "locale.gz"
+    code = """
+import os
+import sys
+from la_dev_codex_plugins import directory_checksums as checksums
+
+source, destination = sys.argv[1:]
+names = {name.split("-")[0]: name for name in os.listdir(source)}
+checksums.create_manifest(source, destination, exclude_paths=[names["file"]], exclude_dir_names=[names["dir"]])
+"""
+    environment = dict(os.environ, LC_ALL="C", PYTHONUTF8="0", PYTHONCOERCECLOCALE="0", PYTHONPATH=str(pathlib.Path(checksums.__file__).resolve().parents[2]))
+    subprocess.run([sys.executable, "-B", "-c", code, str(tree), str(locale_manifest)], env=environment, check=True)
+    assert baseline.read_bytes() == locale_manifest.read_bytes()
+
+    entries[0]["exclude_paths"] = [names["file"].decode("ascii", "surrogateescape")]
+    write_rows(escaped, entries)
+    with pytest.raises(checksums.DirectoryChecksumError):
+        checksums.verify_manifest(tree, escaped)
 
 
 @pytest.mark.parametrize("exclude", ["/absolute", "a/../b", ".", "", "a//b"])
@@ -262,6 +304,174 @@ def test_late_cancellation_preserves_baseline(tree, tmp_path, monkeypatch):
         checksums.create_manifest(tree, manifest, replace=True, cancel=cancel)
     assert manifest.read_bytes() == before
     assert not list(tmp_path.glob(".*.pending"))
+
+
+@pytest.mark.parametrize(("replace", "fail_cleanup"), [(False, False), (True, False), (False, True)])
+def test_interrupt_after_publication_retains_manifest_and_syncs_directory(tree, tmp_path, monkeypatch, capsys, replace, fail_cleanup):
+    manifest = tmp_path / "baseline.gz"
+    if replace:
+        checksums.create_manifest(tree, manifest)
+    (tree / "added").touch()
+    operation = "replace" if replace else "link"
+    publish = getattr(files.os, operation)
+    remove_pending = files._remove_pending
+    sync = files.os.fsync
+    synced_directories = []
+
+    def interrupt(*args, **kwargs):
+        publish(*args, **kwargs)
+        raise KeyboardInterrupt
+
+    def cleanup(*args):
+        if fail_cleanup:
+            raise OSError("injected cleanup failure")
+        remove_pending(*args)
+
+    def record_sync(fd):
+        if stat.S_ISDIR(os.fstat(fd).st_mode):
+            synced_directories.append(os.fstat(fd).st_ino)
+        sync(fd)
+
+    monkeypatch.setattr(files.os, operation, interrupt)
+    monkeypatch.setattr(files, "_remove_pending", cleanup)
+    monkeypatch.setattr(files.os, "fsync", record_sync)
+    args = ["create", str(tree), str(manifest)]
+    if replace:
+        args.append("--replace")
+    assert cli.main(args) == 130
+    diagnostic = capsys.readouterr().err
+    assert str(manifest.resolve()) in diagnostic
+    if fail_cleanup:
+        assert "injected cleanup failure" in diagnostic
+    assert synced_directories == [tmp_path.stat().st_ino]
+    assert checksums.verify_manifest(tree, manifest).matches
+    pending = list(tmp_path.glob(".*.pending"))
+    if fail_cleanup:
+        assert len(pending) == 1
+        assert pending[0].samefile(manifest)
+    else:
+        assert not pending
+
+
+@pytest.mark.parametrize("at_link", [True, False])
+def test_cooperative_cancel_reports_the_publication_boundary(tree, tmp_path, monkeypatch, at_link):
+    manifest = tmp_path / "baseline.gz"
+    cancel = threading.Event()
+    link = files.os.link
+    sync = files.os.fsync
+
+    def publish(*args, **kwargs):
+        link(*args, **kwargs)
+        if at_link:
+            cancel.set()
+
+    def sync_directory(fd):
+        sync(fd)
+        if not at_link and stat.S_ISDIR(os.fstat(fd).st_mode):
+            cancel.set()
+
+    monkeypatch.setattr(files.os, "link", publish)
+    monkeypatch.setattr(files.os, "fsync", sync_directory)
+    if at_link:
+        with pytest.raises(checksums.ChecksumCancelled) as failure:
+            checksums.create_manifest(tree, manifest, cancel=cancel)
+        assert str(manifest.resolve()) in str(failure.value)
+    else:
+        assert checksums.create_manifest(tree, manifest, cancel=cancel).files == 0
+    assert cancel.is_set()
+    assert checksums.verify_manifest(tree, manifest).matches
+    assert not list(tmp_path.glob(".*.pending"))
+
+
+@pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM])
+def test_cli_signals_during_scan_preserve_baseline(tree, tmp_path, number):
+    manifest = tmp_path / "baseline.gz"
+    checksums.create_manifest(tree, manifest)
+    before = manifest.read_bytes()
+    code = """
+import sys
+import time
+from la_dev_codex_plugins.directory_checksums import _models, cli
+
+def wait_for_signal(_root, _rules, _jobs, cancel, _parent):
+    print("scan entered", flush=True)
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        _models.check_cancel(cancel)
+        time.sleep(0.01)
+    return iter(())
+
+cli.core._scan = wait_for_signal
+raise SystemExit(cli.main())
+"""
+    environment = dict(os.environ, PYTHONPATH=str(pathlib.Path(checksums.__file__).resolve().parents[2]))
+    command = [sys.executable, "-B", "-c", code, "create", str(tree), str(manifest), "--replace"]
+    with subprocess.Popen(command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
+        assert child.stdout is not None
+        try:
+            assert select.select([child.stdout], [], [], 5)[0]
+            assert child.stdout.readline() == b"scan entered\n"
+            child.send_signal(number)
+            _, stderr = child.communicate(timeout=5)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate(timeout=5)
+        assert child.returncode == 130, stderr
+    assert manifest.read_bytes() == before
+    assert not list(tmp_path.glob(".*.pending"))
+
+
+@pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM])
+@pytest.mark.parametrize("action", ["verify", "compare"])
+@pytest.mark.parametrize("stream", [False, True])
+def test_cli_signals_interrupt_comparisons_with_full_stdout(tree, tmp_path, number, action, stream):
+    baseline, updated = tmp_path / "baseline.gz", tmp_path / "updated.gz"
+    checksums.create_manifest(tree, baseline)
+    (tree / "added").touch()
+    checksums.create_manifest(tree, updated)
+    code = """
+import sys
+from la_dev_codex_plugins.directory_checksums import cli
+
+original = cli._difference
+def ready(value, write_line):
+    print("ready", file=sys.stderr, flush=True)
+    original(value, write_line)
+
+cli._difference = ready
+raise SystemExit(cli.main())
+"""
+    arguments = [tree, baseline] if action == "verify" else [baseline, updated]
+    command = [sys.executable, "-B", "-c", code, action, *map(str, arguments)]
+    if stream:
+        command.append("--list-differences")
+    environment = dict(os.environ, PYTHONPATH=str(pathlib.Path(checksums.__file__).resolve().parents[2]))
+    read_fd, write_fd = os.pipe()
+    try:
+        os.set_blocking(write_fd, False)
+        for size in (4096, 1):
+            with contextlib.suppress(BlockingIOError):
+                while True:
+                    os.write(write_fd, b"x" * size)
+        os.set_blocking(write_fd, True)
+        with subprocess.Popen(command, env=environment, stdout=write_fd, stderr=subprocess.PIPE) as child:
+            assert child.stderr is not None
+            try:
+                assert select.select([child.stderr], [], [], 5)[0]
+                assert child.stderr.readline() == b"ready\n"
+                with pytest.raises(subprocess.TimeoutExpired):
+                    child.wait(timeout=0.1)
+                child.send_signal(number)
+                _, stderr = child.communicate(timeout=5)
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.communicate(timeout=5)
+            assert child.returncode == 130, stderr
+    finally:
+        os.close(write_fd)
+        os.close(read_fd)
 
 
 def test_changing_file_and_special_file_fail_cleanly(tree, tmp_path, monkeypatch):

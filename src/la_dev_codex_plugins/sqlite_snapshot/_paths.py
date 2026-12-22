@@ -123,6 +123,8 @@ def verify_source(source, expected):
         sidecar = source.stat(suffix)
         if sidecar is not None:
             _require_regular(sidecar, "SQLite source sidecar {!r}".format(suffix))
+            if suffix == "-shm" and sidecar.st_nlink != 1:
+                raise policy.SnapshotError("SQLite snapshots require a singly linked source WAL index")
 
 
 def require_distinct(source, output):
@@ -265,10 +267,17 @@ def _clean_stage(output, publication, stage_dir, stage_fd, expected, primary):
             finally:
                 if publication.published:
                     os.fsync(output.fd)
-    except (OSError, policy.SnapshotError) as error:
+    except (OSError, KeyboardInterrupt, policy.SnapshotError) as error:
+        detail = str(error) or type(error).__name__
+        interrupted = isinstance(primary, (KeyboardInterrupt, policy.SnapshotCancelled)) or isinstance(error, KeyboardInterrupt)
         if publication.published:
-            raise policy.SnapshotPublishedError("Snapshot was published at {!r}, but final cleanup or sync failed: {}".format(str(output.path), error)) from error
-        message = "Snapshot staging cleanup failed at {!r}: {}".format(str(output.parent / stage_dir), error)
+            message = "Snapshot was published at {!r}. Final cleanup or sync failed: {}".format(str(output.path), detail)
+            if interrupted and not isinstance(primary, policy.SnapshotPublishedError):
+                raise policy.SnapshotCancelled(message) from (primary or error)
+            raise policy.SnapshotPublishedError(message) from error
+        message = "Snapshot staging cleanup failed at {!r}: {}".format(str(output.parent / stage_dir), detail)
+        if interrupted:
+            raise policy.SnapshotCancelled("Snapshot interrupted. " + message) from (primary or error)
         if isinstance(primary, policy.SnapshotError):
-            raise type(primary)("{}; {}".format(primary, message)) from primary
+            raise type(primary)("{}. {}".format(primary, message)) from primary
         raise policy.SnapshotError(message) from error

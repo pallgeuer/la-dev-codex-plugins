@@ -65,7 +65,7 @@ If a qualified version of the upstream Python distribution includes `la-dev-dire
 
 If a qualified version of the upstream Python distribution includes `argparse_completion`, add a reusable tool entry for generating Bash completion from a Python argument parser. Link to the Bash completion guide at that version or verified development commit. State where the script is generated and how the owning application activates it.
 
-Add only the entries whose workspace files are present. Link to the workspace's inventory sort procedure when its sort hooks are configured.
+Add entries for workspace-local helpers when their files are present. Add entries for qualified package tools based on their verified availability. Link to the workspace's inventory sort procedure when its sort hooks are configured.
 
 For workspaces with software update tracking:
 

@@ -28,12 +28,17 @@ def portable_name(value):
     return os.fsencode(value).decode("utf-8", "surrogateescape")
 
 
+def _decode_byte_escapes(value):
+    """Canonicalize text containing POSIX byte escapes independently of the current locale."""
+    return value.encode("utf-8", "surrogateescape").decode("utf-8", "surrogateescape")
+
+
 def text(value):
     """Return whether text uses the canonical Unicode and POSIX byte spelling."""
     if not isinstance(value, str) or not value or INVALID_TEXT.search(value) is not None:
         return False
     if BYTE_ESCAPE.search(value) is not None:
-        return value.encode("utf-8", "surrogateescape").decode("utf-8", "surrogateescape") == value
+        return _decode_byte_escapes(value) == value
     return True
 
 
@@ -67,8 +72,21 @@ def _exclusions(values):
         raise models.DirectoryChecksumError("Exclusions must be iterables of strings") from error
 
 
-def make_rules(paths=(), directory_names=()):
-    """Validate and normalize caller or manifest exclusion rules."""
+def _filesystem_exclusions(values):
+    for value in _exclusions(values):
+        if isinstance(value, str) and BYTE_ESCAPE.search(value) is not None:
+            yield _decode_byte_escapes(value)
+        else:
+            yield value
+
+
+def scan_rules(paths, directory_names):
+    """Canonicalize caller-supplied exclusions before constructing strict rules."""
+    return make_rules(_filesystem_exclusions(paths), _filesystem_exclusions(directory_names))
+
+
+def make_rules(paths, directory_names):
+    """Validate canonical exclusion paths and directory names."""
     normalized_paths = set()
     normalized_names = set()
     for path in _exclusions(paths):

@@ -183,6 +183,7 @@ def publish(parent, name, replace, fill, validate, before_publish, cancel):
         previous = _open_replacement(stack, parent, name, replace, validate)
         pending = ".la-dev-directory-checksums-{}.pending".format(uuid.uuid4().hex)
         owned = None
+        attempted_publication = False
         published = False
         problem = None
         descriptor = None
@@ -208,18 +209,28 @@ def publish(parent, name, replace, fill, validate, before_publish, cancel):
                 models.check_named(parent.fd, pending, expected)
                 _require_expected(parent, name, previous)
                 models.check_cancel(cancel)
+                attempted_publication = True
                 if previous is None:
                     os.link(pending, name, src_dir_fd=parent.fd, dst_dir_fd=parent.fd, follow_symlinks=False)
                 else:
                     os.replace(pending, name, src_dir_fd=parent.fd, dst_dir_fd=parent.fd)
                 published = True
+                models.check_cancel(cancel)
             return summary
         except BaseException as error:
             problem = error
-            if published and isinstance(error, (OSError, models.DirectoryChecksumError)):
-                raise models.DirectoryChecksumError("Manifest published but closing its output failed: {}".format(error)) from error
             raise
         finally:
+            failures = []
+            publication_uncertain = False
+            interrupted = isinstance(problem, (KeyboardInterrupt, models.ChecksumCancelled))
+            if interrupted and attempted_publication and not published:
+                try:
+                    actual = inspect(parent, name)
+                    published = actual is not None and models.identity(actual) == owned
+                except (OSError, KeyboardInterrupt) as error:
+                    publication_uncertain = True
+                    failures.append(("Checking the published name", error))
             try:
                 if descriptor is not None:
                     try:
@@ -228,11 +239,27 @@ def publish(parent, name, replace, fill, validate, before_publish, cancel):
                     finally:
                         os.close(descriptor)
                 _remove_pending(parent, pending, owned)
-                if published:
-                    os.fsync(parent.fd)
             except (OSError, KeyboardInterrupt, models.DirectoryChecksumError) as error:
+                failures.append(("Cleaning up {!r}".format(str(parent.resolved / pending)), error))
+            if published or publication_uncertain:
+                try:
+                    os.fsync(parent.fd)
+                except (OSError, KeyboardInterrupt) as error:
+                    failures.append(("Syncing the manifest directory", error))
+            interrupted = interrupted or any(isinstance(error, KeyboardInterrupt) for _, error in failures)
+            if failures:
                 if published:
-                    raise models.DirectoryChecksumError("Manifest published but cleanup or directory sync failed: {}".format(error)) from error
-                if problem is not None:
-                    raise models.DirectoryChecksumError("{}; cleanup of {!r} failed: {}".format(problem, str(parent.resolved / pending), error)) from problem
-                raise
+                    status = "Manifest published at {!r}".format(str(parent.resolved / name))
+                elif publication_uncertain:
+                    status = "Manifest publication status could not be verified"
+                else:
+                    status = "Manifest interrupted before publication" if interrupted else "Manifest staging failed"
+                if problem is not None and str(problem):
+                    status += ". " + str(problem)
+                details = ". ".join("{} failed: {}".format(action, str(error) or type(error).__name__) for action, error in failures)
+                error_type = models.ChecksumCancelled if interrupted else models.DirectoryChecksumError
+                raise error_type(status + ". " + details) from (problem or failures[0][1])
+            if published and interrupted:
+                raise models.ChecksumCancelled("Interrupted after publishing manifest {!r}".format(str(parent.resolved / name))) from problem
+            if published and isinstance(problem, (OSError, models.DirectoryChecksumError)):
+                raise models.DirectoryChecksumError("Manifest published but closing its output failed: {}".format(problem)) from problem
