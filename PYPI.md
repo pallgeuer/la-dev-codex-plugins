@@ -27,7 +27,7 @@ la-dev-release-checksums --version
 la-dev-sqlite-snapshot --version
 ```
 
-The command is available while the virtual environment is active. It always uses that environment's Python interpreter and restarts it in isolated mode before importing the package, so the caller's current directory, `PYTHONPATH`, and user site-packages cannot replace the installed launcher.
+`codex-perform` uses that virtual environment's Python interpreter and restarts it in isolated mode before importing the package, so the caller's current directory, `PYTHONPATH`, and user site-packages cannot replace the installed launcher.
 
 The published pure-Python wheel supports Python 3.6 through current Python releases. The base install has no mandatory dependencies. The bundled commands use only the Python standard library. SQLite snapshots also use the system SQLite library. On an older Python installation, use `--only-binary=:all:` if you want installation to fail rather than fall back to building the source distribution:
 

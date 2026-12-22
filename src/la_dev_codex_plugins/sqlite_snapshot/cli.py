@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from .. import __version__
+from .. import __version__, _process
 from .. import _filesystem as filesystem
 from . import _policy as policy
 from . import core
@@ -28,12 +28,12 @@ def main(argv=None):
     if not policy._seconds(args.timeout):
         parser.error("--timeout must be a finite positive number")
     try:
-        with policy.signal_cancellation() as cancel:
+        with _process.signal_cancellation() as cancel:
             result = core.create_snapshot(args.source, args.output, timeout=args.timeout, check=args.check, cancel=cancel)
         print("Saved SQLite snapshot at {} ({} bytes, {} check).".format(_display(result.path, sys.stdout), result.size, result.check))
         return 0
-    except (policy.SnapshotCancelled, KeyboardInterrupt):
-        print("{}: interrupted before reporting completion".format(NAME), file=sys.stderr)
+    except (policy.SnapshotCancelled, KeyboardInterrupt) as error:
+        print("{}: {}".format(NAME, _display(error, sys.stderr) or "interrupted before reporting completion"), file=sys.stderr)
         return 130
     except (policy.SnapshotBusy, policy.SnapshotTimeout) as error:
         print("{}: {}".format(NAME, _display(error, sys.stderr)), file=sys.stderr)

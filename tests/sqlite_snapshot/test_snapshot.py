@@ -5,6 +5,7 @@ import json
 import os
 import signal
 import sqlite3
+import stat
 import subprocess
 import sys
 import threading
@@ -418,6 +419,67 @@ def test_hardlinked_source_is_refused(database, tmp_path):
     os.link(database, alias)
     with pytest.raises(snapshots.SnapshotError, match="singly linked"):
         snapshots.create_snapshot(alias, tmp_path / "output.sqlite")
+
+
+def test_hardlinked_wal_index_is_refused_before_capture(database, tmp_path, monkeypatch):
+    index = database.with_name(database.name + "-shm")
+    index.write_bytes(b"synthetic WAL index")
+    alternate = tmp_path / "alternate"
+    os.link(index, alternate)
+    output = tmp_path / "output.sqlite"
+
+    def unexpected(*_args):
+        pytest.fail("A multiply linked WAL index must be refused before native capture")
+
+    monkeypatch.setattr(worker, "run", unexpected)
+    with pytest.raises(snapshots.SnapshotError):
+        snapshots.create_snapshot(database, output)
+    assert alternate.read_bytes() == b"synthetic WAL index"
+    assert not output.exists()
+    assert_no_stage(tmp_path)
+
+
+def test_cli_interrupt_preserves_cleanup_diagnostic(database, tmp_path, monkeypatch, capsys):
+    output = tmp_path / "output.sqlite"
+    remove_stage = paths._remove_stage
+
+    def interrupt(*_args):
+        raise KeyboardInterrupt
+
+    def cleanup(*args):
+        remove_stage(*args)
+        raise OSError("injected cleanup failure")
+
+    monkeypatch.setattr(worker, "run", interrupt)
+    monkeypatch.setattr(paths, "_remove_stage", cleanup)
+    assert cli.main([str(database), str(output)]) == 130
+    assert "injected cleanup failure" in capsys.readouterr().err
+    assert not output.exists()
+    assert_no_stage(tmp_path)
+
+
+@pytest.mark.parametrize("during", ["cleanup", "sync"])
+def test_cli_interrupt_after_publication_keeps_readable_snapshot(database, tmp_path, monkeypatch, capsys, during):
+    output = tmp_path / "output.sqlite"
+    remove_stage = paths._remove_stage
+    real_sync = paths.os.fsync
+
+    def cleanup(*args):
+        remove_stage(*args)
+        if during == "cleanup":
+            raise KeyboardInterrupt
+
+    def sync(fd):
+        if during == "sync" and stat.S_ISDIR(os.fstat(fd).st_mode):
+            raise KeyboardInterrupt
+        real_sync(fd)
+
+    monkeypatch.setattr(paths, "_remove_stage", cleanup)
+    monkeypatch.setattr(paths.os, "fsync", sync)
+    assert cli.main([str(database), str(output)]) == 130
+    assert str(output.resolve()) in capsys.readouterr().err
+    assert read_output(output) == [(42,)]
+    assert_no_stage(tmp_path)
 
 
 def test_setgid_output_parent_is_supported(database, tmp_path):

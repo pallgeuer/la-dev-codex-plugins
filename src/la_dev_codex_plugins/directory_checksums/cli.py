@@ -1,9 +1,11 @@
 """Command-line directory manifest creation and verification."""
 
 import argparse
+import os
+import stat
 import sys
 
-from .. import __version__
+from .. import __version__, _process
 from .. import _filesystem as filesystem
 from . import _manifest as manifest_codec
 from . import _models as models
@@ -51,13 +53,32 @@ def _display(value, stream):
     return filesystem.escape_display_text(value).encode(encoding, "backslashreplace").decode(encoding)
 
 
-def _difference(value):
-    print("{} {}".format(value.kind, _display(value.path, sys.stdout)))
+def _line_writer():
+    stream = sys.stdout
+    if stream is not sys.__stdout__:
+        return print
+    fd = stream.fileno()
+    if not stat.S_ISFIFO(os.fstat(fd).st_mode):
+        return print
+
+    def write(line):
+        # A buffered write interrupted on a full pipe can block again at interpreter exit.
+        data = memoryview((line + "\n").encode(stream.encoding or "utf-8", stream.errors or "strict"))
+        while data:
+            written = os.write(fd, data)
+            if written == 0:
+                raise OSError("Could not write directory checksum output")
+            data = data[written:]
+
+    return write
 
 
-def _run(arguments):
-    action = arguments.action
-    if action == "create":
+def _difference(value, write_line):
+    write_line("{} {}".format(value.kind, _display(value.path, sys.stdout)))
+
+
+def _create(arguments, write_line):
+    with _process.signal_cancellation() as cancel:
         summary = core.create_manifest(
             arguments.root,
             arguments.manifest,
@@ -65,24 +86,31 @@ def _run(arguments):
             exclude_dir_names=[manifest_codec.portable_name(name) for name in arguments.exclude_dir_name],
             jobs=arguments.jobs,
             replace=arguments.replace,
+            cancel=cancel,
         )
-        print("Manifest saved. Files: {}. Directories: {}. Symlinks: {}. File bytes: {}.".format(*summary))
-        return 0
+    try:
+        write_line("Manifest saved. Files: {}. Directories: {}. Symlinks: {}. File bytes: {}.".format(*summary))
+    except KeyboardInterrupt as error:
+        raise models.ChecksumCancelled("Manifest published at {!r}. Output was interrupted".format(arguments.manifest)) from error
+    return 0
+
+
+def _compare(arguments, write_line):
     sample = []
 
     def observe(value):
         if arguments.list_differences:
-            _difference(value)
+            _difference(value, write_line)
         elif len(sample) < SAMPLE:
             sample.append(value)
 
-    if action == "verify":
+    if arguments.action == "verify":
         result = core.verify_manifest(arguments.root, arguments.manifest, jobs=arguments.jobs, on_difference=observe)
     else:
         result = core.compare_manifests(arguments.expected, arguments.observed, on_difference=observe)
     for value in sample:
-        _difference(value)
-    print("Comparison complete. Added: {}. Missing: {}. Changed: {}.".format(*result))
+        _difference(value, write_line)
+    write_line("Comparison complete. Added: {}. Missing: {}. Changed: {}.".format(*result))
     return 0 if result.matches else 2
 
 
@@ -93,9 +121,11 @@ def main(argv=None):
     if arguments.action is None:
         parser.error("select create, verify, or compare")
     try:
-        return _run(arguments)
-    except (KeyboardInterrupt, models.ChecksumCancelled):
-        print("{}: interrupted before reporting completion".format(NAME), file=sys.stderr)
+        with _process.signal_cancellation(interrupt=True):
+            write_line = _line_writer()
+            return _create(arguments, write_line) if arguments.action == "create" else _compare(arguments, write_line)
+    except (KeyboardInterrupt, models.ChecksumCancelled) as error:
+        print("{}: {}".format(NAME, _display(error, sys.stderr) or "interrupted before reporting completion"), file=sys.stderr)
         return 130
     except (models.DirectoryChecksumError, OSError, UnicodeError) as error:
         print("{}: {}".format(NAME, _display(error, sys.stderr)), file=sys.stderr)

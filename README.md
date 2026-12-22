@@ -27,7 +27,7 @@ The plugins run locally with the user's permissions. They do not provide a hoste
 | Measure a test suite and produce an evidence-based performance audit | [Test-performance audit](docs/actions/audit_test_performance.md)              | Action bundled with the `toolkit` plugin | `$toolkit:perform audit-test-performance`                            |
 | Format or check Markdown tables                                      | [Markdown table formatting](docs/python_package/markdown_tables.md)           | Python distribution                      | `la-dev-markdown-tables --check`                                     |
 | Isolate pytest working directories                                   | [Pytest working-directory isolation](docs/python_package/pytest_isolation.md) | Optional Python integration              | `pytest -p la_dev_codex_plugins.pytest_isolation.plugin`             |
-| Verify a directory tree against a saved manifest                     | [Directory checksum manifests](docs/python_package/directory_checksums.md)    | Python distribution                      | `la-dev-directory-checksums create source baseline.jsonl.gz`         |
+| Verify a directory tree against a saved manifest                     | [Directory checksum manifests](docs/python_package/directory_checksums.md)    | Python distribution                      | `la-dev-directory-checksums verify source baseline.jsonl.gz`         |
 | Create a coherent SQLite snapshot                                    | [SQLite snapshots](docs/python_package/sqlite_snapshot.md)                    | Python distribution                      | `la-dev-sqlite-snapshot source.db snapshot.db`                       |
 | Generate Bash completion for a command                               | [Bash completion for argparse](docs/python_package/argparse_completion.md)    | Python distribution                      | `argparse_completion.render_bash(parser, command=...)`               |
 | Generate and verify release checksum manifests                       | [Release checksum manifests](docs/python_package/release_checksums.md)        | Python distribution                      | `la-dev-release-checksums --output dist/SHA256SUMS dist/package.whl` |
@@ -180,6 +180,8 @@ The Python distribution also installs reusable development tools that are indepe
 - [Markdown table formatting](docs/python_package/markdown_tables.md) documents the `la-dev-markdown-tables` checker, formatter, library, and pre-commit hooks.
 - [Pytest working-directory isolation](docs/python_package/pytest_isolation.md) documents the explicitly loaded `la_dev_codex_plugins.pytest_isolation.plugin` module, including private per-test fixtures, the opt-in session-shared guard, and eager or pytest-retained boundary lifecycles.
 - [Directory checksum manifests](docs/python_package/directory_checksums.md) documents portable creation, live verification, and offline comparison.
+- [SQLite snapshots](docs/python_package/sqlite_snapshot.md) explains how to create and verify a standalone copy of a live database.
+- [Bash completion for argparse](docs/python_package/argparse_completion.md) describes generating a completion script from a Python parser.
 - [Release checksum manifests](docs/python_package/release_checksums.md) documents the deterministic, failure-safe `la-dev-release-checksums` library and command.
 
 The [documentation index](docs/README.md) collects these guides with the marketplace plugin and repository-development documentation.

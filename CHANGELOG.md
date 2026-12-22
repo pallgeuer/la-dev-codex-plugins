@@ -135,6 +135,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+#### Python package
+
+- Accept filesystem-derived exclusion names in the directory manifest API, including POSIX byte escapes from an ASCII locale.
+- Clean up directory manifest staging on SIGINT and SIGTERM and sync the directory when publication took effect before interruption.
+- Refuse multiply linked SQLite source WAL indexes before capture.
+
 #### Loupe reviews
 
 - Continue Claude and Codex reviews when a validation check is blocked and explain any remaining coverage limits.

@@ -75,10 +75,10 @@ def create_manifest(root, output, *, exclude_paths=(), exclude_dir_names=(), job
     """Scan root and publish a complete manifest outside it, returning its totals.
 
     The output must be a new path unless replace is set. Cancellation is an optional
-    threading.Event. Relative exclusions are exact and directory names match at any depth.
+    threading.Event. Exclusions accept canonical text and POSIX byte escapes. Relative paths match exactly and directory names match at any depth.
     """
     _jobs(jobs)
-    rules = manifest_codec.make_rules(exclude_paths, exclude_dir_names)
+    rules = manifest_codec.scan_rules(exclude_paths, exclude_dir_names)
     models.check_cancel(cancel)
     with files.directory(files.text_path(root)) as source, files.manifest_location(output) as (parent, name):
         files.require_outside(source, parent)

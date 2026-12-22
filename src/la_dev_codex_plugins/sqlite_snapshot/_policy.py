@@ -1,10 +1,7 @@
 """SQLite snapshot outcomes and cooperative operation limits."""
 
-import contextlib
 import math
 import re
-import signal
-import threading
 import time
 from pathlib import Path
 from typing import NamedTuple, Optional
@@ -106,31 +103,3 @@ class Budget:
             if delay <= 0:
                 return
             time.sleep(min(delay, 0.05))
-
-
-class _SignalFlag:
-    """A cancellation flag whose signal handler does not acquire a lock."""
-
-    def __init__(self):
-        self.stopped = False
-
-    def stop(self, _number, _frame):
-        self.stopped = True
-
-    def is_set(self):
-        return self.stopped
-
-
-@contextlib.contextmanager
-def signal_cancellation():
-    """Forward terminal interrupts into cooperative checks in the current process."""
-    cancel = _SignalFlag()
-    previous = {}
-    try:
-        if threading.current_thread() is threading.main_thread():
-            for number in (signal.SIGINT, signal.SIGTERM):
-                previous[number] = signal.signal(number, cancel.stop)
-        yield cancel
-    finally:
-        for number, handler in previous.items():
-            signal.signal(number, handler)

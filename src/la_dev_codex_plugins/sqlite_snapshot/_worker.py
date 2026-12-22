@@ -117,7 +117,7 @@ def _capture(request, cancel):
 
 def main():
     """Capture only into staging; publication belongs to the calling process."""
-    with policy.signal_cancellation() as cancel:
+    with _process.signal_cancellation() as cancel:
         try:
             result = _capture(json.load(sys.stdin), cancel)
         except (policy.SnapshotError, OSError, UnicodeError, NotImplementedError) as error:

@@ -29,6 +29,7 @@ Do not lock incidental text into test assertions. If tests fail only because wor
 ## Tests
 
 - Write tests as module-level pytest functions using plain `assert`, fixtures, `pytest.raises`, and `@pytest.mark.parametrize` where appropriate.
+- The copyable workspace deployment-receipt suite uses `unittest` so it can run with only the standard library.
 - Pytest uses pytest-xdist multiprocessing by default; pass `-n 0` for serial debugging or focused runs where worker startup is slower.
 
 ## Branches and publication
