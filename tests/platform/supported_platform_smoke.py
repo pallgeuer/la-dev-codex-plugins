@@ -351,7 +351,7 @@ def smoke_closed_wal_source(snapshots, temporary_root):
     try:
         result = snapshots.create_snapshot(source, output, timeout=15)
     except snapshots.SnapshotError as error:
-        if sys.platform != "darwin" or "(SQLite code 14)" not in str(error):
+        if sys.platform != "darwin" or str(error) != "SQLite Online Backup failed (SQLite code 14)":
             raise
         control = temporary_root / "sqlite-closed-wal-control.db"
         control.write_bytes(data)
@@ -365,12 +365,25 @@ def smoke_closed_wal_source(snapshots, temporary_root):
         if query.returncode == 0 or b"unable to open database file" not in query.stderr.lower():
             raise AssertionError("Apple SQLite did not reproduce the snapshot open failure: {!r} {!r}".format(query.stdout, query.stderr)) from error
         assert not output.exists()
+        assert not list(temporary_root.glob(output.name + "-*"))
         assert not list(temporary_root.glob(".la-dev-sqlite-snapshot-*"))
+        assert source.read_bytes() == data
         print("Apple SQLite also refused the closed WAL control without sidecars. No snapshot was published.")
-    else:
-        assert result.check == "quick"
-        with contextlib.closing(sqlite3.connect(output.as_uri() + "?mode=ro", uri=True)) as reader:
-            assert reader.execute("SELECT value FROM entries").fetchall() == [(42,)]
+
+        # Use the same committed data and output path to exercise staging and
+        # publication with a source that needs no WAL coordination.
+        readable = temporary_root / "sqlite-readable-control.db"
+        readable.write_bytes(data)
+        with contextlib.closing(sqlite3.connect(str(readable))) as writer:
+            assert writer.execute("PRAGMA journal_mode=DELETE").fetchone() == ("delete",)
+        result = snapshots.create_snapshot(readable, output, timeout=15)
+
+    assert result.check == "quick"
+    assert not list(temporary_root.glob(output.name + "-*"))
+    assert not list(temporary_root.glob(".la-dev-sqlite-snapshot-*"))
+    with contextlib.closing(sqlite3.connect(output.as_uri() + "?mode=ro", uri=True)) as reader:
+        assert reader.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+        assert reader.execute("SELECT value FROM entries").fetchall() == [(42,)]
     assert source.read_bytes() == data
 
 

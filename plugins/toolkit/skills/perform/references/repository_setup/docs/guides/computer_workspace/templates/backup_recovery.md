@@ -9,7 +9,7 @@ Adapt the [template conventions](README.md#template-conventions). Substitute the
 ```markdown
 # Backup operations for {{WORKFLOW_NAME}}
 
-> Keep the approved coverage, operating policy, and verification limits current. Link to the owning configuration, deployment procedure, and restore procedure. Record actual runs and decisions in dated history.
+> Keep the approved coverage, operating policy, and verification limits current. Label planned operation **Planned** until activation is verified. Record outstanding checks separately from observed operation. Link to the owning configuration, deployment procedure, and restore procedure. Record actual runs and decisions in dated history.
 
 <<Summarize the purpose, current operating state and latest verification. Identify planned activation and outstanding checks separately from observed operation.>>
 
