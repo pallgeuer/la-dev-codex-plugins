@@ -38,6 +38,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Add `la-dev-directory-checksums` and a Python API for portable directory manifests, live verification, and offline comparison.
 - Add `la-dev-sqlite-snapshot` and a Python API for verified single-file SQLite snapshots.
 - Add a Python API that renders Bash completions for an argparse parser.
+- Support optional and variable-length argparse completion, including positional groups before subcommands and value runs for options.
 - Let Python staging callers opt into a coherent copy with `SnapshotResult.check` set to `None` when SQLite first reports the explicitly named missing application collation during validation preparation.
 
 #### Markdown tables
