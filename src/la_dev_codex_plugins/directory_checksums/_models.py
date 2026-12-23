@@ -21,6 +21,22 @@ class ManifestSummary(NamedTuple):
     bytes: int
 
 
+class ManifestScanProgress(NamedTuple):
+    """Observed bytes read, completed regular files, and the last read path."""
+
+    bytes_read: int
+    files: int
+    path: Optional[str]
+
+
+class ManifestStreamInfo(NamedTuple):
+    """Exclusion rules and totals from a fully validated manifest stream."""
+
+    exclude_paths: tuple
+    exclude_dir_names: tuple
+    summary: ManifestSummary
+
+
 class Difference(NamedTuple):
     """An added, missing, or changed relative path and its available records."""
 

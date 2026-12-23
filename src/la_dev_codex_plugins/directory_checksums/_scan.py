@@ -6,6 +6,7 @@ import hashlib
 import os
 import stat
 import threading
+import time
 from typing import Iterator, NamedTuple, Optional, Tuple
 
 from . import _manifest as manifest
@@ -24,6 +25,36 @@ class _Frame(NamedTuple):
     name: Optional[str]
     names: list
     remaining: Iterator[Tuple[str, str]]
+
+
+class _Progress:
+    """Collect measurements in workers and deliver snapshots on the scanner thread."""
+
+    def __init__(self, callback):
+        self.callback = callback
+        self.lock = threading.Lock()
+        self.bytes_read = 0
+        self.path = None
+        self.files = 0
+        self.last = None
+
+    def read(self, path, size):
+        with self.lock:
+            self.path = path
+            self.bytes_read += size
+
+    def completed(self):
+        with self.lock:
+            self.files += 1
+
+    def report(self, final=False):
+        now = time.monotonic()
+        if not final and self.last is not None and now - self.last < 1:
+            return
+        with self.lock:
+            observation = models.ManifestScanProgress(self.bytes_read, self.files, self.path)
+        self.last = now
+        self.callback(observation)
 
 
 def _names(fd, prefix, rules, check):
@@ -67,18 +98,21 @@ class _HashJob:
         if fd is not None:
             os.close(fd)
 
-    def run(self, name, path, original, check):
+    def run(self, name, path, original, check, progress):
         """Hash a file once this job has claimed its descriptor."""
         fd = self.take()
         if fd is None:
             raise models.ChecksumCancelled("Hashing job was cancelled before it started")
         try:
-            return _hash_file(fd, name, path, original, check)
+            result = _hash_file(fd, name, path, original, check, progress.read if progress is not None else None)
+            if progress is not None:
+                progress.completed()
+            return result
         finally:
             os.close(fd)
 
 
-def _hash_file(parent, name, path, original, check):
+def _hash_file(parent, name, path, original, check, report_read):
     try:
         check()
         fd = os.open(name, READ_FLAGS, dir_fd=parent)
@@ -96,6 +130,8 @@ def _hash_file(parent, name, path, original, check):
                     raise models.DirectoryChecksumError("File shrank while reading: {!r}".format(path))
                 digest.update(data)
                 remaining -= len(data)
+                if report_read is not None:
+                    report_read(path, len(data))
             check()
             if os.read(fd, 1):
                 raise models.DirectoryChecksumError("File has data beyond its reported size: {!r}".format(path))
@@ -181,10 +217,11 @@ def _walk(root_fd, rules, submit, check, forbidden):
             os.close(frame.fd)
 
 
-def entries(root_fd, rules, jobs, cancel, forbidden):
+def entries(root_fd, rules, jobs, cancel, forbidden, on_progress=None):
     """Yield sorted records with at most twice the worker count pending."""
     stop = threading.Event()
     pending = collections.deque()
+    progress = _Progress(on_progress) if on_progress is not None else None
 
     def check():
         models.check_cancel(stop)
@@ -195,7 +232,7 @@ def entries(root_fd, rules, jobs, cancel, forbidden):
         def submit(fd, name, path, value):
             job = _HashJob(fd)
             try:
-                return pool.submit(job.run, name, path, value, check)
+                return pool.submit(job.run, name, path, value, check, progress)
             except RuntimeError as error:
                 job.close()
                 raise models.DirectoryChecksumError("Cannot start hashing {!r}: {}".format(path, error)) from error
@@ -209,15 +246,26 @@ def entries(root_fd, rules, jobs, cancel, forbidden):
                 if value is None:
                     while pending:
                         check()
-                        yield _completed(pending.popleft())
+                        yield _completed(pending.popleft(), check, progress)
                 else:
                     pending.append(value)
                     if len(pending) >= 2 * jobs:
-                        yield _completed(pending.popleft())
+                        yield _completed(pending.popleft(), check, progress)
+            if progress is not None:
+                progress.report(final=True)
         finally:
             stop.set()
             traversal.close()
 
 
-def _completed(value):
-    return value.result() if isinstance(value, concurrent.futures.Future) else value
+def _completed(value, check, progress):
+    if progress is None:
+        return value.result() if isinstance(value, concurrent.futures.Future) else value
+    if isinstance(value, concurrent.futures.Future):
+        while not value.done():
+            check()
+            progress.report()
+            concurrent.futures.wait((value,), timeout=0.25)
+        value = value.result()
+    progress.report()
+    return value
