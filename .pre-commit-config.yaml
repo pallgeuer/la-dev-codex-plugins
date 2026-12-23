@@ -93,7 +93,7 @@ repos:
 
       - id: vermin
         name: vermin
-        entry: uvx --python 3.12 --from vermin==1.9.2 vermin -t=3.6- --violations package_scripts plugins scripts source_launcher src
+        entry: uvx --python 3.12 --from vermin==1.9.2 vermin -t=3.6- --violations package_scripts plugins scripts source_launcher src docs/guides/computer_workspace/templates
         language: system
         pass_filenames: false
         stages: [pre-commit, pre-push, manual]

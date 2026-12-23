@@ -137,6 +137,25 @@ Put this in the relevant automation topic directory, or combine it with the owni
 <<Record offline and live checks separately. Link to any accepted receipt or area-owned manifest by its documented location, without pasting sensitive contents. Give update, fallback and removal steps or link to their owners.>>
 ```
 
+## Optional hardware deployment section
+
+Add this section to an owned deployment note for hardware-specific automation or rules. Keep device values, platform commands and actual operation decisions in the local record. Link to the host's approval and storage constraints before any direct physical-disk operation.
+
+```markdown
+## Hardware identity and operating limits
+
+<<Record needed device identities and topology, including model and serial for direct physical-disk operations. Link to applicable holds and state what operation has been approved. Describe checks that must pass before changing or activating the deployment, and how to stop on mismatch. Use the installed mappings and verification sections below for ownership, effective state, separate offline and native checks, and recovery.>>
+```
+
+## Optional desktop and diagnostic starters
+
+For selected desktop, access or diagnostic work, use the canonical files from the same upstream revision as the workspace recipe. Find these source-relative paths in the [upstream repository](https://github.com/pallgeuer/la-dev-codex-plugins). Use the verified commit in a pinned link of the form `https://github.com/pallgeuer/la-dev-codex-plugins/blob/<commit>/<source-relative-path>`. If the installed Toolkit revision cannot be identified, select and verify a published revision with the matching starter before copying, or record the starter as pending until a source is verified.
+
+- `docs/guides/computer_workspace/templates/automation/desktop-integrations.md` covers KDE SSH key loading, lock-before-standby, KRdp and remote launchers, the KDiff3 XWayland workaround, a read-only GPU sensor preview, and macOS alternatives.
+- `docs/guides/computer_workspace/templates/automation/diagnostic-examples/README.md` covers counter observations, offline sample summaries and monotonic deadline budgets.
+
+Prepare only what the user selects. Link sources and actual deployments from the owning topic indexes. Include each selected reusable helper in Reusable tools with its status. The canonical files and optional assets are available from the upstream revision.
+
 ## Optional deployment receipt helper
 
 Offer the [receipt helper source](automation/scripts/verify-deployment/verify-deployment.py) for workspaces that use private receipts for ordinary user-owned regular copies. Copy it verbatim to `automation/scripts/verify-deployment/verify-deployment.py` and generate the guide below as `automation/deployment-verification.md` if selected. Link it from Reusable tools in the automation index. Use an existing supported Python interpreter to generate and verify a receipt for a disposable fixture. Create actual receipts only after a separately approved and verified deployment.
