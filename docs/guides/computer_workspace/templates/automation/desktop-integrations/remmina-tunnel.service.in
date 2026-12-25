@@ -1,0 +1,10 @@
+[Unit]
+Description=Open the selected tunneled Remmina connection
+
+[Service]
+Type=simple
+ExecStart={{TUNNEL_EXEC_SYSTEMD_WORDS}}
+KillMode=mixed
+UMask=0077
+TimeoutStopSec=10s
+Restart=no

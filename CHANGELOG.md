@@ -52,6 +52,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Computer workspace
 
 - Add reusable automation record templates and an optional helper to prepare and verify deployment receipts for user-owned copies. The helper rejects repeated mode options, malformed receipts, and receipts that change during verification. Offer an optional standard-library suite for checking the workspace copy.
+- Add optional desktop integration starters, offline diagnostic examples and hardware deployment guidance for computer workspaces.
 - Add optional computer workspace templates for backup operations and restore verification.
 - Add a task-based index for finding existing workspace tools and helpers.
 - Standardize the host overview used before system changes and provide system record templates with durable layout, maintenance and cleanup guidance.

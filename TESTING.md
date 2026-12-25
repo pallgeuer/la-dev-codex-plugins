@@ -239,7 +239,7 @@ python3 -m json.tool plugins/toolkit/skills/perform/assets/toolkit_perform_actio
 
 ## Check Python 3.6+ compatibility
 
-Run Vermin against the shipped plugin, repository helper, and package code:
+Run Vermin against the shipped plugin, repository helper, package code and copyable Python files under the computer-workspace templates:
 
 ```bash
 uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run vermin --all-files --hook-stage manual
@@ -252,6 +252,8 @@ uvx --python 3.12 --from vermin==1.9.2 vermin -t=3.6- --violations plugins/la-re
 ```
 
 Use `-t=3.6-` rather than trying to run the exhaustive pytest suite under Python 3.6. Vermin analyzes the complete runtime source, source launcher, and installed bootstrap for minimum Python-version requirements, while `tests/platform/supported_platform_smoke.py` and `tests/python_distribution/smoke_installed_package.py` supply focused dependency-free runtime execution under Python 3.6. The dedicated `smoke_pytest_isolation.py` separately covers the optional plugin with fixed pytest.
+
+The normal pytest suite exercises the copyable diagnostic examples through `tests/repo/test_workspace_desktop_starters.py`. It copies the helper and its `unittest` suite into a temporary directory, then runs the copied suite there with the test interpreter. This exercises the same files a workspace can copy and test with the standard library.
 
 ## Recommended pre-commit check
 

@@ -1,0 +1,4 @@
+# Bind the packaged KRdp user service to loopback for SSH-tunnel access.
+[Service]
+ExecStart=
+ExecStart={{KRDP_EXECUTABLE_SYSTEMD_WORD}} --address 127.0.0.1
