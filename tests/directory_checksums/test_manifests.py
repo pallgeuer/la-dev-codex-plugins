@@ -13,6 +13,7 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 
 import pytest
@@ -33,6 +34,202 @@ def tree(tmp_path):
 
 def rows(manifest):
     return [json.loads(line) for line in gzip.decompress(manifest.read_bytes()).splitlines()]
+
+
+def test_streaming_manifest_matches_path_manifest_and_reports_progress(tree, tmp_path):
+    (tree / "one").write_bytes(b"abc")
+    (tree / "two").write_bytes(b"defg")
+    (tree / "link").symlink_to("one")
+    skipped = tree / "skip"
+    skipped.mkdir()
+    (skipped / "ignored").write_bytes(b"does not count")
+    path = tmp_path / "manifest.gz"
+    expected = checksums.create_manifest(tree, path, exclude_dir_names=["skip"], jobs=2)
+    observed = io.BytesIO()
+    caller = threading.get_ident()
+    updates = []
+
+    def report(observation):
+        assert threading.get_ident() == caller
+        updates.append(observation)
+
+    assert checksums.stream_manifest(tree, observed, exclude_dir_names=["skip"], jobs=2, on_progress=report) == expected
+    assert observed.getvalue() == path.read_bytes()
+    assert updates[-1].bytes_read == 7
+    assert updates[-1].files == 2
+    assert updates[-1].path in ("one", "two")
+    assert not observed.closed
+    captured = []
+    with path.open("rb") as stream:
+        info = checksums.inspect_manifest_stream(stream, on_entry=captured.append)
+        assert not stream.closed
+    assert info.exclude_dir_names == ("skip",)
+    assert info.summary == expected
+    converted = io.BytesIO()
+    assert checksums.write_manifest_entries(converted, iter(captured), exclude_dir_names=["skip"]) == expected
+    assert converted.getvalue() == observed.getvalue()
+    converted.seek(0)
+    observed.seek(0)
+    assert checksums.compare_manifest_streams(converted, observed).matches
+
+
+def test_streaming_sink_must_not_be_an_open_regular_file(tree):
+    observed = tree / "baseline.gz"
+    observed.write_bytes(b"keep")
+    with observed.open("rb+") as output, pytest.raises(checksums.DirectoryChecksumError, match="regular file"):
+        checksums.stream_manifest(tree, output)
+    assert observed.read_bytes() == b"keep"
+
+
+def test_stream_reader_detects_incomplete_footers_and_mismatched_rules():
+    kept = io.BytesIO()
+    checksums.write_manifest_entries(kept, [], exclude_dir_names=["kept"])
+    other = io.BytesIO()
+    checksums.write_manifest_entries(other, [], exclude_dir_names=["other"])
+    with pytest.raises(checksums.DirectoryChecksumError, match="different exclusion"):
+        checksums.compare_manifest_streams(io.BytesIO(kept.getvalue()), io.BytesIO(other.getvalue()))
+    with pytest.raises(checksums.DirectoryChecksumError):
+        checksums.compare_manifest_streams(io.BytesIO(kept.getvalue()), io.BytesIO(kept.getvalue()[:-7]))
+    with pytest.raises(checksums.DirectoryChecksumError):
+        checksums.inspect_manifest_stream(io.BytesIO(kept.getvalue()[:-7]))
+
+
+def test_stream_accepts_a_non_seekable_pipe(tree):
+    (tree / "file").write_bytes(b"fixture")
+    source, sink = os.pipe()
+    with os.fdopen(sink, "wb") as output:
+        checksums.stream_manifest(tree, output)
+    with os.fdopen(source, "rb") as incoming:
+        info = checksums.inspect_manifest_stream(incoming)
+    assert info.summary == checksums.ManifestSummary(1, 0, 0, 7)
+
+
+@pytest.mark.parametrize("scan_tree", [True, False])
+def test_stream_short_writes_are_completed_and_flushed(scan_tree, tree):
+    class ShortOutput(io.BytesIO):
+        flushed = False
+
+        def write(self, data):
+            return super().write(memoryview(data)[:1])
+
+        def flush(self):
+            self.flushed = True
+
+    output = ShortOutput()
+    results = checksums.stream_manifest(tree, output) if scan_tree else checksums.write_manifest_entries(output, [])
+    assert output.flushed
+    assert not output.closed
+    assert checksums.inspect_manifest_stream(io.BytesIO(output.getvalue())).summary == results
+
+
+@pytest.mark.parametrize("scan_tree", [True, False])
+def test_stream_output_without_progress_fails(scan_tree, tree):
+    class BlockedOutput:
+        def write(self, _data):
+            return None
+
+    operation = checksums.stream_manifest if scan_tree else checksums.write_manifest_entries
+    args = (tree, BlockedOutput()) if scan_tree else (BlockedOutput(), [])
+    with pytest.raises(checksums.DirectoryChecksumError):
+        operation(*args)
+
+
+def test_stream_readers_accept_a_fragmented_gzip_header():
+    class FragmentedInput(io.BytesIO):
+        def read(self, size=-1):
+            return super().read(min(1, size) if size >= 0 else size)
+
+    payload = io.BytesIO()
+    summary = checksums.write_manifest_entries(payload, [{"type": "directory", "path": "a"}])
+    data = payload.getvalue()
+    event = threading.Event()
+    incoming = FragmentedInput(data)
+    assert checksums.inspect_manifest_stream(incoming).summary == summary
+    assert not incoming.closed
+    assert checksums.compare_manifest_streams(FragmentedInput(data), FragmentedInput(data), cancel=event).matches
+
+
+def test_stream_cancellation_before_pulling_entries_and_after_the_trailer():
+    event = threading.Event()
+    reference = io.BytesIO()
+    checksums.write_manifest_entries(reference, [])
+
+    class CancellingOutput(io.BytesIO):
+        def __init__(self, limit):
+            super().__init__()
+            self.limit = limit
+
+        def write(self, data):
+            assert not event.is_set()
+            count = super().write(data)
+            if self.tell() >= self.limit:
+                event.set()
+            return count
+
+    def unexpected_entries():
+        pytest.fail("A cancelled operation tried to consume caller entries")
+        yield
+
+    with pytest.raises(checksums.ChecksumCancelled):
+        checksums.write_manifest_entries(CancellingOutput(1), unexpected_entries(), cancel=event)
+    event.clear()
+    with pytest.raises(checksums.ChecksumCancelled):
+        checksums.write_manifest_entries(CancellingOutput(len(reference.getvalue())), [], cancel=event)
+
+
+def test_stream_rejects_spooled_output_without_requesting_a_descriptor(tree):
+    class Spool(tempfile.SpooledTemporaryFile):
+        def fileno(self):
+            pytest.fail("Inspecting the spool's descriptor would move its bytes to disk")
+
+    with Spool() as output, pytest.raises(checksums.DirectoryChecksumError):
+        checksums.stream_manifest(tree, output)
+
+
+def test_stream_entries_use_canonical_exclusions_and_reject_non_objects():
+    output = io.BytesIO()
+    checksums.write_manifest_entries(output, [], exclude_paths=["a.b", "a/b"], exclude_dir_names=["caf\udcc3\udca9"])
+    info = checksums.inspect_manifest_stream(io.BytesIO(output.getvalue()))
+    assert info.exclude_paths == ("a/b", "a.b")
+    assert info.exclude_dir_names == ("caf\u00e9",)
+    with pytest.raises(checksums.DirectoryChecksumError):
+        checksums.write_manifest_entries(io.BytesIO(), [None])
+
+
+def test_stream_progress_counts_completed_hashes_before_ordered_emission(tree, monkeypatch):
+    (tree / "a").write_bytes(b"a")
+    (tree / "b").write_bytes(b"bbbb")
+    release = threading.Event()
+    hash_file = scan._hash_file
+    updates = []
+
+    def gated(fd, name, *args):
+        if name == "a":
+            assert release.wait(5)
+        return hash_file(fd, name, *args)
+
+    def report(observation):
+        updates.append(observation)
+        if observation.files:
+            release.set()
+
+    monkeypatch.setattr(scan, "_hash_file", gated)
+    checksums.stream_manifest(tree, io.BytesIO(), jobs=2, on_progress=report)
+    assert any(value.bytes_read == 4 and value.files == 1 for value in updates)
+    assert updates[-1].files == 2
+
+
+def test_stream_scan_does_not_finish_after_root_is_replaced(tree):
+    output = io.BytesIO()
+
+    def move_root(_observation):
+        tree.rename(tree.with_name("moved"))
+        tree.mkdir()
+
+    with pytest.raises(checksums.DirectoryChecksumError):
+        checksums.stream_manifest(tree, output, on_progress=move_root)
+    with pytest.raises(checksums.DirectoryChecksumError):
+        checksums.inspect_manifest_stream(io.BytesIO(output.getvalue()))
 
 
 def write_rows(manifest, entries):
@@ -141,6 +338,7 @@ def test_exclusion_byte_escapes_are_normalized_only_at_the_api_boundary(tree, tm
     code = """
 import os
 import sys
+import tempfile
 from la_dev_codex_plugins import directory_checksums as checksums
 
 source, destination = sys.argv[1:]
@@ -390,6 +588,7 @@ def test_cli_signals_during_scan_preserve_baseline(tree, tmp_path, number):
     before = manifest.read_bytes()
     code = """
 import sys
+import tempfile
 import time
 from la_dev_codex_plugins.directory_checksums import _models, cli
 
@@ -432,6 +631,7 @@ def test_cli_signals_interrupt_comparisons_with_full_stdout(tree, tmp_path, numb
     checksums.create_manifest(tree, updated)
     code = """
 import sys
+import tempfile
 from la_dev_codex_plugins.directory_checksums import cli
 
 original = cli._difference

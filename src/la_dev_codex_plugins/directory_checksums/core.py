@@ -2,7 +2,10 @@
 
 import contextlib
 import functools
+import io
 import os
+import stat
+import tempfile
 import zlib
 
 from . import _files as files
@@ -27,16 +30,23 @@ def _jobs(jobs):
         raise models.DirectoryChecksumError("Worker count must be between 1 and 32")
 
 
-def _validate(raw, cancel):
-    with manifest_codec.open_gzip(raw, cancel) as stream:
+def _inspect(raw, cancel, on_entry=None, streamed=False):
+    with manifest_codec.open_gzip(raw, cancel, streamed=streamed) as stream:
         reader = manifest_codec.Reader(stream)
-        for _entry in reader.entries(cancel):
-            pass
-        return reader.summary
+        for entry in reader.entries(cancel):
+            if on_entry is not None:
+                on_entry(entry)
+        models.check_cancel(cancel)
+        return reader
 
 
-def _scan(root, rules, jobs, cancel, parent):
-    with contextlib.closing(scan.entries(root.fd, rules, jobs, cancel, models.identity(os.fstat(parent.fd)))) as rows:
+def _validate(raw, cancel):
+    return _inspect(raw, cancel).summary
+
+
+def _scan(root, rules, jobs, cancel, parent=None, on_progress=None):
+    forbidden = models.identity(os.fstat(parent.fd)) if parent is not None else None
+    with contextlib.closing(scan.entries(root.fd, rules, jobs, cancel, forbidden, on_progress)) as rows:
         yield from rows
     root.verify()
 
@@ -68,6 +78,60 @@ def _compare(expected, observed, callback, cancel):
             new = next(observed, None)
     models.check_cancel(cancel)
     return models.ComparisonResult(added, missing, changed)
+
+
+def _compare_readers(expected, observed, callback, cancel):
+    if expected.rules != observed.rules:
+        raise models.DirectoryChecksumError("Saved manifests have different exclusion rules")
+    return _compare(expected.entries(cancel), observed.entries(cancel), callback, cancel)
+
+
+@_operation
+def stream_manifest(root, output, *, exclude_paths=(), exclude_dir_names=(), jobs=1, on_progress=None, cancel=None):
+    """Scan root and write a provisional gzip manifest to a caller-owned binary stream.
+
+    Use a pipe, socket, or memory buffer. Use create_manifest for a regular file.
+    The completion footer is written only after scanning and root checks succeed.
+    """
+    _jobs(jobs)
+    rules = manifest_codec.scan_rules(exclude_paths, exclude_dir_names)
+    models.check_cancel(cancel)
+    if isinstance(output, tempfile.SpooledTemporaryFile):
+        raise models.DirectoryChecksumError("Use a non-spooling output for a streamed scan")
+    try:
+        fd = output.fileno()
+    except (AttributeError, io.UnsupportedOperation):
+        fd = None
+    except ValueError as error:
+        raise models.DirectoryChecksumError("Manifest output is closed") from error
+    if fd is not None and stat.S_ISREG(os.fstat(fd).st_mode):
+        raise models.DirectoryChecksumError("Use create_manifest to scan directly to a regular file")
+    with files.directory(files.text_path(root)) as source, contextlib.closing(_scan(source, rules, jobs, cancel, on_progress=on_progress)) as rows:
+        return manifest_codec.write(output, rules, rows, cancel, streamed=True)
+
+
+@_operation
+def write_manifest_entries(output, entries, *, exclude_paths=(), exclude_dir_names=(), cancel=None):
+    """Encode an ordered stream of supplied records as a provisional gzip manifest."""
+    rules = manifest_codec.scan_rules(exclude_paths, exclude_dir_names)
+    models.check_cancel(cancel)
+    return manifest_codec.write(output, rules, entries, cancel, streamed=True)
+
+
+@_operation
+def inspect_manifest_stream(source, *, on_entry=None, cancel=None):
+    """Validate a caller-owned gzip stream, reporting each provisional entry if requested."""
+    models.check_cancel(cancel)
+    reader = _inspect(source, cancel, on_entry, streamed=True)
+    return models.ManifestStreamInfo(tuple(sorted(reader.rules.paths, key=manifest_codec.path_key)), tuple(sorted(reader.rules.directory_names)), reader.summary)
+
+
+@_operation
+def compare_manifest_streams(expected, observed, *, on_difference=None, cancel=None):
+    """Compare two caller-owned gzip streams through their validated completion footers."""
+    models.check_cancel(cancel)
+    with manifest_codec.open_gzip(expected, cancel, streamed=True) as left, manifest_codec.open_gzip(observed, cancel, streamed=True) as right:
+        return _compare_readers(manifest_codec.Reader(left), manifest_codec.Reader(right), on_difference, cancel)
 
 
 @_operation
@@ -134,9 +198,7 @@ def compare_manifests(expected, observed, *, on_difference=None, cancel=None):
             stream = stack.enter_context(manifest_codec.open_gzip(raw, cancel))
             readers_and_checks.append((manifest_codec.Reader(stream), verify))
         (left, check_left), (right, check_right) = readers_and_checks
-        if left.rules != right.rules:
-            raise models.DirectoryChecksumError("Saved manifests have different exclusion rules")
-        result = _compare(left.entries(cancel), right.entries(cancel), on_difference, cancel)
+        result = _compare_readers(left, right, on_difference, cancel)
         check_left()
         check_right()
         models.check_cancel(cancel)

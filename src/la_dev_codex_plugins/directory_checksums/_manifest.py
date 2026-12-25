@@ -139,9 +139,78 @@ class _CheckedInput:
         return self.raw.seek(offset, whence)
 
 
-def open_gzip(raw, cancel):
+class _StreamInput(_CheckedInput):
+    """Adapt possibly fragmented binary reads for the gzip parser."""
+
+    def read(self, size=-1):
+        """Fill a requested span or reach EOF on the dedicated input stream."""
+        value = self._read(size)
+        if size < 0 or len(value) >= size or not value:
+            return value
+        result = bytearray(value)
+        while len(result) < size:
+            chunk = self._read(size - len(result))
+            if not chunk:
+                break
+            result.extend(chunk)
+        return bytes(result)
+
+    def _read(self, size):
+        try:
+            value = super().read(size)
+        except (TypeError, ValueError) as error:
+            raise models.DirectoryChecksumError("Cannot read binary manifest input") from error
+        if not isinstance(value, bytes):
+            raise models.DirectoryChecksumError("Manifest input did not return bytes")
+        return value
+
+
+class _StreamOutput:
+    """Complete each gzip write and suppress cleanup writes after failure."""
+
+    def __init__(self, raw, cancel):
+        self.raw = raw
+        self.cancel = cancel
+        self.aborted = False
+
+    def write(self, data):
+        """Return the full length or fail; gzip does not check write counts."""
+        if self.aborted:
+            return len(data)
+        try:
+            remaining = memoryview(data)
+            while remaining:
+                models.check_cancel(self.cancel)
+                count = self.raw.write(remaining)
+                if type(count) is not int or not 0 < count <= len(remaining):
+                    raise models.DirectoryChecksumError("Manifest output did not accept bytes")
+                remaining = remaining[count:]
+            models.check_cancel(self.cancel)
+        except (TypeError, ValueError) as error:
+            self.aborted = True
+            raise models.DirectoryChecksumError("Cannot write binary manifest output") from error
+        except BaseException:
+            self.aborted = True
+            raise
+        return len(data)
+
+    def flush(self):
+        """Flush bytes without taking ownership of the output."""
+        models.check_cancel(self.cancel)
+        try:
+            self.raw.flush()
+        except (TypeError, ValueError) as error:
+            raise models.DirectoryChecksumError("Cannot flush binary manifest output") from error
+        models.check_cancel(self.cancel)
+
+
+def open_gzip(raw, cancel, streamed=False):
     """Open compressed manifest input and keep cancellation active through the trailer."""
-    return gzip.GzipFile(fileobj=raw if cancel is None else _CheckedInput(raw, cancel), mode="rb")
+    if streamed:
+        raw = _StreamInput(raw, cancel)
+    elif cancel is not None:
+        raw = _CheckedInput(raw, cancel)
+    return gzip.GzipFile(fileobj=raw, mode="rb")
 
 
 def _integer(token):
@@ -194,6 +263,8 @@ class Entries:
 
     def accept(self, value):
         """Validate one entry and advance the ordered state."""
+        if not isinstance(value, dict):
+            raise models.DirectoryChecksumError("Expected a manifest entry object")
         kind = value.get("type")
         if not isinstance(kind, str) or set(value) != ENTRY_FIELDS.get(kind):
             raise models.DirectoryChecksumError("Invalid manifest entry fields")
@@ -268,15 +339,35 @@ class Reader:
             yield value
 
 
-def write(raw, rules, rows, cancel=None):
+def _checked_rows(rows, cancel):
+    models.check_cancel(cancel)
+    pending = iter(rows)
+    while True:
+        models.check_cancel(cancel)
+        try:
+            value = next(pending)
+        except StopIteration:
+            return
+        models.check_cancel(cancel)
+        yield value
+
+
+def write(raw, rules, rows, cancel=None, streamed=False):
     """Write validated records and their footer to a caller-owned binary file."""
     entries = Entries(rules)
-    with gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as stream:
-        write_line(stream, header(rules))
-        for value in rows:
+    output = _StreamOutput(raw, cancel) if streamed else None
+    with gzip.GzipFile(filename="", fileobj=output if output is not None else raw, mode="wb", mtime=0) as stream:
+        try:
+            write_line(stream, header(rules))
+            for value in _checked_rows(rows, cancel):
+                entries.accept(value)
+                write_line(stream, value)
             models.check_cancel(cancel)
-            entries.accept(value)
-            write_line(stream, value)
-        models.check_cancel(cancel)
-        write_line(stream, {"type": "footer", "counts": dict(zip(SUMMARY_FIELDS, entries.summary))})
+            write_line(stream, {"type": "footer", "counts": dict(zip(SUMMARY_FIELDS, entries.summary))})
+        except BaseException:
+            if output is not None:
+                output.aborted = True
+            raise
+    if output is not None:
+        output.flush()
     return entries.summary
