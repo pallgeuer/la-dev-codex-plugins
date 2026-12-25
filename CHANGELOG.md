@@ -46,6 +46,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Add opt-in Markdown table row sorting by one or more columns, including numeric, date, and workspace path comparisons.
 
+#### Perform actions
+
+- Add `finalize-work` to verify task completion, commit and push scoped changes, and finish authorized cleanup.
+
 #### Loupe reviews
 
 - Add `--artifact-only` to save runner results directly to the requested artifact.
