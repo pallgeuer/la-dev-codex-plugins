@@ -33,9 +33,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+#### Python package
+
+- Add `la-dev-directory-checksums` and a Python API for portable directory manifests, live verification, and offline comparison.
+- Add streaming directory manifest APIs for remote scanning, progress reporting, record conversion, and comparison.
+- Add `la-dev-sqlite-snapshot` and a Python API for verified single-file SQLite snapshots.
+- Add a Python API that renders Bash completions for an argparse parser.
+- Support optional and variable-length argparse completion, including positional groups before subcommands and value runs for options.
+- Let Python staging callers opt into a coherent copy with `SnapshotResult.check` set to `None` when SQLite first reports the explicitly named missing application collation during validation preparation.
+
 #### Markdown tables
 
 - Add opt-in Markdown table row sorting by one or more columns, including numeric, date, and workspace path comparisons.
+
+#### Perform actions
+
+- Add `finalize-work` to verify task completion, commit and push scoped changes, and finish authorized cleanup.
 
 #### Loupe reviews
 
@@ -43,16 +56,26 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
+- Add reusable automation record templates and an optional helper to prepare and verify deployment receipts for user-owned copies. The helper rejects repeated mode options, malformed receipts, and receipts that change during verification. Offer an optional standard-library suite for checking the workspace copy.
+- Add optional desktop integration starters, offline diagnostic examples and hardware deployment guidance for computer workspaces.
+- Add optional computer workspace templates for backup operations and restore verification.
+- Add a task-based index for finding existing workspace tools and helpers.
+- Standardize the host overview used before system changes and provide system record templates with durable layout, maintenance and cleanup guidance.
 - Add opt-in workspace templates for path inventory checks, CI, Markdown formatting, and Python and shell checks.
 - Added a reusable human overview for `overview.md` with common planning, implementation, review, closeout, and reboot-check workflows.
 - Add portable software update tracking, a read-only status checker and a Plan-mode review action with consolidated task-list reporting. Reserve user post-update checks for specific unresolved risks.
 
 #### Development setup
 
-- Added an independent Git setup guide covering core defaults, Delta, safe native word diffs, editors and an optional cross-platform toolbox, linked from general and computer-workspace setup; added a portable word-diff reminder to global instructions.
+- Added an independent Git setup guide covering core defaults, Delta, safe native word diffs, editors and an optional cross-platform toolbox, linked from general and computer-workspace setup.
 - Added a portable PyCharm guide covering Toolbox installation on Ubuntu/macOS, Git staging, language-specific indentation, editing plugins, optional AI integration and project verification, with bundled setup references.
 
 ### Changed
+
+#### Computer workspace
+
+- Align workspace configuration and automation guides on ownership, activation, record formatting and deployment verification.
+- Group multi-file workspace helpers with their dedicated tests and include empty or cache-only automation directories in spring-clean review.
 
 #### Development checks
 
@@ -95,6 +118,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Use the thread name in the recommended Codex terminal title and provide comment-free workspace templates for project settings and Git command rules.
 - Allow workspace and user defaults for private Codex task scratch ahead of the platform default, with a copyable command for consistent UTC names and guidance on cleanup.
+- Ask Codex to track and report Git worktrees and clones it creates, including outside private scratch, and clean up temporary checkouts within the approved scope.
 - In the recommended user-level instructions, use blocking questions in Plan mode and reserve async questions for optional input in Default mode.
 - Recommended high reasoning in both modes across user/project setup and documentation examples, preserving existing explicit choices and noting model support and latency/token costs.
 - Added permissions and command approval mode to the recommended Codex status line, placing usage allowances before token totals while retaining run state and task progress.
@@ -118,6 +142,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+#### Python package
+
+- Accept filesystem-derived exclusion names in the directory manifest API, including POSIX byte escapes from an ASCII locale.
+- Clean up directory manifest staging on SIGINT and SIGTERM and sync the directory when publication took effect before interruption.
+- Refuse multiply linked SQLite source WAL indexes before capture.
+
 #### Loupe reviews
 
 - Continue Claude and Codex reviews when a validation check is blocked and explain any remaining coverage limits.
@@ -135,6 +165,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Background watches
 
+- Make Watch's SQLite recovery tests acquire the database lock before releasing the trigger, preventing load-dependent CI failures.
 - Removed a timing race from Watch's runtime-cleanup verification by waiting for worker exit.
 - Added structured readiness actions that distinguish hook approval, disabled/missing hooks, chat activation and the genuine-prompt handshake, with bounded existing-daemon inspection and an explicit unknown fallback.
 - Made desktop alerts explain triggers, delivery outcomes and how to open the chat in readable sentences, using condition summaries and preserving known delivery results through internal failures.
@@ -155,6 +186,8 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Test isolation
 
 - Keep synthetic pytest-isolation leftovers and Loupe fallback test artifacts inside pytest-owned directories.
+- Nested Git-hook pytest runs now preserve the outer run's scratch.
+- Forkserver retention, Watch readiness, and release checksum tests now work with long pytest and temporary directory paths.
 - Isolated temporary Git repositories from inherited commit-hook state by default, with exact environment restoration and a suite-wide compatibility opt-out, so `git commit -a` hooks cannot make isolated tests share the caller's index.
 - Made CLI directory/symlink rejection tests independent of the caller's repository and migrated release-validator tests to the shared Git environment isolation policy.
 

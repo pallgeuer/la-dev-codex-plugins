@@ -331,6 +331,13 @@ def test_commit_all_hook_keeps_parallel_temporary_repositories_out_of_outer_inde
     for name in GIT_NAMES:
         environment.pop(name, None)
     environment["PYTHONPATH"] = str(pathlib.Path(__file__).resolve().parents[2] / "src")
+    temporary = pathlib.Path(environment["TMPDIR"])
+    outer_basetemp = temporary / "outer-pytest"
+    outer_basetemp.mkdir()
+    sentinel = outer_basetemp / "sentinel.txt"
+    sentinel.write_text("keep", encoding="ascii")
+    # Simulate the parent pytest passing its base directory through the environment.
+    environment["PYTEST_ADDOPTS"] = "--basetemp=" + shlex.quote(str(outer_basetemp))
 
     def git(*arguments):
         return subprocess.run(["git", *arguments], cwd=str(isolated_cwd), env=environment, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=30).stdout
@@ -370,7 +377,7 @@ def test_child_repository(isolated_cwd, number):
         encoding="ascii",
     )
     hook = isolated_cwd / ".git/hooks/pre-commit"
-    command = [sys.executable, "-m", "pytest", "-p", "la_dev_codex_plugins.pytest_isolation.plugin", "-n", "2", "-q", str(suite)]
+    command = [sys.executable, "-m", "pytest", "-p", "la_dev_codex_plugins.pytest_isolation.plugin", "-n", "2", "-q", "--basetemp", str(temporary / "hook-pytest"), str(suite)]
     hook.write_text(
         "#!/bin/sh\n"
         + shlex.quote(sys.executable)
@@ -389,6 +396,7 @@ def test_child_repository(isolated_cwd, number):
     git("config", "core.hooksPath", str(hook.parent))
     tracked.write_text("changed\n", encoding="ascii")
     git("commit", "-a", "-qm", "changed")
+    assert sentinel.read_text(encoding="ascii") == "keep"
     assert git("ls-tree", "--name-only", "HEAD").splitlines() == ["tracked.txt"]
     assert git("show", "HEAD:tracked.txt") == "changed\n"
     assert git("diff", "--cached", "--name-only") == ""

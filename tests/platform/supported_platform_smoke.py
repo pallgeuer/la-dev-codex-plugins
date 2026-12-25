@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Dependency-free smoke checks for supported operating systems and Python 3.6+."""
 
+import argparse
 import contextlib
 import hashlib
 import importlib.util
@@ -250,6 +251,142 @@ def smoke_release_checksums(temporary_root):
     assert artifact.read_bytes() == alias_output.read_bytes() == artifact_data
 
 
+def smoke_directory_checksums(temporary_root):
+    """Exercise the portable directory scanner, manifest codec, and saved comparison."""
+    sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
+    try:
+        checksums = importlib.import_module("la_dev_codex_plugins.directory_checksums")
+    finally:
+        sys.path.pop(0)
+    root = temporary_root / "checksum-tree"
+    root.mkdir()
+    folder = root / "empty"
+    folder.mkdir()
+    excluded = root / ".skip"
+    excluded.mkdir()
+    (excluded / "untracked").touch()
+    target = root / os.fsdecode(b"caf\xc3\xa9")
+    target.write_bytes(b"fixture")
+    (root / "link").symlink_to("missing")
+    first = temporary_root / "tree-before.jsonl.gz"
+    second = temporary_root / "tree-after.jsonl.gz"
+    summary = checksums.create_manifest(root, first, exclude_dir_names=(".skip",), jobs=2)
+    assert (summary.files, summary.directories, summary.symlinks, summary.bytes) == (1, 1, 1, 7)
+    assert checksums.verify_manifest(root, first).matches
+    target.write_bytes(b"changed")
+    differences = []
+    changes = checksums.verify_manifest(root, first, jobs=2, on_difference=differences.append)
+    assert (changes.added, changes.missing, changes.changed) == (0, 0, 1)
+    assert [entry.path for entry in differences] == ["caf\u00e9"]
+    checksums.create_manifest(root, second, exclude_dir_names=(".skip",))
+    assert checksums.compare_manifests(first, second) == changes
+    checksums.create_manifest(root, first, exclude_dir_names=(".skip",), replace=True)
+    assert checksums.compare_manifests(first, second).matches
+
+
+def smoke_sqlite_snapshot(temporary_root):
+    """Capture committed WAL data as a standalone rollback-journal database."""
+    sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
+    try:
+        snapshots = importlib.import_module("la_dev_codex_plugins.sqlite_snapshot")
+    finally:
+        sys.path.pop(0)
+    source = temporary_root / "sqlite source #?.db"
+    output = temporary_root / "sqlite snapshot #?.db"
+    with contextlib.closing(sqlite3.connect(str(source))) as writer:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        writer.execute("PRAGMA wal_autocheckpoint=0")
+        writer.execute("CREATE TABLE entries(value)")
+        writer.execute("INSERT INTO entries VALUES (42)")
+        writer.commit()
+        writer.execute("INSERT INTO entries VALUES (99)")
+        result = snapshots.create_snapshot(source, output, timeout=15)
+        assert result.size > 0
+        assert not list(temporary_root.glob("sqlite snapshot*.db-*"))
+    with contextlib.closing(sqlite3.connect(output.as_uri() + "?mode=ro", uri=True)) as reader:
+        assert reader.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+        assert reader.execute("SELECT value FROM entries").fetchall() == [(42,)]
+
+    def compare(left, right):
+        return (left > right) - (left < right)
+
+    collation_source = temporary_root / "sqlite-custom-collation.db"
+    with contextlib.closing(sqlite3.connect(str(collation_source))) as writer:
+        assert writer.execute("PRAGMA journal_mode=DELETE").fetchone() == ("delete",)
+        writer.create_collation("smoke_collation", compare)
+        writer.execute("CREATE TABLE names(value TEXT COLLATE smoke_collation)")
+        writer.execute("CREATE INDEX smoke_names ON names(value)")
+        writer.execute("INSERT INTO names VALUES ('snapshot')")
+        writer.commit()
+    candidate = temporary_root / "sqlite-limited.db"
+    candidate.touch(mode=0o600)
+    identity = candidate.stat()
+    limits = snapshots.SnapshotPolicy(timeout=15)
+    result = snapshots.capture_into_empty(collation_source, candidate, expected_identity=(identity.st_dev, identity.st_ino), limits=limits, allow_missing_collation="smoke_collation")
+    assert result.check is None
+    assert not list(temporary_root.glob("sqlite-limited.db-*"))
+    with contextlib.closing(sqlite3.connect(candidate.as_uri() + "?mode=ro", uri=True)) as reader:
+        reader.create_collation("smoke_collation", compare)
+        assert reader.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert reader.execute("SELECT value FROM names").fetchall() == [("snapshot",)]
+
+    smoke_closed_wal_source(snapshots, temporary_root)
+
+
+def smoke_closed_wal_source(snapshots, temporary_root):
+    """Check a settled WAL database against the system SQLite on macOS."""
+    fixture = temporary_root / "sqlite-wal-writer.db"
+    with contextlib.closing(sqlite3.connect(str(fixture))) as writer:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        writer.executescript("CREATE TABLE entries(value); INSERT INTO entries VALUES (42);")
+        assert writer.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone() == (0, 0, 0)
+
+    # The writer checkpointed all committed pages before closing. Give each
+    # read-only probe its own copy of this synthetic main file and no sidecars.
+    data = fixture.read_bytes()
+    assert data[18:20] == b"\x02\x02"
+    source = temporary_root / "sqlite-closed-wal.db"
+    source.write_bytes(data)
+    output = temporary_root / "sqlite-closed-wal-snapshot.db"
+    try:
+        result = snapshots.create_snapshot(source, output, timeout=15)
+    except snapshots.SnapshotError as error:
+        if sys.platform != "darwin" or str(error) != "SQLite Online Backup failed (SQLite code 14)":
+            raise
+        control = temporary_root / "sqlite-closed-wal-control.db"
+        control.write_bytes(data)
+        query = subprocess.run(
+            ["/usr/bin/sqlite3", "-readonly", str(control), "SELECT value FROM entries"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=15,
+            check=False,
+        )
+        if query.returncode == 0 or b"unable to open database file" not in query.stderr.lower():
+            raise AssertionError("Apple SQLite did not reproduce the snapshot open failure: {!r} {!r}".format(query.stdout, query.stderr)) from error
+        assert not output.exists()
+        assert not list(temporary_root.glob(output.name + "-*"))
+        assert not list(temporary_root.glob(".la-dev-sqlite-snapshot-*"))
+        assert source.read_bytes() == data
+        print("Apple SQLite also refused the closed WAL control without sidecars. No snapshot was published.")
+
+        # Use the same committed data and output path to exercise staging and
+        # publication with a source that needs no WAL coordination.
+        readable = temporary_root / "sqlite-readable-control.db"
+        readable.write_bytes(data)
+        with contextlib.closing(sqlite3.connect(str(readable))) as writer:
+            assert writer.execute("PRAGMA journal_mode=DELETE").fetchone() == ("delete",)
+        result = snapshots.create_snapshot(readable, output, timeout=15)
+
+    assert result.check == "quick"
+    assert not list(temporary_root.glob(output.name + "-*"))
+    assert not list(temporary_root.glob(".la-dev-sqlite-snapshot-*"))
+    with contextlib.closing(sqlite3.connect(output.as_uri() + "?mode=ro", uri=True)) as reader:
+        assert reader.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+        assert reader.execute("SELECT value FROM entries").fetchall() == [(42,)]
+    assert source.read_bytes() == data
+
+
 def smoke_loupe_runner():
     """Exercise Loupe's Bash launch, native exit observation, and JSON capture."""
     runner = load_module("supported_platform_loupe_runner", LOUPE_RUNNER)
@@ -313,6 +450,49 @@ def smoke_completion_sound(environment, temporary_root):
     assert run([*command, "{}"], environment) == ""
 
 
+def smoke_deployment_receipt(environment, temporary_root):
+    """Check receipt preparation and the optional workspace test suite."""
+    verifier = TOOLKIT_ROOT / "skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/verify-deployment/verify-deployment.py"
+    target = temporary_root / "receipt target"
+    content = b"deployment fixture"
+    target.write_bytes(content)
+    target.chmod(0o600)
+    receipt = temporary_root / "receipt.json"
+    candidate = run([sys.executable, "-B", str(verifier), "--candidate", str(target)], environment)
+    assert json.loads(candidate) == {"version": 1, "files": [{"path": str(target), "mode": 0o600, "sha256": hashlib.sha256(content).hexdigest()}]}
+    receipt.write_text(candidate, encoding="utf-8")
+    result = run([sys.executable, "-B", str(verifier), "--receipt", str(receipt)], environment)
+    assert json.loads(result) == {"matches": True, "changed": []}
+    suite = verifier.with_name("test_verify_deployment.py")
+    run([sys.executable, "-B", str(suite)], dict(environment, TMPDIR=str(temporary_root)))
+
+
+def smoke_argparse_completion(environment, temporary_root):
+    """Test packaged rendering and Bash execution with the platform shell."""
+    sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
+    try:
+        argparse_completion = importlib.import_module("la_dev_codex_plugins.argparse_completion")
+    finally:
+        sys.path.pop(0)
+    parser = argparse.ArgumentParser()
+    children = parser.add_subparsers()
+    child = children.add_parser("copy", aliases=("cp",))
+    child.add_argument("--format", choices=("plain text", "json"))
+    script = temporary_root / "completion.bash"
+    source = argparse_completion.render_bash(parser, command="smoke-tool")
+    script.write_text(source, encoding="utf-8")
+    bash = "/bin/bash"
+    command = r"""
+source "$1" || exit
+COMP_LINE='smoke-tool cp --format=pl'
+COMP_POINT=${#COMP_LINE}
+read -r _ _ _ _ handler _ <<< "$(complete -p smoke-tool)"
+"$handler" smoke-tool pl
+[[ ${#COMPREPLY[@]} == 1 && ${COMPREPLY[0]} == 'plain\ text ' ]]
+"""
+    run([bash, "--noprofile", "--norc", "-c", command, "completion", str(script)], environment)
+
+
 def main():
     """Run every dependency-free supported-platform smoke check."""
     if sys.version_info < (3, 6):
@@ -337,8 +517,12 @@ def main():
         smoke_watch(environment, temporary_root)
         smoke_bounded_process(environment)
         smoke_release_checksums(temporary_root)
+        smoke_directory_checksums(temporary_root)
+        smoke_sqlite_snapshot(temporary_root)
+        smoke_deployment_receipt(environment, temporary_root)
         smoke_loupe_runner()
         smoke_completion_sound(environment, temporary_root)
+        smoke_argparse_completion(environment, temporary_root)
     print("Supported-platform smoke checks passed on {} with Python {}.{}.{}.".format(sys.platform, *sys.version_info[:3]))
     return 0
 

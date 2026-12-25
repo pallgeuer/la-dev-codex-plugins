@@ -1,5 +1,6 @@
 """Pytest-retained isolation lifecycle and compatibility tests."""
 
+import json
 import pathlib
 import tempfile
 
@@ -333,25 +334,35 @@ def test_second(tmp_path):
 
 
 def test_process_pool_executor_completes_with_retained_cleanup(run_isolation, monkeypatch, tmp_path, remove_preserved_boundary):
-    record = tmp_path / "forkserver-retained.txt"
+    record = tmp_path / "forkserver-retained.json"
     monkeypatch.setenv("RETAINED_RECORD", str(record))
-    with tempfile.TemporaryDirectory(prefix="la-dev-pytest-forkserver-") as temporary_directory:
-        base_temp = pathlib.Path(temporary_directory)
+    base_temp = tmp_path / "forkserver-base"
+    # Keep the short alias available through the nested interpreter's shutdown.
+    with tempfile.TemporaryDirectory(prefix="fs-", dir="/tmp") as alias_directory:
+        monkeypatch.setenv("FORKSERVER_SOCKET_ALIAS", str(pathlib.Path(alias_directory) / "s"))
         result = run_isolation(
             """
 import concurrent.futures
+import json
 import multiprocessing
 import os
 import pathlib
+import tempfile
 
 def square(value):
     return value * value
 
 def test_executor(isolated_cwd):
-    pathlib.Path(os.environ["RETAINED_RECORD"]).write_text(str(isolated_cwd.parent), encoding="ascii")
+    boundary = isolated_cwd.parent
+    temporary = boundary / "tmp"
+    alias = pathlib.Path(os.environ["FORKSERVER_SOCKET_ALIAS"])
+    alias.symlink_to(temporary, target_is_directory=True)
+    tempfile.tempdir = str(alias)
+    pathlib.Path(os.environ["RETAINED_RECORD"]).write_text(json.dumps(str(boundary)), encoding="ascii")
     context = multiprocessing.get_context("forkserver")
     with concurrent.futures.ProcessPoolExecutor(max_workers=1, mp_context=context) as executor:
         assert executor.submit(square, 7).result() == 49
+        assert any(path.is_socket() for path in temporary.rglob("*"))
 """,
             "--basetemp={}".format(base_temp),
             config=RETAINED_CONFIG,
@@ -360,6 +371,7 @@ def test_executor(isolated_cwd):
         output = result.stdout.str() + result.stderr.str()
         for unexpected in ("FileNotFoundError", "resource_tracker", "Exception ignored in atexit callback", "finalizer_registry", "_forkserver"):
             assert unexpected not in output
-        boundary = pathlib.Path(record.read_text(encoding="ascii"))
+        boundary = pathlib.Path(json.loads(record.read_text(encoding="ascii")))
+        assert boundary.parent == base_temp
         assert boundary.is_dir()
         remove_preserved_boundary(boundary)

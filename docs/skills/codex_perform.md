@@ -85,6 +85,18 @@ For the complete in-chat workflow, see the [Codex Perform skill guide](../../plu
 
 Action definitions determine whether a run is observational or can edit files. After an action changes a non-trivial codebase, run the repository's deterministic checks and use [Loupe](loupe.md#use-loupe-during-development) for the final independent review when appropriate.
 
+## Finalize work
+
+Run this bundled action in Default mode when the current task is ready to close out.
+
+```text
+$toolkit:perform finalize-work
+```
+
+It checks the original request, agreed plan, decisions, approvals, and follow-up commitments against the actual results. If earlier context is missing, it looks for relevant messages in the current session's transcript. It pauses for substantive gaps, failed or unavailable required checks, or missing context that prevents a reliable audit. Where applicable rules permit, invoking it authorizes a scoped commit and push to the configured upstream and removal of verified task-created disposables. It pauses Git closeout for an unclear scope or a known push blocker and reports any cleanup left pending.
+
+Use the original conversation, or identify the task explicitly and provide enough context to verify it. The standalone action requires an interactive session.
+
 ## Plan fixes after Loupe
 
 The preferred follow-up after Loupe is to tell Codex manually in Plan mode which numbered findings to address and how, including which fix option to use when alternatives are offered. For example: "Address findings #1 and #4; use the smaller fix for #4 and leave #7 deferred." Agree on the plan before requesting implementation.

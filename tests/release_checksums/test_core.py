@@ -238,7 +238,7 @@ def test_invalid_filesystem_paths_use_release_checksum_errors(tmp_path, invalid)
     assert output.read_text(encoding="ascii") == "stale\n"
 
 
-def test_broken_symlink_fifo_socket_and_device_outputs_are_refused_and_preserved(tmp_path):
+def test_broken_symlink_fifo_socket_and_device_outputs_are_refused_and_preserved(tmp_path, monkeypatch):
     artifact = tmp_path / "artifact.bin"
     artifact.write_bytes(b"data")
     broken = tmp_path / "broken-output"
@@ -246,15 +246,15 @@ def test_broken_symlink_fifo_socket_and_device_outputs_are_refused_and_preserved
     fifo = tmp_path / "fifo-output"
     os.mkfifo(str(fifo))
     socket_path = tmp_path / "socket-output"
-    listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    listener.bind(str(socket_path))
-    try:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        with monkeypatch.context() as patch:
+            patch.chdir(tmp_path)
+            listener.bind(socket_path.name)
         for output in (broken, fifo, socket_path):
             with pytest.raises(release_checksums.ReleaseChecksumError):
                 release_checksums.write_sha256_manifest(artifact, output)
             assert os.path.lexists(str(output))
-    finally:
-        listener.close()
+        assert socket_path.is_socket()
 
     device = pathlib.Path("/dev/null")
     if device.exists() and stat.S_ISCHR(device.stat().st_mode):

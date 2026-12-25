@@ -501,6 +501,20 @@ def test_exec_md_goal_rejects_implicit_json_noninteractive_frontend(capsys):
     assert "exec-md-goal[agnostic]" in payload["error"]["message"]
 
 
+@pytest.mark.parametrize("frontend_option", ["--non-interactive", "--json"])
+def test_finalize_work_rejects_noninteractive_launch(monkeypatch, capsys, tmp_path, frontend_option):
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
+
+    assert perform.main(local_arguments("--cwd", str(tmp_path), "finalize-work", "--dry-run", frontend_option)) == 2
+    captured = capsys.readouterr()
+    if frontend_option == "--json":
+        assert json.loads(captured.out)["error"]["code"] == "interactive_required"
+    else:
+        assert "finalize-work[agnostic]" in captured.err
+
+
 @pytest.mark.parametrize("action_name", ["setup-new-repo", "setup-computer-workspace"])
 def test_repository_setup_actions_reject_standalone_launch(monkeypatch, capsys, tmp_path, action_name):
     """Keep recipe-led setup planning inside an existing Plan-mode chat."""

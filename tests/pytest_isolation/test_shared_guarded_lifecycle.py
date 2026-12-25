@@ -1,5 +1,6 @@
 """Shared guarded lifecycle, restoration, and corruption tests."""
 
+import json
 import pathlib
 
 import pytest
@@ -185,14 +186,16 @@ def test_interrupt():
 
 @pytest.mark.parametrize("child_name", ["cwd", "tmp"])
 def test_preserved_private_replacement_blocks_outer_shared_cleanup(run_isolation, monkeypatch, tmp_path, remove_preserved_boundary, child_name):
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
     external = tmp_path / ("private-{}-replacement".format(child_name))
     external.mkdir()
     (external / "sentinel.txt").write_text("keep", encoding="ascii")
-    record = tmp_path / ("preserved-private-{}.txt".format(child_name))
+    record = tmp_path / ("preserved-private-{}.json".format(child_name))
     monkeypatch.setenv("PRESERVED_PRIVATE_EXTERNAL", str(external))
     monkeypatch.setenv("PRESERVED_PRIVATE_RECORD", str(record))
     result = run_isolation(
         """
+import json
 import os
 import pathlib
 
@@ -200,7 +203,9 @@ def test_replace_private_child(isolated_cwd):
     private_boundary = isolated_cwd.parent
     shared_boundary = private_boundary.parent.parent
     target = private_boundary / {child_name!r}
-    pathlib.Path(os.environ["PRESERVED_PRIVATE_RECORD"]).write_text("{{}}\\n{{}}\\n".format(shared_boundary, private_boundary), encoding="ascii")
+    record = pathlib.Path(os.environ["PRESERVED_PRIVATE_RECORD"])
+    assert shared_boundary.parent == record.parent.resolve(), "isolation boundary escaped test scratch"
+    record.write_text(json.dumps([str(shared_boundary), str(private_boundary)]), encoding="ascii")
     if pathlib.Path.cwd() == target:
         os.chdir(str(private_boundary))
     target.rename(private_boundary / ({child_name!r} + "-original"))
@@ -211,7 +216,8 @@ def test_replace_private_child(isolated_cwd):
     result.assert_outcomes(passed=1, errors=1)
     output = "\n".join(result.stdout.lines + result.stderr.lines)
     assert "nested private cleanup was incomplete" in output
-    shared_boundary, private_boundary = (pathlib.Path(value) for value in record.read_text(encoding="ascii").splitlines())
+    shared_boundary, private_boundary = (pathlib.Path(value) for value in json.loads(record.read_text(encoding="ascii")))
+    assert shared_boundary.parent == tmp_path
     assert shared_boundary.is_dir()
     assert (private_boundary / child_name / "sentinel.txt").read_text(encoding="ascii") == "keep"
     assert (private_boundary / (child_name + "-original")).is_dir()
@@ -474,7 +480,8 @@ def test_corrupt_shared_mode():
 
 @pytest.mark.parametrize("corruption", ["deleted", "replaced"])
 def test_corrupted_shared_guard_fails_closed_and_boundary_is_preserved(run_isolation, monkeypatch, tmp_path, corruption, remove_preserved_boundary):
-    record = tmp_path / "corrupt-boundary.txt"
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    record = tmp_path / "corrupt-boundary.json"
     monkeypatch.setenv("SHARED_CORRUPT_RECORD", str(record))
     if corruption == "deleted":
         action = "shutil.rmtree(str(cwd))"
@@ -484,13 +491,17 @@ def test_corrupted_shared_guard_fails_closed_and_boundary_is_preserved(run_isola
         expected = "shared guarded working directory changed identity"
     result = run_isolation(
         """
+import json
 import os
 import pathlib
 import shutil
 
 def test_01_corrupt():
     cwd = pathlib.Path.cwd()
-    pathlib.Path(os.environ["SHARED_CORRUPT_RECORD"]).write_text(str(cwd.parent), encoding="ascii")
+    boundary = cwd.parent
+    record = pathlib.Path(os.environ["SHARED_CORRUPT_RECORD"])
+    assert boundary.parent == record.parent.resolve(), "isolation boundary escaped test scratch"
+    record.write_text(json.dumps(str(boundary)), encoding="ascii")
     cwd.chmod(0o700)
     {action}
 
@@ -502,7 +513,8 @@ def test_02_fails_closed_before_entry():
     assert result.ret != 0
     output = "\n".join(result.stdout.lines + result.stderr.lines)
     assert expected in output
-    boundary = pathlib.Path(record.read_text(encoding="ascii"))
+    boundary = pathlib.Path(json.loads(record.read_text(encoding="ascii")))
+    assert boundary.parent == tmp_path
     assert boundary.is_dir()
     if corruption == "replaced":
         assert (boundary / "cwd").is_dir()
@@ -546,9 +558,10 @@ def test_must_not_reenter():
 
 @pytest.mark.parametrize("corruption", ["deleted", "replaced", "symlink"])
 def test_corrupted_shared_tmp_fails_before_private_allocation(run_isolation, monkeypatch, tmp_path, corruption, remove_preserved_boundary):
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
     external = tmp_path / "external-target"
     external.mkdir()
-    record = tmp_path / "tmp-corruption-record.txt"
+    record = tmp_path / "tmp-corruption-record.json"
     monkeypatch.setenv("TMP_CORRUPTION_EXTERNAL", str(external))
     monkeypatch.setenv("TMP_CORRUPTION_RECORD", str(record))
     if corruption == "deleted":
@@ -559,6 +572,7 @@ def test_corrupted_shared_tmp_fails_before_private_allocation(run_isolation, mon
         action = "shared_tmp.rename(shared_tmp.parent / 'original-tmp'); shared_tmp.symlink_to(external, target_is_directory=True)"
     result = run_isolation(
         """
+import json
 import os
 import pathlib
 import shutil
@@ -566,9 +580,12 @@ import pytest
 
 def test_01_corrupt_tmp():
     shared_tmp = pathlib.Path(os.environ["TMPDIR"])
+    boundary = shared_tmp.parent
     external = pathlib.Path(os.environ["TMP_CORRUPTION_EXTERNAL"])
+    record = pathlib.Path(os.environ["TMP_CORRUPTION_RECORD"])
+    assert boundary.parent == record.parent.resolve(), "isolation boundary escaped test scratch"
+    record.write_text(json.dumps(str(boundary)), encoding="ascii")
     {action}
-    pathlib.Path(os.environ["TMP_CORRUPTION_RECORD"]).write_text(str(shared_tmp.parent), encoding="ascii")
 
 @pytest.mark.isolated_cwd
 def test_02_must_not_allocate_private(isolated_cwd):
@@ -580,7 +597,8 @@ def test_02_must_not_allocate_private(isolated_cwd):
     output = "\n".join(result.stdout.lines + result.stderr.lines)
     assert "shared temporary directory" in output
     assert not list(external.iterdir())
-    boundary = pathlib.Path(record.read_text(encoding="ascii"))
+    boundary = pathlib.Path(json.loads(record.read_text(encoding="ascii")))
+    assert boundary.parent == tmp_path
     assert boundary.is_dir()
     if corruption == "replaced":
         assert (boundary / "tmp").is_dir()

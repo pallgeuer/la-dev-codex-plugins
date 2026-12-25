@@ -83,7 +83,11 @@ The validator accepts only supported manifest and marketplace fields, requires s
 
 ## Run tests
 
-For ad hoc checks, put generated inputs, copied checkouts, and captured output in one private, project- and task-named directory under the platform's temporary directory. Remove that directory after the subprocesses finish, or record its path and reason for retention. When choosing an explicit pytest `--basetemp`, give it a dedicated child directory because pytest can clear the supplied path. Keep temporary roots short for tests that use Unix-domain sockets, and scope any temporary-directory environment overrides to the command that needs them.
+For ad hoc checks, put generated inputs, copied checkouts, and captured output in one private, project- and task-named directory under the platform's temporary directory. Remove that directory after the subprocesses finish, or record its path and reason for retention.
+
+Set `task_scratch` to the private task directory. If you choose an explicit pytest base directory, pass `pytest --basetemp "$task_scratch/pytest"` on the outer command line with a fresh, dedicated child. Pytest clears the supplied directory if it exists. Directly launched pytest subprocesses can inherit `PYTEST_ADDOPTS` and clear the parent's base if the option is set there. Pytest's `pytester` helper clears `PYTEST_ADDOPTS` before launching its children.
+
+Keep addresses short for tests that bind Unix-domain sockets. The forkserver and Watch readiness tests use private short paths under `/tmp`. The release-checksum test binds a relative filename inside its pytest directory. Scope any temporary-directory environment overrides to the command that needs them.
 
 Tests that deliberately cause `la-dev-pytest-isolation` to preserve a boundary should allocate that boundary inside their pytest-owned `tmp_path`. Verify the preserved entries before cleaning up the test fixture. This keeps evidence from failed assertions within pytest's temporary-file retention.
 
@@ -235,7 +239,7 @@ python3 -m json.tool plugins/toolkit/skills/perform/assets/toolkit_perform_actio
 
 ## Check Python 3.6+ compatibility
 
-Run Vermin against the shipped plugin, repository helper, and package code:
+Run Vermin against the shipped plugin, repository helper, package code and copyable Python files under the computer-workspace templates:
 
 ```bash
 uvx --python 3.12 --from pre-commit==4.7.0 pre-commit run vermin --all-files --hook-stage manual
@@ -248,6 +252,8 @@ uvx --python 3.12 --from vermin==1.9.2 vermin -t=3.6- --violations plugins/la-re
 ```
 
 Use `-t=3.6-` rather than trying to run the exhaustive pytest suite under Python 3.6. Vermin analyzes the complete runtime source, source launcher, and installed bootstrap for minimum Python-version requirements, while `tests/platform/supported_platform_smoke.py` and `tests/python_distribution/smoke_installed_package.py` supply focused dependency-free runtime execution under Python 3.6. The dedicated `smoke_pytest_isolation.py` separately covers the optional plugin with fixed pytest.
+
+The normal pytest suite exercises the copyable diagnostic examples through `tests/repo/test_workspace_desktop_starters.py`. It copies the helper and its `unittest` suite into a temporary directory, then runs the copied suite there with the test interpreter. This exercises the same files a workspace can copy and test with the standard library.
 
 ## Recommended pre-commit check
 
