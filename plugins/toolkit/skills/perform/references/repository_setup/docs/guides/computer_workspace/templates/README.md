@@ -21,7 +21,7 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 | [Workspace checks](checks.md)                            | optional local hooks, table and language checks, and hosted CI       |
 | [Human overview](../computer_workspace_overview.md)      | overview.md, copied verbatim for a new workspace                     |
 | [System](system.md)                                      | host overview, provenance, system index and optional topic guides    |
-| [Software](software.md)                                  | software index and actual application topics                         |
+| [Software](software.md)                                  | software index, populated group guides and application topics        |
 | [Automation](automation.md)                              | automation index, optional deployment records and starters           |
 | [Backup and recovery](backup_recovery.md)                | optional backup operation and restore verification records           |
 | [History](history.md)                                    | history index, populated year index and actual work note             |
