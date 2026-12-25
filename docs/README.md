@@ -46,6 +46,9 @@
 
 - [Markdown table formatting](python_package/markdown_tables.md) documents the formatter, library, and pre-commit hooks.
 - [Pytest working-directory isolation](python_package/pytest_isolation.md) documents the optional pytest integration.
+- [Directory checksum manifests](python_package/directory_checksums.md) documents baseline creation and comparison for directory trees.
+- [SQLite snapshots](python_package/sqlite_snapshot.md) documents standalone snapshots of live database files.
+- [Bash completion for argparse](python_package/argparse_completion.md) documents the Python script-rendering API.
 - [Release checksum manifests](python_package/release_checksums.md) documents the checksum library and command.
 
 ## Developing this repository

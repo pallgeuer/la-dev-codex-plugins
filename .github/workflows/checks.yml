@@ -150,6 +150,16 @@ jobs:
           pytest-isolation-venv/bin/python -m pip install pytest==8.3.5
           pytest-isolation-venv/bin/python tests/python_distribution/smoke_pytest_isolation.py --expected-pytest-version 8.3.5
 
+      - name: Test interactive completion with system Bash
+        env:
+          ARGPARSE_COMPLETION_TEST_BASH: /bin/bash
+          INPUTRC: /dev/null
+          LC_ALL: en_US.UTF-8
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: |
+          /bin/bash --version
+          pytest-isolation-venv/bin/python -m pytest -o addopts= tests/argparse_completion/test_completion.py
+
   macos_latest:
     runs-on: macos-latest
     steps:
@@ -170,3 +180,13 @@ jobs:
           pytest-isolation-venv/bin/python -m pip install --no-deps .
           pytest-isolation-venv/bin/python -m pip install pytest==9.2.0
           pytest-isolation-venv/bin/python tests/python_distribution/smoke_pytest_isolation.py --expected-pytest-version 9.2.0
+
+      - name: Test interactive completion with system Bash
+        env:
+          ARGPARSE_COMPLETION_TEST_BASH: /bin/bash
+          INPUTRC: /dev/null
+          LC_ALL: en_US.UTF-8
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: |
+          /bin/bash --version
+          pytest-isolation-venv/bin/python -m pytest -o addopts= tests/argparse_completion/test_completion.py

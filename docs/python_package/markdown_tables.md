@@ -2,7 +2,7 @@
 
 `la-dev-codex-plugins` includes a dependency-free library, command, and published pre-commit hooks for canonical Markdown pipe tables. GitHub Flavored Markdown is the rendering baseline, while the source layout follows PyCharm's readable fully bordered and aligned presentation. The formatter is deliberately table-specific; it does not format headings, links, anchors, or general Markdown structure.
 
-The implementation follows the [GFM table extension](https://github.github.com/gfm/#tables-extension-), the relevant CommonMark block rules, [PyCharm's Markdown table support](https://www.jetbrains.com/help/pycharm/markdown.html#tables), and the portability guidance in markdownlint MD055, MD056, and MD058.
+The implementation follows the [GFM table extension](https://github.github.com/gfm/#tables-extension-), the relevant CommonMark block rules, [PyCharm's Markdown table support](https://www.jetbrains.com/help/pycharm/markdown.html#table), and the portability guidance in markdownlint MD055, MD056, and MD058.
 
 ## Canonical style
 

@@ -1359,39 +1359,44 @@ def test_marker_only_cancellation_recovers_notification_cleanup(watch, store, to
     assert not json.loads(store.chat(THREAD)["receipt"]).get("notification")
 
 
-def test_trigger_waits_for_sqlite_recovery_without_restarting(watch, store, tools, manager):
-    armed = watch.arm(store, manager, THREAD, definition(watch, tools, "--after", "0.5s"))
-    folder = store.root / "runs" / armed["id"]
-    lock = sqlite3.connect(str(store.root / "state.sqlite"), isolation_level=None)
-    lock.execute("BEGIN EXCLUSIVE")
-    try:
-        wait_path(folder / "trigger.json")
-        time.sleep(0.4)
-        assert manager.alive(armed)
+@contextlib.contextmanager
+def trigger_with_locked_database(watch, store, tools, manager, tmp_path):
+    """Release the worker's condition only after acquiring the database lock."""
+    release = tmp_path / "release-trigger"
+    source = "import pathlib, sys, time\nrelease = pathlib.Path(sys.argv[1])\nwhile not release.exists():\n    time.sleep(0.02)\nprint('{\"ready\":true}', flush=True)\n"
+    argv = json.dumps([sys.executable, "-c", source, str(release)])
+    armed = watch.arm(store, manager, THREAD, definition(watch, tools, "--after", "1h", "--stream-argv", argv))
+    generation = armed["id"]
+    folder = store.root / "runs" / generation
+    with contextlib.closing(sqlite3.connect(str(store.root / "state.sqlite"), isolation_level=None)) as lock:
+        lock.execute("BEGIN EXCLUSIVE")
+        release.touch()
+        trigger = folder / "trigger.json"
+        wait_path(trigger)
+        assert json.loads(trigger.read_text())["trigger_kind"] == "condition"
+        yield generation, folder
+
+
+def test_trigger_waits_for_sqlite_recovery_without_restarting(watch, store, tools, manager, tmp_path):
+    with trigger_with_locked_database(watch, store, tools, manager, tmp_path) as (generation, folder):
+        process = manager.processes[generation]
+        with pytest.raises(subprocess.TimeoutExpired):
+            process.wait(timeout=0.5)
+        assert not (folder / "delivery.json").exists()
         assert not tools[1].exists()
-    finally:
-        lock.execute("ROLLBACK")
-        lock.close()
-    assert finished(store, armed["id"])["phase"] == "queued"
+    assert finished(store, generation)["phase"] == "queued"
+    assert process.wait(timeout=8) == 0
     assert tools[1].exists()
 
 
-def test_cancellation_remains_effective_during_sqlite_recovery(watch, store, tools, manager):
-    armed = watch.arm(store, manager, THREAD, definition(watch, tools, "--after", "0.5s"))
-    folder = store.root / "runs" / armed["id"]
-    lock = sqlite3.connect(str(store.root / "state.sqlite"), isolation_level=None)
-    lock.execute("BEGIN EXCLUSIVE")
-    try:
-        wait_path(folder / "trigger.json")
+def test_cancellation_remains_effective_during_sqlite_recovery(watch, store, tools, manager, tmp_path):
+    with trigger_with_locked_database(watch, store, tools, manager, tmp_path) as (generation, folder):
         store.epochs.advance(THREAD, prompt=True)
-        process = manager.processes[armed["id"]]
+        process = manager.processes[generation]
         process.communicate(timeout=4)
         assert process.returncode == 0
         assert not tools[1].exists()
         assert (folder / "trigger.json").exists()
-    finally:
-        lock.execute("ROLLBACK")
-        lock.close()
     watch.reconcile(store, manager)
     assert not tools[1].exists()
     assert json.loads(store.chat(THREAD)["receipt"])["phase"] == "cancelled"

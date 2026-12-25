@@ -1,0 +1,6 @@
+#!/bin/sh
+# Use the verified packaged KDiff3 executable, distinct from this wrapper.
+set -eu
+QT_QPA_PLATFORM=xcb
+export QT_QPA_PLATFORM
+exec {{KDIFF3_EXECUTABLE_SHELL_WORD}} "$@"

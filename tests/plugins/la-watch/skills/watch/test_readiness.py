@@ -8,6 +8,7 @@ import json
 import pathlib
 import socket
 import struct
+import tempfile
 import threading
 import time
 
@@ -121,20 +122,10 @@ def server_frame(data, opcode=1, final=True):
 
 @contextlib.contextmanager
 def daemon(watch, tmp_path, monkeypatch, loaded, fresh, mode="normal", turns=None):
-    path = tmp_path / "ws"
-    listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    listener.bind(str(path))
-    path.chmod(0o600)
-    listener.listen(1)
-    listener.settimeout(2)
-    advertised = path
-    if mode == "alias":
-        advertised = tmp_path / "alias"
-        advertised.symlink_to(path)
     calls = []
     errors = []
 
-    def serve():
+    def serve(listener):
         try:
             with contextlib.closing(listener.accept()[0]) as connection:
                 connection.settimeout(2)
@@ -180,22 +171,31 @@ def daemon(watch, tmp_path, monkeypatch, loaded, fresh, mode="normal", turns=Non
         except BaseException as exc:
             errors.append(exc)
 
-    thread = threading.Thread(target=serve)
-    thread.start()
-
     def command(argv, **kwargs):
         assert argv == ["/fake/codex", "app-server", "daemon", "version"]
         assert kwargs["env"]["CODEX_HOME"] == str(tmp_path / "home")
         return {"stdout": json.dumps({"status": "running", "socketPath": str(advertised)}), "returncode": 0, "stop": None}
 
-    monkeypatch.setattr(watch, "command", command)
-    try:
-        yield calls
-    finally:
-        thread.join(3)
-        listener.close()
-        assert not thread.is_alive()
-        assert not errors
+    with tempfile.TemporaryDirectory(prefix="watch-socket-", dir="/tmp") as directory, socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener, contextlib.ExitStack() as cleanup:
+        path = pathlib.Path(directory) / "ws"
+        listener.bind(str(path))
+        path.chmod(0o600)
+        listener.listen(1)
+        listener.settimeout(2)
+        advertised = path
+        if mode == "alias":
+            advertised = tmp_path / "alias"
+            advertised.symlink_to(path)
+            cleanup.callback(advertised.unlink)
+        monkeypatch.setattr(watch, "command", command)
+        thread = threading.Thread(target=serve, args=(listener,))
+        thread.start()
+        try:
+            yield calls
+        finally:
+            thread.join(3)
+            assert not thread.is_alive()
+            assert not errors
 
 
 @pytest.mark.parametrize("mode", ["normal", "fragmented", "alias"])

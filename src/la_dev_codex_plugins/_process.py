@@ -1,10 +1,39 @@
-"""Bounded subprocess execution for installed-package features."""
+"""Bounded subprocess execution and cooperative signal cancellation."""
 
 import contextlib
 import os
 import signal
 import subprocess
 import threading
+
+
+class _SignalFlag:
+    """A cancellation flag whose signal handler does not acquire a lock."""
+
+    def __init__(self):
+        self.stopped = False
+
+    def stop(self, _number, _frame):
+        self.stopped = True
+
+    def is_set(self):
+        return self.stopped
+
+
+@contextlib.contextmanager
+def signal_cancellation(*, interrupt=False):
+    """Make SIGINT and SIGTERM cooperative, or raise immediately in interruptible code."""
+    cancel = _SignalFlag()
+    handler = signal.default_int_handler if interrupt else cancel.stop
+    previous = {}
+    try:
+        if threading.current_thread() is threading.main_thread():
+            for number in (signal.SIGINT, signal.SIGTERM):
+                previous[number] = signal.signal(number, handler)
+        yield cancel
+    finally:
+        for number, handler in previous.items():
+            signal.signal(number, handler)
 
 
 class BoundedProcessResult:
