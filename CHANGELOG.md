@@ -74,6 +74,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
+- Group software references by purpose and provide reusable index, group, and application templates with maintenance and migration guidance.
 - Align workspace configuration and automation guides on ownership, activation, record formatting and deployment verification.
 - Group multi-file workspace helpers with their dedicated tests and include empty or cache-only automation directories in spring-clean review.
 
@@ -87,6 +88,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Documentation
 
+- Document optional native Git Cola diff colors and a repository-local example in the Git setup guide.
 - Align installation recipe conventions, organize workspace paths into topic inventories, and distinguish adopted guidance from editable and installed sources.
 - Clarified the computer workspace guidance Codex loads at startup, what it reads for a task, and how to apply the templates.
 - Grouped guides, skill and action references, marketplace documentation, and Python package references by topic. Links to the former paths on `main` stop resolving. This affects earlier plugin manifests and PyPI descriptions, plus published listings and generated computer workspaces that use those URLs. Use the [documentation index](docs/README.md) to find the current paths.
