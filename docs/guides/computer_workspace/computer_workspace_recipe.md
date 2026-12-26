@@ -65,7 +65,7 @@ After approval, initialize an independent Git root with the agreed identity/bran
 | software/       | Current application preferences/configuration, when actually managed               |
 | automation/     | Grouped owned sources, source/deployment conventions and actual helper records     |
 | config/         | Authoritative selected workspace policy and helper configuration contracts         |
-| history/YEAR/   | Dated decisions, rationale, completed work and actual verification                 |
+| history/        | Dated notes and long-running topic records organized by subject                    |
 | tasks/          | Active work and precise resumption conditions                                      |
 | local/          | Versioned conventions README; all other contents ignored task evidence             |
 
@@ -113,6 +113,8 @@ After substituting paths and writing the intended inventory rows, run the manual
 #### Record ownership and upkeep
 
 Give each fact/procedure one authoritative home. Keep generic procedures upstream (in this repository, i.e. in this guide and referenced templates), machine-specific reproduction instructions in the selected installation document, current settings/preferences in topic notes, decisions/results in dated history, and unresolved work in tasks. Preserve essential local context when linking upstream; do not duplicate changing procedures wholesale.
+
+Use the [history templates](templates/history.md) for a subject index, a bounded dated note, or a continuing topic record. Populate the applicable subjects and keep existing decisions, dates, source references and incoming links during migration. Identify any required external links and confirm the handoff for updating them before moving their targets.
 
 Use the installation documents' maintenance guidance for recipe format and upkeep. Keep the update trigger in `AGENTS.md` and the installation entry or pending handoff in the root README.
 

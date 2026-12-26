@@ -74,6 +74,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
+- Organize workspace history by subject with guidance for dated notes, continuing topic records, and splits that preserve provenance and navigation.
 - Clarify evidence manifest, deployment receipt and recovery ownership. Add an adaptable bundle starter with separate integrity, backup coverage and restore checks.
 - Group software references by purpose and provide reusable index, group, and application templates with maintenance and migration guidance.
 - Align workspace configuration and automation guides on ownership, activation, record formatting and deployment verification.
