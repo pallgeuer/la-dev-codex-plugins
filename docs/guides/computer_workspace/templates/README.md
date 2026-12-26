@@ -26,7 +26,7 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 | [Backup and recovery](backup_recovery.md)                | optional backup operation and restore verification records           |
 | [History](history.md)                                    | history index, populated year index and actual work note             |
 | [Tasks](tasks.md)                                        | task index and actual pending tasks                                  |
-| [Artifacts](artifacts.md)                                | local/README.md, .gitignore and task-bundle README when needed       |
+| [Artifacts](artifacts.md)                                | Local evidence guidance, .gitignore and an adaptable bundle README   |
 | [Installation](installation.md)                          | maintenance guidance and a starter installation document             |
 | [Configuration](configuration.md)                        | configuration maintenance guide and canonical config/agents.json     |
 | [Project Codex configuration](codex.md)                  | `.codex/config.toml` and optional `.codex/rules/git.rules`           |
