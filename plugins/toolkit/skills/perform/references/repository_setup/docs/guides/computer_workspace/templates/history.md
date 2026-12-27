@@ -17,11 +17,11 @@ Use history to find dated decisions, rationale, completed work and actual verifi
 - Treat the workspace's document size and length thresholds as signals to review. Break a long-running record at a complete entry or a natural phase boundary. Keep `topic-slug.md` as its index and place entries in numbered files such as `topic-slug-01.md` and `topic-slug-02.md`. Reserve final numeric part suffixes such as `-01` for parts of continuing topics. Check all destination paths before moving entries. If a name is occupied, choose a distinct part stem for the series and record it in the index. Preserve existing files and links.
 - Append entries that follow the latest event to the latest part. For an older entry, insert it in the part that covers its date. If it falls between parts, use the preceding part. Use the first part for an entry earlier than all existing entries. Update the index's date ranges and keep the existing part filenames. Continue the topic across calendar years.
 - Preserve approved scope, consequential decisions, useful failures, actual checks and unresolved limits. Before consolidating or moving a record, map its paths and headings. Repair incoming and outgoing links, including links in controlled external documents. If a required referrer is unavailable or outside the approved edit scope, defer the affected move until the link can be repaired or an explicit compatibility plan preserves it. Preserve immutable Git references and any historical lookup fields that depend on the original path.
-- Update the subject index when records change and the root index when populated subjects change. Use a short link from each part back to its topic index. Label each part with its date range or earliest date and link to important entries by heading when it helps readers find results. Follow the [evidence retention rules](../local/README.md#retention-and-completion-review) when recording material that was kept or retired.
+- Update the subject index when records change and the root index when populated subjects change. Use a brief coverage or outcome description for each subject and record link. Use a short link from each part back to its topic index. Label each part with its date range or earliest date and link to important entries by heading when it helps readers find results. Follow the [evidence retention rules](../local/README.md#retention-and-completion-review) when recording material that was kept or retired.
 
 ## Find a subject
 
-<<Add a relative link to each populated subject's README.md. Add a short description when useful. Omit this section until at least one subject has records.>>
+<<Add a relative link to each populated subject's README.md and a short phrase about its coverage. Omit this section until at least one subject has records.>>
 ```
 
 ## history/{{SUBJECT}}/README.md
@@ -35,11 +35,11 @@ Substitute the subject name. Keep the sections with entries. List standalone not
 
 ## Topic records
 
-<<Link to the long-running records for this subject.>>
+<<List the long-running records with links and short descriptions of their coverage.>>
 
 ## Dated notes
 
-<<Link to bounded decisions or completed work.>>
+<<List bounded decisions or completed work with links and short descriptions of their outcomes.>>
 ```
 
 ## history/{{SUBJECT}}/{{DATE}}-{{TASK_SLUG}}.md

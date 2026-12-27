@@ -15,15 +15,15 @@ Use this directory to find current application settings, operating limits, and s
 
 ## Maintain software records
 
-- **Layout.** Group topics by purpose and use lowercase, hyphenated directories and filenames. Give each populated group a `README.md` that states what it owns and indexes every maintained topic. Add new topics to the best-fitting group and create a group when the existing areas cannot describe its purpose clearly.
+- **Layout.** Group topics by purpose and use lowercase, hyphenated directories and filenames. Give each populated group a `README.md` that states what it owns and indexes every maintained topic. Use a short description in the link label or after it. Add new topics to the best-fitting group and create a group when the existing areas cannot describe its purpose clearly.
 - **Format.** Use one H1 per topic and nest sentence-case headings one level at a time. Open with the selected use and relevant limits. Use sections for installation and updates, preferences, verification, and related records as the content warrants. Use relative workspace links and code spans for literal paths and settings.
 - **Current state.** Distinguish selected preferences, dated observations, historical results, and pending checks. Record the observed executable or package, source, version, date, and method where relevant. Identify verification limits and recheck changeable facts before relying on them. Link to version-matched documentation for behavior that varies by release.
-- **Ownership.** Keep application choices, current behavior, and application-specific recovery limits here. Link to the [installation document](../installation.md) for reproducible setup and recovery and to the [paths inventory](../paths/README.md) for locations and protection. Link to the owning records for [workspace settings](../config/README.md), [deployed integrations](../automation/README.md), [dated decisions](../history/README.md), and [pending work](../tasks/README.md) where applicable. Keep credentials in their native stores.
+- **Ownership.** Keep application choices, current behavior, and application-specific recovery limits here. Link to the [installation document](../installation.md) for reproducible setup and recovery and to the [paths inventory](../paths/README.md) for locations and protection. Link to the owning records for [workspace settings](../config/README.md), [deployed integrations](../automation/README.md) and [dated decisions](../history/README.md) where applicable. When pending work has its own outcome, keep its record under [tasks](../tasks/README.md) and link to it from the relevant software topic. Keep credentials in their native stores.
 - **Upkeep.** Update the group index when adding or retiring a topic and the software index when its groups change. Preserve verified choices, unique findings, and useful anchors when consolidating. Check outgoing links from each moved topic and repair incoming links in related notes, inventories, and the installation document. Follow the [local evidence rules](../local/README.md) for retained captures.
 
 ## Find a group
 
-<<Link to populated group guides and describe their coverage briefly.>>
+<<List populated group guides as linked bullets with a short phrase about each group's coverage.>>
 ```
 
 ## software/{{GROUP_SLUG}}/README.md
@@ -35,7 +35,7 @@ Use this directory to find current application settings, operating limits, and s
 
 ## Find a topic
 
-<<Link to every maintained topic in this group by name and describe its coverage where useful.>>
+<<List every maintained topic as a linked bullet. Use a descriptive link label or add a short phrase about what the topic covers.>>
 ```
 
 ## software/{{GROUP_SLUG}}/{{APPLICATION_SLUG}}.md

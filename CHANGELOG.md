@@ -74,6 +74,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Computer workspace
 
+- Organize computer-workspace tasks by subject, with shared guidance for readiness, resumption and closure, and place the software review inventory alongside its task.
+- Group system records and maintained artifacts by subject, preserve the stable host overview and provenance paths, and add descriptive navigation across workspace indexes.
+- Discount unambiguous unchanged passages moved into new Markdown files in the spring-clean estimate, so straightforward document splits contribute less artificial churn.
 - Organize workspace history by subject with guidance for dated notes, continuing topic records, and splits that preserve provenance and navigation.
 - Clarify evidence manifest, deployment receipt and recovery ownership. Add an adaptable bundle starter with separate integrity, backup coverage and restore checks.
 - Group software references by purpose and provide reusable index, group, and application templates with maintenance and migration guidance.

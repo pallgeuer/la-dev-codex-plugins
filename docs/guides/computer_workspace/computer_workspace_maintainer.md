@@ -23,7 +23,7 @@ Read [upstream/README.md](upstream/README.md) before feedback/upstream work. Cap
 
 Explicitly enabled maintainer extension; ordinary workspaces omit this directory and all corresponding reading-map obligations.
 
-Read this README before feedback/upstream work. Preserve each proposal's original feedback, rationale, concrete examples, resolved/rejected choices, edge cases, source targets, migration implications, acceptance checks and status. Generalize private examples before publication. Maintain links to actual proposals here.
+Read this README before feedback/upstream work. Preserve each proposal's original feedback, rationale, concrete examples, resolved/rejected choices, edge cases, source targets, migration implications, acceptance checks and status. Generalize private examples before publication. Maintain links to actual proposals here. Give each link a short description that identifies the proposed change or remaining checkpoint.
 
 Distinguish proposed, locally verified, prepared upstream, PR-open, integrated on `develop`, published on `main` and adopted changes. Use an agreed editable checkout, read its instructions and follow the upstream branch policy. Preserve unrelated work and keep adoption of verified revisions separately approved.
 ```

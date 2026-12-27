@@ -41,7 +41,7 @@ SETUP_RESOURCES = (
     "docs/guides/computer_workspace/templates/configuration.md",
     "docs/guides/computer_workspace/templates/config/agents.json",
     "docs/guides/computer_workspace/templates/config/software-updates.json",
-    "docs/guides/computer_workspace/templates/tasks/software-updates.json",
+    "docs/guides/computer_workspace/templates/tasks/software/software-updates.json",
     "docs/guides/computer_workspace/templates/automation/scripts/software-updates/status.py",
     "docs/guides/computer_workspace/templates/automation/scripts/software-updates/README.md",
     "docs/guides/computer_workspace/templates/automation/scripts/spring-clean/status.py",

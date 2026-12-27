@@ -13,7 +13,7 @@ Use this directory to find workspace-owned helper sources and their operating an
 
 ## Maintain automation records
 
-- **Layout.** Use lowercase, hyphenated names and put a `README.md` in an owned topic directory. State what the directory owns and link to its maintained records. Keep shared rules in this guide.
+- **Layout.** Use lowercase, hyphenated names and put a `README.md` in an owned topic directory. State what the directory owns and link to its maintained records. Give each index link a short phrase about what it covers. Keep shared rules in this guide.
 - **Format.** Use one H1 and nest descriptive sentence-case headings one level at a time. Use bullets for decisions and checks, numbered steps for procedures, tables for comparable mappings, and code spans for literal paths and settings. Link within the workspace using relative paths.
 - **Current state.** Open operating records with the current status and verification limits. Distinguish intended setup, observed behavior, historical results and pending checks. Date observations and identify their sources. Give entries enough context to make sense on their own.
 - **Record boundaries.** Give each fact one owner. Use helper guides for interfaces, dependencies and offline checks, and deployment notes for current installed mappings and operating decisions. Keep selected settings in their [configuration](../config/README.md), reproducible machine setup in the installation document, dated outcomes in [history](../history/README.md), pending actions in [tasks](../tasks/README.md), and retained evidence in [local bundles](../local/README.md).
@@ -54,7 +54,7 @@ Use this list to find existing automation by task. Link to each tool's owning gu
 
 ### Topics and deployments
 
-<<Group links to populated topic directories and deployment records. State what each group owns.>>
+<<List populated topic guides and deployment records. Give each link a short phrase about what it owns.>>
 ```
 
 ## Conditional reusable tool entries
@@ -94,7 +94,7 @@ Use as `automation/<topic>/README.md`. The main automation guide already supplie
 
 ## Find a record
 
-<<List maintained notes and link to any independently owned sources or deployments needed to find this topic's records.>>
+<<List the maintained notes as linked bullets. Give each a short description in the label or after the link. Include independently owned sources or deployments when they help readers find this topic's records.>>
 ```
 
 ## Optional helper source guide

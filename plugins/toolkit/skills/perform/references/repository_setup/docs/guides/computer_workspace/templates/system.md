@@ -4,7 +4,7 @@ Use the [template conventions](README.md#template-conventions). Create the syste
 
 ## system/README.md
 
-Keep the maintenance rules at the top. Add links to existing records and use short topic headings as the index grows.
+Keep the maintenance rules at the top. Link to populated topic groups and give each entry a short phrase about the records it owns.
 
 ```markdown
 # System
@@ -13,7 +13,7 @@ Use this directory for current host records and the constraints that affect admi
 
 ## Maintain system records
 
-- **Layout.** Use lowercase, hyphenated filenames for standalone topics. Use a subdirectory with a `README.md` when related notes or maintained files need shared navigation. State what the directory owns and link to each maintained record.
+- **Layout.** Keep the host overview and workspace provenance at stable top-level paths. Group topic notes by purpose in lowercase, hyphenated subdirectories. Give each populated group a `README.md` that states its scope and links to each maintained record with a brief description. Place maintained bundles under their owning group.
 - **Format.** Use a single H1 title and nest sentence-case headings one level at a time. Keep shared maintenance guidance in this index. Put file-specific guidance near the top of a record when it is needed. Open topic notes with the current operating decision or investigation status, including verification limits and any reopening conditions. Use descriptive headings for details, bullets for decisions and checks, tables for comparable records, and code spans for literal paths and settings. Link within the workspace using relative paths.
 - **Current state.** Give each fact one owner. Distinguish intended settings, observed results, historical findings and pending checks. Date observations, name their sources and record limits or uncertainty. Recheck changeable facts before relying on them.
 - **Record boundaries.** Use the installation document for setup and recovery, [history](../history/README.md) for dated work and decisions, and [tasks](../tasks/README.md) for pending actions. Keep applicable operating constraints in the relevant topic. Link to the owning software, automation and configuration notes. Follow the [local evidence rules](../local/README.md) for raw captures and task evidence.
@@ -22,12 +22,9 @@ Use this directory for current host records and the constraints that affect admi
 
 ## Find a record
 
-### Host and workspace
-
-- [Host overview](overview.md)
-- [Workspace and provenance](workspace.md)
-
-<<Add links to populated topics and directories. Add short group headings when they help readers scan the index.>>
+- [Host overview](overview.md) - Host facts and standing operating constraints.
+- [Workspace and provenance](workspace.md) - Repository boundaries and adopted guidance.
+<<List populated group guides as linked bullets with one short description each.>>
 ```
 
 ## system/overview.md
@@ -89,7 +86,7 @@ Use the fixed sections below. Add a `Related records` section where it helps rea
 
 ## Optional system topic
 
-Use this for `system/<topic>.md` or a note in an owned topic directory. Follow the generated system index for shared rules. Use the suggested headings where they fit and add descriptive headings for the subject.
+Use this for a note in its owning `system/<group>/` directory. Follow the generated system index for shared rules. Use the suggested headings where they fit and add descriptive headings for the subject.
 
 ```markdown
 # <<Name the system topic>>
@@ -114,12 +111,14 @@ Use this for `system/<group>/README.md` when a topic directory groups related no
 ```markdown
 # <<Name the topic directory>>
 
-<<Summarize the group and link to the maintained notes. Add headings only when the group needs them.>>
+<<Summarize what the group owns in one short sentence.>>
+
+<<List the maintained notes and bundles as linked bullets. Give each a short phrase that states what it covers. Add headings only when the group needs them.>>
 ```
 
 ## Optional maintained system artifact guide
 
-Use this for `system/<bundle>/README.md` when a system topic owns maintained definitions or reproducible outputs. If the directory also groups related notes, use one README with its purpose, navigation and the artifact sections below. When updating an existing guide, retain its navigation and preserve or repair incoming section links.
+Use this for `system/<group>/<bundle>/README.md` when a system topic owns maintained definitions or reproducible outputs. Keep the bundle with its owning group and link to it from the group guide. If the directory also groups related notes, use one README with its purpose, navigation and the artifact sections below. When updating an existing guide, retain its navigation and preserve or repair incoming section links.
 
 For files owned by `automation/` or `config/`, link from the topic to the specific owning record in that directory. Use the [local evidence conventions](artifacts.md#localreadmemd) for raw captures and temporary trials. Include only reviewed material suitable for the repository's visibility and record the actual file roles.
 
