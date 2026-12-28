@@ -33,6 +33,7 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 | [Project Codex configuration](codex.md)                          | Project `.codex/config.toml` and optional `.codex/rules/git.rules`        |
 | [Software maintenance](tasks.md#taskssoftwaresoftware-updatesmd) | Permanent task, optional local inventory, and read-only checker           |
 | [Workspace actions](maintenance.md)                              | Repository Perform `actions.json` when Toolkit is installed and available |
+| [Codex login startup](automation/codex-login/README.md)          | Optional Linux desktop and macOS per-user login starters                  |
 
 For an external installation document, use a tracked absolute symlink and merge the installation maintenance guidance into the selected note. Unavailable targets stay explicitly pending; preserve existing links and follow the recipe's limited temporary-document handoff without creating a competing canonical record. Include the five workspace actions by default when Toolkit is available; if absent, the recipe asks whether to install it. Preserve existing repository config/action definitions and resolve conflicts instead of overwriting them. The general `loupe-fixes` action comes from Toolkit, while the five administration workflows, including `spring-clean`, belong in the generated workspace's single `actions.json`.
 

@@ -20,6 +20,8 @@ The explicit input passed to each reviewer is the textual review scope, such as 
 
 The reviewer subprocesses inherit their launch environment and use normal user-level authentication and configuration state under locations such as `~/.codex/` and `~/.claude/`. Loupe does not add environment-variable values to reviewer prompts, but the review-only prompt is a behavioral instruction rather than a confidentiality boundary. Repository files, command output, or other context that a reviewer reads can enter that provider's model context. Provider-side storage and retention follow the applicable account, CLI, and service policies rather than a Loupe-specific policy.
 
+If you intend to share only sanitized material, identify the approved export when you request the review and ask for verified filesystem isolation of the entire run before any material is sent.
+
 The outer Codex session requests escalated sandbox permission to launch the reviewer CLIs with their normal user-level state. See the [optional Loupe allow rule](../plugins/installation.md#optional-auto-allow-the-loupe-review-script) for that launcher approval.
 
 Each child Codex reviewer starts in `workspace-write` with `on-request` approvals routed to Auto-review. Auto-review can approve or deny eligible requests, subject to managed requirements and command rules. These settings apply to the child invocation. Claude uses its own automatic permission mode and inherited permissions. The reviewer prompt describes the review scope, and each provider's permission controls govern file and tool access.
@@ -142,6 +144,8 @@ Loupe passes the requested textual scope to every external reviewer. The reviewe
 
 For the default scope, the active Codex session separately captures a verification snapshot containing staged tracked changes, unstaged tracked changes, and untracked non-ignored files. A file with both staged and unstaged changes can therefore appear in more than one diff segment. Binary changes are represented by compact Git markers rather than binary patch payloads. For a custom scope, the active session selects the corresponding Git diff used for verification. State the scope precisely when distinctions such as staged versus unstaged changes matter.
 
+When requesting reviews of two repositories in the same chat, specify each scope. Loupe runs them sequentially by default. For overlapping runs from that chat, expect a 60-second gap between starts. Reviews started independently in separate chats can overlap.
+
 ## Reviewer roles
 
 Loupe launches every available reviewer in parallel:
@@ -181,6 +185,8 @@ Loupe keeps two files in a private temporary directory while it works:
 - `reviewers.json` contains the exact structured runner results. Loupe reads it with a small summary and bounded evidence pages. It includes a successful reviewer's final response or an incomplete reviewer's ordered partial messages, with annotations for aborted or unknown-origin Claude text. Diagnostics can include the last observed command activity. They record omitted characters and whole entries, and raw stderr excerpts record omitted bytes beyond the 64 KiB budget per reviewer.
 
 Claude also records its assigned reviewer session under its normal local configuration tree so truncated findings can be recovered when necessary. Codex reviewers are launched as ephemeral sessions. Loupe removes its temporary artifacts after an uncomplicated successful review. It retains both artifacts and reports their directory when a reviewer fails to launch or finish, a needed summary or evidence page remains unavailable, or consolidation is otherwise blocked.
+
+If Loupe reports a Claude sign-in failure, type `/login` in Claude Code or run `claude auth login` from a terminal and finish in the browser. Request the missing review explicitly after signing in. The completed reviewers' results remain available. [Claude Code authentication](https://code.claude.com/docs/en/authentication)
 
 ## Configure reasoning effort
 

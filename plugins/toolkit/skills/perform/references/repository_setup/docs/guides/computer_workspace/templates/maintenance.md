@@ -4,6 +4,34 @@ Copy only applicable blocks to the named workspace destinations. Replace placeho
 
 For the discovery file and optional project overrides, use the [project Codex configuration template](codex.md#codexconfigtoml).
 
+## Use the workspace actions
+
+The computer-workspace recipe generates the following definitions in that workspace's `.codex/toolkit_perform_actions/actions.json` when Toolkit is available. These are local administration workflows, not general bundled actions inherited by every repository.
+
+| Action             | Mode                         | Purpose and boundary                                                                                                                                                                                                                           |
+|--------------------|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `list-tasks`       | Default, read-only           | Report unfinished work across current tasks, installation records, topic follow-ups and explicitly enabled upstream scope. Discover any maintenance policy/checker without assuming one exists; report uncertainty and execute no maintenance. |
+| `reboot-checks`    | Default, interactive         | Establish reboot/login freshness, preserve startup evidence, perform authorized outstanding verification and record actual results. Keep holds and separate system-change approvals; the action does not request a reboot.                     |
+| `spring-clean`     | Plan, read-only, interactive | Plan substantive review of administration records, automation, artifacts, documentation and Git branches under workspace approval boundaries; no cleanup is executed.                                                                          |
+| `software-updates` | Plan, read-only, interactive | Read the workspace's software task, inventory and cadence and propose update batches for approval.                                                                                                                                             |
+| `wrap-up`          | Default, interactive         | Audit completion before scoped documentation, disposable-artifact cleanup and attributable commit/push. Substantive gaps stop closeout before mutation.                                                                                        |
+
+The software review appears as one consolidated entry in `list-tasks`.
+
+Invoke these workflows in the existing conversation when they depend on its decisions and approvals, for example `$toolkit:perform wrap-up`. A new standalone session does not automatically recover another chat's context. In-chat execution uses the client's actual model and reasoning settings. Select those settings before invocation. All five definitions inherit the model and have empty notes. Spring-clean has xhigh/xhigh reasoning metadata and the other four have high/high metadata. Listing, inspection and rendering leave execution pending.
+
+Spring-clean includes local Git branch review under its [permanent task guidance](tasks.md#tasksworkspacespring-cleanmd). Ask each run before including a configured editable upstream checkout and separately before reviewing merged remote branches in each selected repository. Unused local work requires individual assessment; discarding unmerged commits needs explicit branch-specific approval. Review does not authorize ref changes or make ordinary workspaces maintainers.
+
+Where applicable instructions permit it, invoking `wrap-up` authorizes the scoped closeout described by its prompt: show exact disposable paths/reasons and intended Git contents/destination before acting. Ask for pre-existing/shared/ambiguous material, unclear attribution, unrelated outgoing commits or uncertain destinations. Stricter workspace/destination confirmation requirements still apply; the action grants no system changes, broad cleanup, force-push or automatic merge/rebase.
+
+Use `$toolkit:perform check-work-complete` for a read-only audit of all uncommitted changes in the current repository. Use `$toolkit:perform finalize-work` for general task closeout. Use `$toolkit:perform wrap-up` when the computer workspace owns the administration task, including when that task involved changes to another repository. The workspace's administration records and evidence rules govern that closeout. Each action keeps the scope of its displayed prompt. [General Perform guide](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md)
+
+Choose one closeout action per task. The computer workspace records the overall disposition when it owns the task, with links to each affected repository's verification and publication evidence. When publication is in scope, associate each approval with the exact staged tree, outgoing commits, target branch and repository. Agree on the order when more than one repository is involved. If a target moves, a push fails, or only part of the scope is published, record the actual remote state and confirm the revised scope before continuing.
+
+To check setup, validate the generated JSON, list the effective catalog from the target workspace, and confirm the five workspace-local selectors resolve to the intended definitions. Inspect their modes and render their prompts. Check for layered overrides if a selector is missing or resolves differently. [Catalog discovery and precedence](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md#discover-and-customize-actions)
+
+Existing workspaces adopt through a reviewed merge, preserving custom definitions and effective precedence. Consolidate the old maintenance file only after checking existing `actions.json` and other JSON sources for conflicts or ordering effects. A small collection conventionally uses one `actions.json`; multiple files and deliberate ordering remain supported. Do not remove deliberate local overrides merely because a bundled definition becomes available.
+
 ## .codex/toolkit_perform_actions/actions.json
 
 ```json

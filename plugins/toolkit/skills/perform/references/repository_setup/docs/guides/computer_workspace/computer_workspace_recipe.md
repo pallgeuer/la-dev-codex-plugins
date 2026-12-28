@@ -218,11 +218,19 @@ When Toolkit Perform is available, include the [computer-workspace actions](temp
 
 Follow the [project config template](templates/codex.md#codexconfigtoml) to create the discovery file if needed. Inspect the complete layered catalog before consolidating any `spring-clean-docs.json` into `actions.json`. Preserve custom variants, ignore rules and other actions, and account for filename ordering. Resolve conflicts explicitly. Retire a superseded definition only after the merged file and effective catalog are verified.
 
-Verify valid JSON, discovery, listing, inspection and rendering without executing the workflows. `list-tasks` is Default/read-only/noninteractive; `reboot-checks` and `wrap-up` are Default/interactive with scoped edits; `spring-clean` is Plan-only/read-only/interactive with its selected xhigh/xhigh metadata. `software-updates` is Plan-only, read-only and interactive with high/high metadata. Other template actions retain high/high. All inherit the model and have empty notes. In-chat execution inherits the client's actual model/reasoning settings. Follow the [workflow boundaries](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md#computer-workspace-actions), including wrap-up's substantive-completion gate and its scoped invocation authorization subject to stricter instructions. Do not install an approval exception in AGENTS.md or run cleanup, transition checks, commits or pushes merely to test setup.
+Validate the JSON and verify effective discovery, listing, inspection, and rendering using the [workspace action guide](templates/maintenance.md#use-the-workspace-actions). Preserve the selected modes and review boundaries. Do not install an approval exception in `AGENTS.md`. Leave maintenance, transition checks, cleanup, commits and pushes out of setup verification.
+
+#### Optional Codex daemon login startup
+
+Offer the [graphical-login starter](templates/automation/codex-login/README.md) only for an existing, verified managed CLI daemon. If the user declines or defers, record the choice and skip rendering and deployment. If selected, follow the starter guide to choose and qualify one startup mechanism. Keep the approved deployment scope, rollback and fresh-login result in the owning deployment record.
+
+#### Optional Watch and attention sounds
 
 Recommend [Watch](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md) for independent background waits and [attention sounds](../codex_notifications.md) for completion, approval and question alerts. Watch is a separate optional plugin, independent of Toolkit and of attention sounds. Obtain explicit approval separately for installing Watch, configuring its hooks, and setting up sounds. Within approved Watch use, starting enrolls the chat automatically without a separate activation step. Preserve existing working setups, handlers, model choices and prior explicit preferences. Follow the dedicated guides for prerequisites, exact diffs, choices, hook trust, restart and verification. Watch uses an existing systemd user manager on Ubuntu or launchd on macOS; sounds use platform-specific playback tools. Do not arm a watch or manufacture approval events just to test setup. Record declined/deferred setup and concrete outstanding checks without silently downgrading requested coverage.
 
 Generated instructions may recommend Watch only when available, within approved work, with a concrete deadline/topic and trusted hooks. Reuse saved conditions with rearm and keep next steps in chat history; automatic continuation grants no new approval.
+
+#### Optional maintainer extension
 
 For users who explicitly want to maintain upstream improvements (i.e. have push permissions on this repository, which will be very few people in general), point to the separate [maintainer extension](computer_workspace_maintainer.md). Ordinary workspaces omit its directories and obligations. Do not infer opt-in from installed plugins or account identity, or make it a routine setup question.
 

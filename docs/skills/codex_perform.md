@@ -85,6 +85,10 @@ For the complete in-chat workflow, see the [Codex Perform skill guide](../../plu
 
 Action definitions determine whether a run is observational or can edit files. After an action changes a non-trivial codebase, run the repository's deterministic checks and use [Loupe](loupe.md#use-loupe-during-development) for the final independent review when appropriate.
 
+## Check work complete
+
+Run `$toolkit:perform check-work-complete` for a read-only audit of all staged, unstaged and untracked work in the current repository against its originating requirements.
+
 ## Finalize work
 
 Run this bundled action in Default mode when the current task is ready to close out.
@@ -135,24 +139,7 @@ The action follows the [Computer workspace recipe](../guides/computer_workspace/
 
 ## Computer-workspace actions
 
-The computer-workspace recipe generates the following definitions in that workspace's `.codex/toolkit_perform_actions/actions.json` when Toolkit is available. These are local administration workflows, not general bundled actions inherited by every repository.
-
-| Action          | Mode                         | Purpose and boundary                                                                                                                                                                                                                           |
-|-----------------|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `list-tasks`    | Default, read-only           | Report unfinished work across current tasks, installation records, topic follow-ups and explicitly enabled upstream scope. Discover any maintenance policy/checker without assuming one exists; report uncertainty and execute no maintenance. |
-| `reboot-checks` | Default, interactive         | Establish reboot/login freshness, preserve startup evidence, perform authorized outstanding verification and record actual results. Keep holds and separate system-change approvals; the action does not request a reboot.                     |
-| `spring-clean`  | Plan, read-only, interactive | Plan substantive review of administration records, automation, artifacts, documentation and Git branches under workspace approval boundaries; no cleanup is executed.                                                                          |
-| `wrap-up`       | Default, interactive         | Audit completion before scoped documentation, disposable-artifact cleanup and attributable commit/push. Substantive gaps stop closeout before mutation.                                                                                        |
-
-The workspace-local `software-updates` action is interactive, Plan-only, and configured for high/high. It reads the local task and inventory, prepares approval batches, and reports via one consolidated entry in `list-tasks`. It performs no updates.
-
-Invoke these workflows in the existing conversation when they depend on its decisions and approvals, for example `$toolkit:perform wrap-up`. A new standalone session does not automatically recover another chat's context. Each action inherits the model and has empty notes; spring-clean uses xhigh/xhigh metadata while the other workspace actions use high/high, and keeps its displayed prompt's distinct scope. Listing/inspection/rendering do not execute the workflow.
-
-Spring-clean includes local Git branch review under its [permanent task guidance](../guides/computer_workspace/templates/tasks.md). Ask each run before including a configured editable upstream checkout and separately before reviewing merged remote branches in each selected repository. Unused local work requires individual assessment; discarding unmerged commits needs explicit branch-specific approval. Review does not authorize ref changes or make ordinary workspaces maintainers.
-
-Where applicable instructions permit it, invoking `wrap-up` authorizes the scoped closeout described by its prompt: show exact disposable paths/reasons and intended Git contents/destination before acting. Ask for pre-existing/shared/ambiguous material, unclear attribution, unrelated outgoing commits or uncertain destinations. Stricter workspace/destination confirmation requirements still apply; the action grants no system changes, broad cleanup, force-push or automatic merge/rebase. `check-work-complete` remains a separate verification-only action.
-
-Existing workspaces adopt through a reviewed merge, preserving custom definitions and effective precedence. Consolidate the old maintenance file only after checking existing `actions.json` and other JSON sources for conflicts or ordering effects. A small collection conventionally uses one `actions.json`; multiple files and deliberate ordering remain supported. Do not remove deliberate local overrides merely because a bundled definition becomes available.
+For task reporting, transition checks, maintenance planning and workspace closeout, see the [computer-workspace action guide](../guides/computer_workspace/templates/maintenance.md#use-the-workspace-actions).
 
 ## Discover and customize actions
 
