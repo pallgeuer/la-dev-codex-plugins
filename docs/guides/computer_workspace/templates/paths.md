@@ -65,7 +65,7 @@ Use this section in place of the normal installation row while the confirmed ext
 ## Pending installation document
 
 - Intended absolute target: `{{INSTALLATION_TARGET}}`.
-- <<State the verified resumption condition and link any available temporary note.>>
+- <<Name who owns the next action, what they need to do, and the verified condition for resuming. Link any available verified temporary note.>>
 ```
 
 ## Additional topic inventories

@@ -27,6 +27,7 @@ Consider keeping a `TODO.txt` at the workspace root for quick to-dos, draft prom
 - Look in `automation/` for any helpers managed by the workspace and their deployment records. The optional Codex daemon login starter belongs with its verified deployment record.
 - Find unfinished work and recurring checks in `tasks/`. Find decisions and completed work in `history/`.
 - Read the tracked `local/README.md` for the evidence policy. Logs, snapshots, and other retained evidence in task bundles under `local/` are ignored by Git.
+- When adding a record, start with the README for its top-level directory. The guides in `history/`, `tasks/`, `automation/` and `local/` link to reusable starters.
 
 ## Day-to-day work and upkeep
 
