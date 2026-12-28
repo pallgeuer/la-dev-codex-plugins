@@ -466,6 +466,9 @@ def run(args):
         print("Output follows system/player routing; no device or system volume is changed.")
         diagnose_state(args.sqlite_home)
         return 0 if players else 1
+    if not args.preview and os.environ.get("CODEX_DING_SILENT") == "1":
+        log_event("ignored", reason="suppressed_by_environment")
+        return 0
     if args.notification is not None:
         log_payload("completion", args.notification)
     if args.volume == 0 and not args.preview:

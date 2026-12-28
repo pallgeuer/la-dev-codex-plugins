@@ -36,6 +36,7 @@ def create_state(path, records=()):
 def ding(tmp_path, monkeypatch):
     monkeypatch.setenv("CODEX_SQLITE_HOME", str(tmp_path))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "unused-home"))
+    monkeypatch.delenv("CODEX_DING_SILENT", raising=False)
     spec = importlib.util.spec_from_file_location("codex_turn_ding", SCRIPT)
     assert spec is not None
     assert spec.loader is not None
@@ -669,6 +670,29 @@ def test_notification_argument_is_data_and_volume_zero_silences(ding, monkeypatc
     assert capsys.readouterr() == ("", "")
 
 
+@pytest.mark.usefixtures("populated_state")
+@pytest.mark.parametrize(
+    ("event_name", "tool_name"), [(None, None), ("PermissionRequest", "Bash"), ("PreToolUse", "functions.request_user_input"), ("PreToolUse", "functions.request_user_input_async")]
+)
+def test_silent_environment_suppresses_automatic_playback(ding, monkeypatch, capsys, event_name, tool_name):
+    calls = []
+    monkeypatch.setattr(ding, "play_tone", lambda *args: (calls.append(args) or True, []))
+
+    def invoke():
+        if event_name is None:
+            return ding.main([notification()])
+        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"hook_event_name": event_name, "tool_name": tool_name, "session_id": "chat-one"})))
+        return ding.main(["--hook"])
+
+    monkeypatch.setenv("CODEX_DING_SILENT", "1")
+    assert invoke() == 0
+    assert calls == []
+    monkeypatch.setenv("CODEX_DING_SILENT", "0")
+    assert invoke() == 0
+    assert calls == [(ding.note_index("chat-one"), 0.85)]
+    assert capsys.readouterr() == ("", "")
+
+
 @pytest.mark.parametrize("volume", ["-0.1", "1.1", "nan", "inf", "nonsense"])
 def test_invalid_volume_is_a_usage_error(ding, volume):
     with pytest.raises(SystemExit) as error:
@@ -832,6 +856,7 @@ def test_missing_player_and_unwritable_temp_directory(ding, monkeypatch, capsys)
 
 def test_preview_and_diagnosis(ding, monkeypatch, capsys):
     calls = []
+    monkeypatch.setenv("CODEX_DING_SILENT", "1")
     monkeypatch.setattr(ding, "play_tone", lambda *args: (calls.append(args) or True, []))
     monkeypatch.setattr(ding.time, "sleep", lambda _seconds: None)
     assert ding.main(["--preview"]) == 0

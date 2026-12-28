@@ -172,6 +172,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Preserve reviewer results after an artifact write failure and keep large stderr streams from exhausting batch memory.
 - Drain ready output before classifying a deadline and clean up surviving reviewer groups after completion, interruption, or a wait failure.
 - Route eligible approval requests from Loupe's background Codex reviewers through Auto-review.
+- Silence Codex Ding in Loupe's background Codex reviewers when the installed attention helper supports the opt-out.
 
 #### Background watches
 

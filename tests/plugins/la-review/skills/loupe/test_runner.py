@@ -168,9 +168,11 @@ def test_dry_run_uses_expected_json_shape_and_reviewer_commands(capsys: pytest.C
     assert runner.REVIEW_SKILL_PROHIBITION in payload["reviewers"][2]["launched_command"]
     assert runner.REVIEW_SKILL_PROHIBITION in payload["reviewers"][3]["launched_command"]
     assert all(runner.VALIDATION_RECOVERY in reviewer["launched_command"] for reviewer in payload["reviewers"])
+    assert "CODEX_DING_SILENT=1" not in shlex.split(payload["reviewers"][0]["launched_command"])
     for reviewer in payload["reviewers"][1:]:
         argv = shlex.split(reviewer["launched_command"])
         assert argv[:-1] == [
+            "CODEX_DING_SILENT=1",
             "codex",
             "exec",
             "--cd",

@@ -26,6 +26,8 @@ The outer Codex session requests escalated sandbox permission to launch the revi
 
 Each child Codex reviewer starts in `workspace-write` with `on-request` approvals routed to Auto-review. Auto-review can approve or deny eligible requests, subject to managed requirements and command rules. These settings apply to the child invocation. Claude uses its own automatic permission mode and inherited permissions. The reviewer prompt describes the review scope, and each provider's permission controls govern file and tool access.
 
+Loupe sets `CODEX_DING_SILENT=1` on its background Codex reviewers. Update any independently installed [Codex attention helper](../guides/codex_notifications.md#silence-a-headless-invocation) to enable the quieter behavior. The surrounding chat retains its own notification settings.
+
 After observed or user-reported manual approval of the runner, or on your explicit request, Loupe can inspect existing rules and propose replacing an obsolete helper rule or adding one if absent. It edits only after acceptance, avoids duplicates and does not repeat declined offers in that chat. Requesting escalation alone does not establish that manual approval occurred. The reviewer script does not monitor approvals or manage rules automatically.
 
 Loupe itself does not provide a hosted service, developer authentication flow, telemetry collector, or external data store. Its subagents and tools operate under the user's active Codex session, local provider configuration, and granted permissions. See the shared [privacy policy](../../PRIVACY.md), [terms of use](../../TERMS.md), and [security policy](../../SECURITY.md); use [GitHub Issues](https://github.com/pallgeuer/la-dev-codex-plugins/issues) for support.
