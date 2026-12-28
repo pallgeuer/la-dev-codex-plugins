@@ -232,7 +232,7 @@ Generated instructions may recommend Watch only when available, within approved 
 
 #### Optional maintainer extension
 
-For users who explicitly want to maintain upstream improvements (i.e. have push permissions on this repository, which will be very few people in general), point to the separate [maintainer extension](computer_workspace_maintainer.md). Ordinary workspaces omit its directories and obligations. Do not infer opt-in from installed plugins or account identity, or make it a routine setup question.
+Use the [maintainer extension](computer_workspace_maintainer.md) only when the user explicitly opts in to tracking and maintaining upstream improvements. Bring it up during setup only when the user asks about maintainer workflows or the workspace has an established opt-in. It provides optional instructions, an active proposal index and a proposal starter. Normal setup omits the extension and its navigation row. Repository permissions, account identity and installed plugins are independent of opt-in.
 
 ### 8. Publish the private workspace only when requested
 

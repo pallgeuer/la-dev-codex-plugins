@@ -76,6 +76,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Computer workspace
 
 - Document workspace-specific Perform workflows in the computer workspace guide and provide opt-in Codex CLI daemon login starters for Linux and macOS.
+- Add copyable opt-in maintainer instructions, an upstream proposal index and proposal starter, and shared guidance for verification, adoption and retirement.
 - Organize computer-workspace tasks by subject, with shared guidance for readiness, resumption and closure, and place the software review inventory alongside its task.
 - Group system records and maintained artifacts by subject, preserve the stable host overview and provenance paths, and add descriptive navigation across workspace indexes.
 - Discount unambiguous unchanged passages moved into new Markdown files in the spring-clean estimate, so straightforward document splits contribute less artificial churn.
