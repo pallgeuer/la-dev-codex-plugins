@@ -13,7 +13,7 @@ Keep manual validation scratch in one private, review-named temporary directory 
 
 ## Workflow
 
-For multiple reviews requested in the same chat, resolve the approved scope in each Git root and keep separate review artifacts. Run them sequentially by default, waiting for the earlier runner and its reviewers to exit and reading its results before starting the next scope. If overlapping runs are useful, wait 60 seconds after starting one runner before starting the next. Apply this guidance to launches coordinated by the current chat. Independently launched reviews in other chats and the reviewer roles within each invocation can run concurrently.
+For multiple reviews, resolve the approved scope in each Git root and keep separate review artifacts.
 
 1. Based on the user's specific request, resolve what string you need to pass to `scripts/run_reviewers.py` in order to precisely specify the target review scope:
    - Use `uncommitted changes (staged + unstaged + untracked)` when the user does not provide a specific request.

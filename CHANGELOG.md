@@ -53,7 +53,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Loupe reviews
 
 - Add `--artifact-only` to save runner results directly to the requested artifact.
-- Have the Loupe skill sequence or stagger review launches from the same chat, verify restricted launch boundaries, and wait for an explicit retry request after a Claude sign-in failure.
+- Verify restricted Loupe launch boundaries and wait for an explicit retry request after a Claude sign-in failure.
 
 #### Computer workspace
 

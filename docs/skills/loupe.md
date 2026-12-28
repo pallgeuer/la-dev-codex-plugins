@@ -144,7 +144,7 @@ Loupe passes the requested textual scope to every external reviewer. The reviewe
 
 For the default scope, the active Codex session separately captures a verification snapshot containing staged tracked changes, unstaged tracked changes, and untracked non-ignored files. A file with both staged and unstaged changes can therefore appear in more than one diff segment. Binary changes are represented by compact Git markers rather than binary patch payloads. For a custom scope, the active session selects the corresponding Git diff used for verification. State the scope precisely when distinctions such as staged versus unstaged changes matter.
 
-When requesting reviews of two repositories in the same chat, specify each scope. Loupe runs them sequentially by default. For overlapping runs from that chat, expect a 60-second gap between starts. Reviews started independently in separate chats can overlap.
+When requesting reviews of multiple repositories, specify the scope for each repository.
 
 ## Reviewer roles
 
