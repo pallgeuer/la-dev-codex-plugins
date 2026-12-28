@@ -347,7 +347,7 @@ RELEASE_PR="$(gh pr create --repo "$EXPECTED_REPOSITORY" --base main --head "$RE
 gh pr checks "$RELEASE_PR" --repo "$EXPECTED_REPOSITORY" --required --watch
 ```
 
-Verify that all seven jobs in `Checks` passed for the release PR. If checks are still registering, wait for the run associated with this candidate. Confirm the PR still targets `main` with the reviewed head, and that the candidate includes current `main`:
+Verify that the full `Checks` workflow and every required PR check passed for the exact release candidate head. If checks are still registering, wait for the run associated with this candidate. Confirm the PR still targets `main` with the reviewed head, and that the candidate includes current `main`:
 
 ```bash
 git fetch origin main

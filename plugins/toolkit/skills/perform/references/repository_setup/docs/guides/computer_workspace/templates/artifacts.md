@@ -22,6 +22,8 @@ Keep bundle directories mode `0700` and files mode `0600`, with exceptions for r
 - The **recovery procedure** or owning topic describes how to select a recovery point, prepare the restore target and verify the result. Record the actual point, approved target, checks, scope and outcome of each restore in dated history. Link to the procedure and dated result from the bundle, with any private evidence described in its manifest.
 - Record **integrity**, **backup coverage** and **restore acceptance** separately when relevant. Say what bytes, metadata or generation were checked and when. For backup, link to the policy and distinguish intended coverage from an observed copy or explicit deferral. For restoration, identify the checked sample and anything still pending. Mark unavailable facts unknown. A matching digest verifies only the compared bytes.
 
+Use the [bundle README starter](https://github.com/pallgeuer/la-dev-codex-plugins/blob/{{STARTER_REF}}/docs/guides/computer_workspace/templates/artifacts.md#localutc_timestamp-task_slugreadmemd) when creating a bundle or substantially revising its manifest.
+
 ## Retention and completion review
 
 Keep a payload for an active dependency, a relevant rollback option or unique recovery information when durable notes or available source and CI records cannot meet the need. In the bundle README, give each retained file or group a concrete purpose and a review checkpoint or release condition. Evaluate age, successful tests and completed milestones in the context of that purpose. A checkpoint prompts a review.

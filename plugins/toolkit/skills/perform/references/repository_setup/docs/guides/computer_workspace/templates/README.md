@@ -7,6 +7,7 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 ## Template conventions
 
 - Preserve literal payload text when it applies. Treat `{{FIELD}}` as an exact substitution, such as a confirmed hostname or path. Preserve the selected spelling and case.
+- For `{{STARTER_REF}}`, use `main` when the starter matches the workspace's adopted layout and the linked heading resolves there. Otherwise use the exact verified upstream commit that contains the compatible starter. Keep the revision adopted by the workspace in its provenance record.
 - Treat `<<instruction>>` as a direction to write the indicated passage using verified facts and approved choices. Resolve required decisions with the user and express unknown or pending facts where applicable.
 - Use the directions outside each payload to select optional blocks and place them in the destination. Check links from the destination and resolve all markers before saving the applied content.
 - Follow each existing template's instructions for legacy placeholders. Use these conventions when revising a payload.

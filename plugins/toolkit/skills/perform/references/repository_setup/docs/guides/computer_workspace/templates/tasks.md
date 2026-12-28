@@ -30,6 +30,8 @@ For each step, apply these categories in precedence order. Use Upstream for expl
 
 Record the intended outcome, approved scope, verified progress and precise condition for resuming. Verify the event before accepting a transition check. For automatic startup, gather evidence before manually starting the affected program or service. Preserve reusable procedures and verified outcomes in their owning records or dated history, repair incoming links, and retire only resolved one-time work. Carry forward holds, declined scope and unfinished checks.
 
+Use the [task note starter](https://github.com/pallgeuer/la-dev-codex-plugins/blob/{{STARTER_REF}}/docs/guides/computer_workspace/templates/tasks.md#taskssubjecttask_slugmd) when adding a task. If the task needs a new subject, use the [subject index starter](https://github.com/pallgeuer/la-dev-codex-plugins/blob/{{STARTER_REF}}/docs/guides/computer_workspace/templates/tasks.md#taskssubjectreadmemd).
+
 ## Subjects
 
 <<List the populated subject guides and any separate setup or maintainer queue. Give each linked item a short phrase that explains what work it covers.>>

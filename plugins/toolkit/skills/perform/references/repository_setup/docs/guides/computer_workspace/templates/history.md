@@ -19,6 +19,8 @@ Use history to find dated decisions, rationale, completed work and actual verifi
 - Preserve approved scope, consequential decisions, useful failures, actual checks and unresolved limits. Before consolidating or moving a record, map its paths and headings. Repair incoming and outgoing links, including links in controlled external documents. If a required referrer is unavailable or outside the approved edit scope, defer the affected move until the link can be repaired or an explicit compatibility plan preserves it. Preserve immutable Git references and any historical lookup fields that depend on the original path.
 - Update the subject index when records change and the root index when populated subjects change. Use a brief coverage or outcome description for each subject and record link. Use a short link from each part back to its topic index. Label each part with its date range or earliest date and link to important entries by heading when it helps readers find results. Follow the [evidence retention rules](../local/README.md#retention-and-completion-review) when recording material that was kept or retired.
 
+When creating a record, use the [dated-note starter](https://github.com/pallgeuer/la-dev-codex-plugins/blob/{{STARTER_REF}}/docs/guides/computer_workspace/templates/history.md#historysubjectdate-task_slugmd) for a bounded outcome or the [continuing-topic starter](https://github.com/pallgeuer/la-dev-codex-plugins/blob/{{STARTER_REF}}/docs/guides/computer_workspace/templates/history.md#historysubjecttopic_slugmd) for work that spans several entries.
+
 ## Find a subject
 
 <<Add a relative link to each populated subject's README.md and a short phrase about its coverage. Omit this section until at least one subject has records.>>
