@@ -49,6 +49,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Perform actions
 
 - Add `finalize-work` to verify task completion, commit and push scoped changes, and finish authorized cleanup.
+- Show the latest defining JSON file and its precedence before running a Perform action in chat.
 
 #### Loupe reviews
 
@@ -94,6 +95,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Development workflow
 
 - Integrate development on `develop` and publish stable updates through checked release pull requests to `main`.
+- Backport reviewed community submission improvements on `develop` and refresh authorized submissions from the next immutable source release.
 
 #### Documentation
 
@@ -106,6 +108,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Loupe reviews
 
 - Ask reviewers to keep validation scratch in a private directory and report any files they retain.
+- Document provider data flows, write-capable reviewer permissions, and local result retention in the Loupe package.
 
 #### Perform actions
 
@@ -152,6 +155,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Ordered completed installation procedures before planned/OLD material and established early agent/workspace/documentation bootstrap with a verified temporary-to-canonical handoff.
 
 ### Fixed
+
+#### Perform actions
+
+- Block unsafe action selection and catalogue writes when applicable configuration is invalid, while preserving built-in help and exact valid siblings where precedence is known.
 
 #### Python package
 

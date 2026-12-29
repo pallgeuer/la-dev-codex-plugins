@@ -6,18 +6,16 @@ Channel rules and user interfaces can change. Re-read each channel's authoritati
 
 ## Current status
 
-| Channel                          | Loupe                                                                                         | Perform                                                                                       | Waiting for                                                            | Last checked |
-|----------------------------------|-----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|------------------------------------------------------------------------|--------------|
-| Official OpenAI plugin directory | `0.2.5` approved, published, and discoverable                                                 | `0.4.5` not approved for the public directory: `plugins_6abd7373e7c48191881e21ff87014f38`     | No review pending; reply to the decision email if an appeal is desired | 2026-10-19   |
-| Codex Plugin Marketplace         | `0.2.5` published: `https://www.codex-marketplace.com/plugins/la-review`                      | `0.4.5` published: `https://www.codex-marketplace.com/plugins/toolkit`                        | Both direct pages reverified; Browse indexing not rechecked            | 2026-10-31   |
-| Hashgraph Awesome Codex Plugins  | `0.2.5` merged, catalogued, and install-verified                                              | `0.4.5` merged, catalogued, and install-verified                                              | Initial submission complete; future releases need mirror verification  | 2026-11-23   |
-| OpenAI Community Plugins         | PR [#25](https://github.com/openai/community-plugins/pull/25) open; all current checks passed | PR [#26](https://github.com/openai/community-plugins/pull/26) open; all current checks passed | Final CDE review and merge; no response to November 16 follow-ups      | 2026-11-23   |
+| Channel                          | Loupe                                                                                                         | Perform                                                                                                       | Waiting for                                       | Last checked |
+|----------------------------------|---------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|---------------------------------------------------|--------------|
+| Official OpenAI plugin directory | `0.2.5` approved, published, and discoverable                                                                 | `0.4.5` not approved for the public directory: `plugins_6abd7373e7c48191881e21ff87014f38`                     | Perform eligibility recheck at release            | 2026-10-19   |
+| Codex Plugin Marketplace         | `0.2.5` published: `https://www.codex-marketplace.com/plugins/la-review`                                      | `0.4.5` published: `https://www.codex-marketplace.com/plugins/toolkit`                                        | Browse indexing unconfirmed                       | 2026-12-29   |
+| Hashgraph Awesome Codex Plugins  | `0.2.5` merged, catalogued, and install-verified                                                              | `0.4.5` merged, catalogued, and install-verified                                                              | Perform mirror refresh after release              | 2026-12-29   |
+| OpenAI Community Plugins         | PR [#25](https://github.com/openai/community-plugins/pull/25) open with 12 passing checks on its current head | PR [#26](https://github.com/openai/community-plugins/pull/26) open with 12 passing checks on its current head | Conflicts with upstream main and final CDE review | 2026-12-29   |
 
 The Codex Plugin Marketplace is an independent curated marketplace and is not the official OpenAI plugin directory. The OpenAI Community Plugins repository is also a separate Git-backed marketplace; inclusion there does not publish a plugin to OpenAI's universal directory.
 
-The post-acceptance verification and coordinated Loupe/Perform source release are tracked in [Coordinated release after community acceptance](community_acceptance_followup.md). That checklist starts after Loupe merges and waits for Perform to merge before a source release; remove it after the recorded work is complete.
-
-The current Loupe contribution is an initial pre-merge review revision, not an update to a merged community listing. Its proposed `0.2.6` package can temporarily lead the `0.2.5` source release; the coordinated release checklist reconciles the accepted package before other published channels are updated.
+The [source backport and submission checklist](community_acceptance_followup.md) tracks integration on `develop`, the source release when ready, and authorized updates from the immutable release tag. Track acceptance separately for each community submission.
 
 ## Published release baseline
 
@@ -94,6 +92,8 @@ Post-merge verification on 2026-11-23 used Hashgraph main at `9a2ab0090ae040abbc
 
 All 12 Loupe files and 57 Perform files were fetched from the published Git blobs. Their inventories and non-manifest bytes match source commit `148b349e8a46be89fcc18d18cba099f594a87171`; parsed manifests are equal. Both declared dark-logo assets are present. These mirror packages include unreleased source changes and are not immutable `v0.5.5` release archives. A local catalogue copy retaining just the two unchanged entries installed both exact package trees successfully in isolated `CODEX_HOME` with Codex CLI `0.170.0`; `plugin list --json` reported both installed and enabled. All five top-level Python helper entry points passed `--help`. This verifies package installation and offline entry points; provider-backed review/action execution and a separate HOL registry/website listing were not tested.
 
+On 2026-12-29, Hashgraph main at `a911128` mirrored all 13 Loupe files from source main at `169dc60`. Its Perform mirror had 67 of 70 source files and older copies of 15 shared files. The mirrored action list lacked `finalize-work`. Recheck both mirrors against the next source release before requesting a refresh.
+
 The earlier source-owner checks and [centralized scanner evidence](https://github.com/hashgraph-online/awesome-codex-plugins/actions/runs/41169480616) remain historical evidence, not a claim of a new security assessment. PRs [#597](https://github.com/hashgraph-online/awesome-codex-plugins/pull/597) and [#586](https://github.com/hashgraph-online/awesome-codex-plugins/pull/586) remain open, but are no longer pending gates for our already merged listing. Verify actual mirror contents after future source releases; do not assume a source push triggers a refresh.
 
 ### OpenAI Community Plugins
@@ -122,9 +122,11 @@ The October 19 review responses added Loupe data-flow/retention documentation an
 
 As checked on 2026-10-31, both PRs remained open without reviews or new maintainer feedback. Plugin E2E suites, CLA, dependency review, marketplace catalogue/dispatcher, and runner-matrix jobs passed. Workflow approval is no longer a blocker. At that time Autodesk Fusion and ReviewOps jobs failed at unrelated dependency audits; those failures have since cleared.
 
-CDE follow-ups were posted on 2026-10-31: [Loupe #25](https://github.com/openai/community-plugins/pull/25#issuecomment-6542656262) and [Perform #26](https://github.com/openai/community-plugins/pull/26#issuecomment-6542657988). Use the [coordinated release checklist](community_acceptance_followup.md) to reconcile accepted changes while preserving newer source features.
+CDE follow-ups were posted on 2026-10-31: [Loupe #25](https://github.com/openai/community-plugins/pull/25#issuecomment-6542656262) and [Perform #26](https://github.com/openai/community-plugins/pull/26#issuecomment-6542657988). Use the [source backport and submission checklist](community_acceptance_followup.md) to bring reviewed changes into source and refresh the community packages after release.
 
 As checked on 2026-11-23, both Community PRs remain open without formal reviews or a maintainer response to the approved November 16 follow-ups: [Loupe](https://github.com/openai/community-plugins/pull/25#issuecomment-6915900586) and [Perform](https://github.com/openai/community-plugins/pull/26#issuecomment-6915901212). Current heads are Loupe `ce75bd93aec1df313c80d627aeaf0c2c1a15e3c0` and Perform `117b0b82f675d630f31c34073b3cb76ecb28b5ac`. All 12 reported checks on each PR pass, including Fusion and ReviewOps. Only final CDE review and merge remain as recorded acceptance gates.
+
+On 2026-12-29, both PR heads and their 12 successful checks were unchanged. GitHub reported conflicts with community main in `.agents/plugins/marketplace.json` and `package.json`. Both files also overlap between the submissions. Final CDE review was still required, with Loupe's write-capable child reviewer boundary awaiting maintainer feedback.
 
 Failure emails on 2026-11-18 concerned superseded October 19 Loupe runs: [Grafana](https://github.com/openai/community-plugins/actions/runs/39246250140) and [React Native to SwiftUI](https://github.com/openai/community-plugins/actions/runs/39243918790). Both expired after 30 days waiting for workflow approval, without running test jobs. They do not invalidate the passing current-head checks.
 
@@ -192,11 +194,11 @@ The supported convention is one separately named README entry per plugin, linkin
 ### OpenAI Community Plugins
 
 1. Fetch the latest `openai/community-plugins` `main` and review its current `CONTRIBUTING.md`, review-and-publish checklist, package layout, tests, and workflows.
-2. Create one clean update branch per changed plugin from current upstream `main`; do not reuse the initial-publication branches.
-3. Replace `plugins/<plugin-id>/` with the exact tree from the new immutable release tag. Update the matching `.agents/plugins/marketplace.json` entry and preserve the plugin ID.
+2. Check the existing PR for each changed plugin. Refresh its branch if it is still open, incorporating current upstream `main`. If it merged, compare the accepted package with the release tag. Create a clean update branch from current upstream `main` only if the package differs. If the original PR closed without merging, confirm the applicable submission path with the maintainer.
+3. Replace `plugins/<plugin-id>/` with the exact tree from the new immutable release tag. Reconcile `.agents/plugins/marketplace.json` and the root `package.json` with current upstream. Preserve distinct entries and test commands for both plugins and existing upstream registrations. Recheck the other PR after either one merges.
 4. Update the plugin's focused tests, package tests, security tests, root `test:<plugin-id>` script, and single plugin workflow only as required by the new version or current upstream conventions.
 5. Compare the contributed plugin directory byte-for-byte with the tagged source. Run the changed-plugin master suite, marketplace validation, general validation, and any current review-and-publish checks. Record any genuinely external or host-specific gate rather than claiming it passed.
-6. Push the focused branch to the contributor fork and open one PR for that plugin. State the old and new versions, behavior/data boundaries, exact tests, artifact digest, and any intentionally external gates.
+6. Push the focused branch to the contributor fork after authorization. Update the existing open PR or open one focused PR for a changed package that was already merged. State the old and new versions, behavior/data boundaries, exact tests, artifact digest, and any intentionally external gates.
 7. Confirm the CLA check recognizes the existing signature. Do not post another signature unless the bot requests one and the contributor still agrees to the current CLA.
 8. Respond to review or push requested revisions only after reviewing the request. If a packaged-content change is required, release a new source version instead of changing the contribution away from its cited tag.
 9. After merge, verify the upstream plugin tree, marketplace entry, version, and documented install flow, then update the status table and dossier.
