@@ -97,7 +97,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Documentation
 
-- Document optional native Git Cola diff colors and a repository-local example in the Git setup guide.
+- Document native Git Cola diff colors and a launcher with a sample palette for older Linux packages.
 - Align installation recipe conventions, organize workspace paths into topic inventories, and distinguish adopted guidance from editable and installed sources.
 - Clarified the computer workspace guidance Codex loads at startup, what it reads for a task, and how to apply the templates.
 - Grouped guides, skill and action references, marketplace documentation, and Python package references by topic. Links to the former paths on `main` stop resolving. This affects earlier plugin manifests and PyPI descriptions, plus published listings and generated computer workspaces that use those URLs. Use the [documentation index](docs/README.md) to find the current paths.

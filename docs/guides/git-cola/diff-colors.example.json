@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "colors": {
+    "added_line": "#16483F",
+    "deleted_line": "#663246",
+    "whole_line_text": "#FFF8EA",
+    "inserted_word": "#81D9BD",
+    "deleted_word": "#FF9DA5",
+    "preserved_old_word": "#E2C8B2",
+    "preserved_new_word": "#C8D9EC",
+    "replaced_old_word": "#F6C75D",
+    "replaced_new_word": "#B9AAF7",
+    "trailing_whitespace": "#FF9F54"
+  }
+}
