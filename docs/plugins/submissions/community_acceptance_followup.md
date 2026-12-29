@@ -12,7 +12,10 @@ All eight [post-merge checks on `develop`](https://github.com/pallgeuer/la-dev-c
 
 ## Release the source
 
-- [ ] Follow [RELEASE.md](../../../RELEASE.md). Classify the accumulated repository changes and included plugins independently, obtain confirmation for the versions, and complete the release checks and publication checkpoints. The community candidates' versions belong to their submission records.
+- [x] Published [v0.6.1](https://github.com/pallgeuer/la-dev-codex-plugins/releases/tag/v0.6.1) from `84b6a6c` with Loupe `0.2.7`, Toolkit `0.5.0` and Watch `0.1.0`.
+
+GitHub cancelled both macOS [tag preflight attempts](https://github.com/pallgeuer/la-dev-codex-plugins/actions/runs/52559990611) before assigning a runner. The maintainer approved proceeding with locally verified artifacts as an exception to the [release procedure](../../../RELEASE.md#10-recovery-rules). All eight [publication jobs](https://github.com/pallgeuer/la-dev-codex-plugins/actions/runs/52566261102/attempts/3) passed, including the macOS wheel test. The [PyPI distributions](https://pypi.org/project/la-dev-codex-plugins/0.6.1/#files) and [checksums](https://github.com/pallgeuer/la-dev-codex-plugins/releases/download/v0.6.1/SHA256SUMS) matched the finalized artifacts.
+
 - [ ] Reproduce complete Loupe and Perform ZIPs from the immutable release tag. Record the digests, file inventories, release source, and validation evidence in the submission dossiers.
 
 ## Refresh authorized submissions
