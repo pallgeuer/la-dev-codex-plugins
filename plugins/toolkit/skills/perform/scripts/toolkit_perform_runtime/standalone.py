@@ -56,14 +56,16 @@ class StandaloneLauncher:
 
     def _resolve_selector(self, action, language=None):
         """Resolve one deterministic action request to a canonical selector."""
-        name, _requested_language, requested_selector, _strict = self._parse_request(action, language=language)
-        return self._catalog._select_entry(name, requested_selector=requested_selector).action.selector
+        name, requested_language, _requested_selector, _strict = self._parse_request(action, language=language)
+        return self._catalog._select_entry(name, requested_language).action.selector
 
     @_attach_catalog_diagnostics
     def list_actions(self, action=None, language=None):
-        """Return one filtered JSON-ready action-summary payload."""
+        """Return filtered action summaries, blocked names, and diagnostics for standalone listing."""
         if action is not None:
             name, requested_language, requested_selector, _strict = self._parse_request(action, language=language)
+            if not self.precedence_incomplete:
+                self._catalog.require_unblocked_selection(name, requested_language)
             available = self._catalog.list_actions(name=name)
             if requested_selector is not None:
                 variants = [summary for summary in available if summary.selector == requested_selector]
@@ -77,7 +79,7 @@ class StandaloneLauncher:
             variants = self._catalog.list_actions()
             if language is not None:
                 variants = [summary for summary in variants if summary.language == language]
-        payload = {"variants": [summary.to_dict() for summary in variants]}
+        payload = {"variants": [summary.to_dict() for summary in variants], "blocked_actions": self._catalog.blocked_action_names()}
         return api.response_payload(self._catalog, result=payload)
 
     @_attach_catalog_diagnostics

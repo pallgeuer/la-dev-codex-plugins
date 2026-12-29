@@ -242,7 +242,7 @@ def test_help_shorthand_explicit_run_and_question_are_launchable(capsys):
 )
 def test_list_filters_with_no_matches_are_empty_successes(capsys, arguments):
     assert perform.main(local_arguments(*arguments)) == 0
-    assert json.loads(capsys.readouterr().out) == {"variants": []}
+    assert json.loads(capsys.readouterr().out) == {"variants": [], "blocked_actions": []}
 
 
 def test_dry_run_json_reports_complete_noninteractive_invocation(capsys, tmp_path):
@@ -645,7 +645,7 @@ def test_incomplete_catalog_keeps_missing_strict_list_filter_partial():
     discovery = types.SimpleNamespace(diagnostics=[], precedence_incomplete=True)
     catalog = catalog_module.ActionCatalog({}, [], discovery, precedence_incomplete=True)
     launcher = launcher_api.StandaloneLauncher(catalog)
-    assert launcher.list_actions("missing[agnostic]") == {"variants": []}
+    assert launcher.list_actions("missing[agnostic]") == {"variants": [], "blocked_actions": []}
 
 
 def test_complete_catalog_keeps_missing_strict_list_filter_empty():
@@ -655,7 +655,7 @@ def test_complete_catalog_keeps_missing_strict_list_filter_empty():
     discovery = types.SimpleNamespace(diagnostics=[], precedence_incomplete=False)
     catalog = catalog_module.ActionCatalog({}, [], discovery)
     launcher = launcher_api.StandaloneLauncher(catalog)
-    assert launcher.list_actions("missing[agnostic]") == {"variants": []}
+    assert launcher.list_actions("missing[agnostic]") == {"variants": [], "blocked_actions": []}
 
 
 @pytest.mark.parametrize(

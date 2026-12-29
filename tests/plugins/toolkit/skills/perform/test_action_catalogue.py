@@ -384,10 +384,8 @@ def test_incomplete_precedence_never_writes(tmp_path):
 
 
 def test_facade_returns_nonfatal_diagnostics_without_putting_them_in_markdown(tmp_path, complete, file_data, write_file, load_catalog):
-    invalid = complete()
-    invalid["unknown"] = True
     source = tmp_path / "source"
-    write_file(source, file_data(actions={"bad": {"agnostic": invalid}, "good": {"agnostic": complete()}}))
+    write_file(source, file_data(actions={"good": {"agnostic": complete()}}, ignore_actions=["[invalid]"]))
     launcher = standalone_module.StandaloneLauncher(load_catalog(source))
     output = tmp_path / "catalogue.md"
     payloads = [
