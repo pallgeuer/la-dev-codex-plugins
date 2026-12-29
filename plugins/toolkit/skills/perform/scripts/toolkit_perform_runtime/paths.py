@@ -50,13 +50,20 @@ def repository_definition_path(source, repository_root):
     return "./{}".format(os.path.relpath(path, repository_root))
 
 
+def ordinal_definition_path(source):
+    """Build the portable definition path for a source identified by precedence."""
+    return str(pathlib.PurePath("<source-{}>".format(source.source_order + 1)) / source.filename)
+
+
+def non_repository_definition_path(source):
+    """Build the portable path for a definition outside the repository."""
+    root = PORTABLE_SOURCE_ROOTS.get(source.kind)
+    return ordinal_definition_path(source) if root is None else str(pathlib.PurePath(root) / source.filename)
+
+
 def portable_source_path(source, repository_root):
     """Return one stable semantic path for a defining JSON file."""
-    repository_relative = repository_definition_path(source, repository_root)
-    if repository_relative is not None:
-        return repository_relative
-    root = PORTABLE_SOURCE_ROOTS.get(source.kind, "<source-{}>".format(source.source_order + 1))
-    return str(pathlib.PurePath(root) / source.filename)
+    return repository_definition_path(source, repository_root) or non_repository_definition_path(source)
 
 
-__all__ = ("PORTABLE_SOURCE_ROOTS", "bundled_actions_dir", "escape_path_controls", "portable_source_path", "repository_definition_path")
+__all__ = ("PORTABLE_SOURCE_ROOTS", "bundled_actions_dir", "escape_path_controls", "non_repository_definition_path", "ordinal_definition_path", "portable_source_path", "repository_definition_path")

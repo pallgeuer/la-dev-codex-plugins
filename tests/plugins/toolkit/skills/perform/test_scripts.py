@@ -235,7 +235,7 @@ def test_inspect_output_includes_source_and_nonempty_optional_fields(tmp_path):
     completed = run_script(GET_SCRIPT, ["--inspect=exec-md-goal[agnostic]"], cwd, clean_environment(tmp_path))
     response = parse_stdout(completed)
     assert completed.returncode == 0
-    assert set(response) == {"prompt", "mode", "definition_source", "prompt_vars", "notes"}
+    assert set(response) == {"prompt", "mode", "definition_source", "definition_revision", "prompt_vars", "notes"}
     assert response["mode"] == "goal"
     assert set(response["prompt_vars"]) == {"MarkdownPlanFile"}
     assert response["notes"]
@@ -246,7 +246,7 @@ def test_inspect_omits_empty_optional_fields(tmp_path):
     cwd = tmp_path / "outside"
     cwd.mkdir()
     response = parse_stdout(run_script(GET_SCRIPT, ["--inspect=find-todos[agnostic]"], cwd, clean_environment(tmp_path)))
-    assert set(response) == {"prompt", "mode", "definition_source"}
+    assert set(response) == {"prompt", "mode", "definition_source", "definition_revision"}
     assert response["mode"] == "default"
 
 
@@ -255,13 +255,13 @@ def test_bundled_cross_platform_action_inspects_and_renders_os_list(tmp_path):
     cwd.mkdir()
     env = clean_environment(tmp_path)
     inspection = parse_stdout(run_script(GET_SCRIPT, ["--inspect=check-cross-platform[agnostic]"], cwd, env))
-    assert set(inspection) == {"prompt", "mode", "definition_source", "prompt_vars"}
+    assert set(inspection) == {"prompt", "mode", "definition_source", "definition_revision", "prompt_vars"}
     assert inspection["mode"] == "default"
     assert inspection["prompt"].startswith("No edits. ")
     assert set(inspection["prompt_vars"]) == {"OSList"}
     os_list = "Linux, macOS, Windows 11 (x86_64)"
     rendered = parse_stdout(run_script(GET_SCRIPT, ["--render=check-cross-platform[agnostic]", "--var=OSList={}".format(os_list)], cwd, env))
-    assert set(rendered) == {"prompt", "definition_source"}
+    assert set(rendered) == {"prompt", "definition_source", "definition_revision"}
     assert rendered["prompt"].startswith("No edits. ")
     assert os_list in rendered["prompt"]
     assert "%OSList%" not in rendered["prompt"]
@@ -278,7 +278,7 @@ def test_direct_render_end_to_end_with_literal_complex_data(tmp_path, complete, 
     completed = run_script(GET_SCRIPT, arguments, cwd, clean_environment(tmp_path, codex_home))
     response = parse_stdout(completed)
     assert completed.returncode == 0
-    assert set(response) == {"prompt", "definition_source"}
+    assert set(response) == {"prompt", "definition_source", "definition_revision"}
     assert response["prompt"] == "Handle {}.\nBUT: Restrict %Value% literally.".format(value)
 
 
@@ -462,7 +462,7 @@ def test_compact_diagnostic_strings_include_file_and_json_location(tmp_path, com
     completed = run_script(GET_SCRIPT, ["--inspect=good[agnostic]"], cwd, clean_environment(tmp_path, codex_home))
     response = parse_stdout(completed)
     assert completed.returncode == 0
-    assert set(response) == {"prompt", "mode", "definition_source", "diagnostics"}
+    assert set(response) == {"prompt", "mode", "definition_source", "definition_revision", "diagnostics"}
     assert len(response["diagnostics"]) == 1
     assert response["diagnostics"][0].startswith("error: ")
     assert "actions.json/actions/bad/agnostic" in response["diagnostics"][0]
@@ -631,11 +631,14 @@ def test_copied_package_reports_winning_definition_and_inherited_fields(tmp_path
     (repository / ".codex" / "config.toml").write_text("", encoding="utf-8")
 
     inspected = run_script(script, ["--inspect=sample[python]"], repository, env)
-    rendered = run_script(script, ["--render=sample[python]", "--var=Value=input"], repository, env)
+    selected = parse_stdout(inspected)
+    revision = selected["definition_revision"]
+    required = "--expected-revision=" + revision
+    rendered = run_script(script, ["--render=sample[python]", "--var=Value=input", required], repository, env)
     assert inspected.returncode == rendered.returncode == 0
     base = parse_stdout(run_script(script, ["--inspect=sample[agnostic]"], repository, env))
-    selected = parse_stdout(inspected)
     result = parse_stdout(rendered)
+    assert result["definition_revision"] == revision
     assert base["definition_source"]["kind"] == "user"
     assert (
         selected["definition_source"]
@@ -649,7 +652,21 @@ def test_copied_package_reports_winning_definition_and_inherited_fields(tmp_path
     assert selected["prompt"] == "Inherited prompt %Value%."
     assert result["prompt"] == "Inherited prompt input."
 
-    newer = write_file(repo_actions, file_data(actions={"sample": {"python": {"gloss": "Newest definition"}}}), "95-local.json")
+    write_file(user_actions, file_data(actions={"sample": {"agnostic": complete(prompt="Changed inherited prompt %Value%.", prompt_vars={"Value": "An input"})}}))
+    inherited_change = run_script(script, ["--render=sample[python]", "--var=Value=input", required], repository, env)
+    assert inherited_change.returncode == 2
+    rejected = parse_stdout(inherited_change)
+    assert rejected["error"]["code"] == "action_changed"
+    assert "prompt" not in rejected
+
+    inherited = parse_stdout(run_script(script, ["--inspect=sample[python]"], repository, env))
+    assert inherited["definition_source"] == selected["definition_source"]
+    assert inherited["definition_revision"] != revision
+
+    newer = write_file(repo_actions, file_data(actions={"sample": {"python": {"gloss": "Later definition"}}}), "95-local.json")
+    source_change = run_script(script, ["--render=sample[python]", "--var=Value=input", "--expected-revision=" + inherited["definition_revision"]], repository, env)
+    assert source_change.returncode == 2
+    assert parse_stdout(source_change)["error"]["code"] == "action_changed"
     changed = run_script(script, ["--render=sample[python]", "--var=Value=input"], repository, env)
     assert changed.returncode == 0
     assert parse_stdout(changed)["definition_source"]["path"] == "./" + newer.relative_to(repository).as_posix()
@@ -696,3 +713,43 @@ def test_invalid_override_listing_reports_block_and_does_not_fall_back(tmp_path,
     assert result["error"]["code"] == "invalid_override"
     allowed = run_script(GET_SCRIPT, ["--inspect=second[agnostic]"], cwd, env)
     assert allowed.returncode == 0
+
+
+@pytest.mark.parametrize("changes", [{"notes": "Updated notice."}, {"plan_mode": True, "no_edits": True, "requires_interactive": True}])
+def test_render_rejects_a_changed_effective_action_at_the_same_path(tmp_path, complete, file_data, write_file, changes):
+    cwd = tmp_path / "outside"
+    cwd.mkdir()
+    env = clean_environment(tmp_path)
+    actions = pathlib.Path(env["CODEX_HOME"]) / "toolkit_perform_actions"
+    write_file(actions, file_data(actions={"sample": {"agnostic": complete()}}))
+    inspected = run_script(GET_SCRIPT, ["--inspect=sample[agnostic]"], cwd, env)
+    assert inspected.returncode == 0
+    initial = parse_stdout(inspected)
+
+    write_file(actions, file_data(actions={"sample": {"agnostic": complete(**changes)}}))
+    guarded = run_script(GET_SCRIPT, ["--render=sample[agnostic]", "--expected-revision=" + initial["definition_revision"]], cwd, env)
+    assert guarded.returncode == 2
+    rejected = parse_stdout(guarded)
+    assert rejected["error"]["code"] == "action_changed"
+    assert "prompt" not in rejected
+
+    unguarded = run_script(GET_SCRIPT, ["--render=sample[agnostic]"], cwd, env)
+    assert unguarded.returncode == 0
+    updated = parse_stdout(unguarded)
+    assert updated["definition_source"] == initial["definition_source"]
+    assert updated["definition_revision"] != initial["definition_revision"]
+
+
+def test_blocked_name_listing_preserves_its_runnable_canonical_selector(tmp_path, complete, file_data, write_file):
+    cwd = tmp_path / "outside"
+    cwd.mkdir()
+    env = clean_environment(tmp_path)
+    actions = pathlib.Path(env["CODEX_HOME"]) / "toolkit_perform_actions"
+    write_file(actions, file_data(actions={"sample": {"agnostic": complete(), "python": {"prompt": 42}}}))
+    listed = run_script(LIST_SCRIPT, [], cwd, env)
+    assert listed.returncode == 0
+    inventory = parse_stdout(listed)
+    assert inventory["blocked_actions"] == ["sample"]
+    sample = [item["selector"] for item in inventory["variants"] if item["name"] == "sample"]
+    assert sample == ["sample[agnostic]"]
+    assert run_script(GET_SCRIPT, ["--inspect=" + sample[0]], cwd, env).returncode == 0

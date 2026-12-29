@@ -95,7 +95,7 @@ codex-perform list check-config
 codex-perform list --language rust
 ```
 
-An unmatched list filter succeeds with an empty `variants` list. JSON listings include the sorted `blocked_actions` list. A filter naming a blocked bare action or an exact invalid variant returns `invalid_override` and exit code 2. A valid exact sibling or a bare name with an explicitly selected valid language remains listable. An incomplete catalog can return partial results and diagnostics with exit code 3.
+An unmatched list filter succeeds with an empty `variants` list. JSON listings include the sorted `blocked_actions` list. A filter naming a blocked bare action or an exact invalid variant returns `invalid_override` and exit code 2. A valid exact sibling or a bare name with an explicitly selected valid language remains listable. An incomplete catalog can return partial results and diagnostics with exit code 3. This fail-closed behavior uses launcher API v1 and can return exit 2 where an older Toolkit returned exit 0 with fallback variants. Automation that needs the diagnostic inventory can use unfiltered `list --json` and read `blocked_actions` when present.
 
 Generate or update the stable Markdown catalogue without launching Codex:
 

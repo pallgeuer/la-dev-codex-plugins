@@ -87,26 +87,25 @@ def _action_rows(summaries):
 
 def _portable_source_paths(sources, repository_root):
     """Return unique portable paths with source-ordinal collision fallbacks."""
+    paths = {}
     keys_by_semantic_root = {}
     for key, source in sources.items():
-        if paths_module.repository_definition_path(source, repository_root) is None and source.kind in paths_module.PORTABLE_SOURCE_ROOTS:
+        relative = paths_module.repository_definition_path(source, repository_root)
+        if relative is None and source.kind in paths_module.PORTABLE_SOURCE_ROOTS:
             keys_by_semantic_root.setdefault(paths_module.PORTABLE_SOURCE_ROOTS[source.kind], []).append(key)
-    ordinal_keys = set()
+        paths[key] = relative or paths_module.non_repository_definition_path(source)
     for keys in keys_by_semantic_root.values():
         if len({sources[key].directory for key in keys}) > 1:
-            ordinal_keys.update(keys)
-    paths = {
-        key: str(pathlib.PurePath("<source-{}>".format(source.source_order + 1)) / source.filename) if key in ordinal_keys else paths_module.portable_source_path(source, repository_root)
-        for key, source in sources.items()
-    }
+            for key in keys:
+                paths[key] = paths_module.ordinal_definition_path(sources[key])
+
     keys_by_path = {}
     for key, path in paths.items():
         keys_by_path.setdefault(path, []).append(key)
     for colliding_keys in keys_by_path.values():
         if len(colliding_keys) > 1:
             for key in colliding_keys:
-                source = sources[key]
-                paths[key] = str(pathlib.PurePath("<source-{}>".format(source.source_order + 1)) / source.filename)
+                paths[key] = paths_module.ordinal_definition_path(sources[key])
     return paths
 
 

@@ -61,11 +61,11 @@ Selection follows these rules:
 - An unknown bare name or another natural-language request is matched across action names, languages, glosses, prompt-variable descriptions, and explicit scope. Perform excludes names in `blocked_actions` and declines weak or incompatible matches. A request using a blocked bare name stops with the diagnostic.
 - Wording used only to identify an action is selection context, not an automatic qualification.
 
-When presenting choices, Perform displays a bare `ACTION` when `agnostic` is its only variant. It displays canonical selectors when an action has several variants or its only variant is language-specific. This shortening is display-only; all script calls use the canonical selector.
+When presenting choices, Perform displays a bare `ACTION` only when `agnostic` is its sole available variant and the action name is absent from `blocked_actions`. Otherwise it displays canonical selectors, including valid siblings of blocked names. This shortening is display-only; all script calls use the canonical selector.
 
 ## Inspect and prepare the prompt
 
-After selection, Perform inspects the canonical selector exactly once. Inspection returns the automatically prefixed prompt, required chat mode, latest defining JSON file and source precedence, and any nonempty prompt variables or notes. Some fields may be inherited from earlier sources.
+After selection, Perform inspects the canonical selector exactly once. Inspection returns the automatically prefixed prompt, required chat mode, latest defining JSON file and source precedence, an opaque definition revision, and any nonempty prompt variables or notes. Some fields may be inherited from earlier sources.
 
 Before rendering:
 
@@ -73,7 +73,7 @@ Before rendering:
 - Use no qualification when the configured prompt already covers the request.
 - Otherwise allow at most one short standalone imperative that makes a compatible scope or detail adjustment. Never add a second task, restate the prompt, or weaken constraints.
 
-If the action has no variables and no qualification, the inspected prompt is already final and Perform skips a redundant render call. Otherwise it performs one deterministic render pass and uses the rendered source and prompt. If the source differs from inspection, Perform stops and asks for a new invocation. Binding, rendering, and qualification semantics are defined in [Prompt variables and rendering](action_files.md#prompt-variables-and-rendering).
+If the action has no variables and no qualification, the inspected prompt is already final and Perform skips a redundant render call. Otherwise Perform renders once with the inspected revision. The runtime compares the effective definition, including inherited fields and defining provenance, before rendering. If it changed, Perform stops with `action_changed` and asks for a new invocation. Binding, rendering, and qualification semantics are defined in [Prompt variables and rendering](action_files.md#prompt-variables-and-rendering).
 
 Dynamic values are passed as direct, single arguments rather than shell syntax or stdin JSON. They are nonsecret data because process arguments can be observed or audited. Oversized arguments can be rejected by the operating system before a script starts, in which case no JSON response is possible.
 
@@ -137,6 +137,7 @@ Perform surfaces fatal diagnostics immediately and stops. Common in-chat blocker
 - The wrong chat mode.
 - An unfinished goal.
 - An invalid override for the selected action or variant.
+- The effective action changed between inspection and rendering.
 - Incomplete catalog precedence.
 
 For discovery, schema, inheritance, and override problems, use [action-file troubleshooting](action_files.md#troubleshooting). For process-launch behavior, use [Standalone Perform CLI](standalone_cli.md).

@@ -396,3 +396,46 @@ def test_facade_returns_nonfatal_diagnostics_without_putting_them_in_markdown(tm
     assert all(payload["diagnostics"] for payload in payloads)
     markdown = output.read_text(encoding="utf-8")
     assert all(diagnostic not in markdown for payload in payloads for diagnostic in payload["diagnostics"])
+
+
+@pytest.mark.parametrize("failure", ["stat", "parse"])
+def test_discovery_or_parser_failure_preserves_diagnostics_help_and_existing_output(tmp_path, complete, file_data, write_file, load_catalog, monkeypatch, failure):
+    folder = tmp_path / "source"
+    write_file(folder, file_data(actions={"sample": {"agnostic": complete()}}), "10-valid.json")
+    bad_file = write_file(folder, file_data(version=42), "20-invalid.json")
+    original_stat = type(bad_file).stat
+    original_load = catalog_module.loads_unique_json
+    sentinel = bad_file.read_text(encoding="utf-8")
+
+    def guarded_stat(path, *args, **kwargs):
+        if path == bad_file:
+            raise PermissionError("fixture cannot determine the file type")
+        return original_stat(path, *args, **kwargs)
+
+    def guarded_load(text):
+        if text == sentinel:
+            raise RecursionError("fixture reached the parser depth limit")
+        return original_load(text)
+
+    if failure == "stat":
+        monkeypatch.setattr(type(bad_file), "stat", guarded_stat)
+        expected = "action_file_unreadable"
+    else:
+        monkeypatch.setattr(catalog_module, "loads_unique_json", guarded_load)
+        expected = "invalid_json"
+
+    catalog = load_catalog(folder)
+    assert catalog.precedence_incomplete
+    assert expected in [item.code for item in catalog.diagnostics]
+    assert [summary.selector for summary in catalog.list_actions()] == ["help[agnostic]", "sample[agnostic]"]
+    assert catalog.inspect("help[agnostic]").definition_source is None
+
+    output = tmp_path / "catalogue.md"
+    original = action_catalogue.CATALOGUE_MARKER + "\nExisting content.\n"
+    output.write_text(original, encoding="utf-8")
+    before = output.stat().st_mtime_ns
+    with pytest.raises(diagnostics_module.PerformRequestError) as error:
+        action_catalogue.write_action_catalogue(catalog, output=str(output))
+    assert error.value.status == "fatal_catalog"
+    assert output.read_text(encoding="utf-8") == original
+    assert output.stat().st_mtime_ns == before

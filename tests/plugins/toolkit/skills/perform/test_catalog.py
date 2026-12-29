@@ -573,3 +573,19 @@ def test_bad_language_map_blocks_all_variants_but_bad_language_key_allows_valid_
         assert error.value.status == "invalid_override"
     else:
         assert catalog.inspect("sample[agnostic]").action.selector == "sample[agnostic]"
+
+
+def test_action_file_scan_loads_readable_links_and_ignores_missing_targets_and_directories(tmp_path, complete, file_data, write_file, load_catalog):
+    folder = tmp_path / "source"
+    original = write_file(tmp_path / "target", file_data(actions={"linked": {"agnostic": complete()}}))
+    folder.mkdir()
+    (folder / "readable.json").symlink_to(original)
+    (folder / "missing.json").symlink_to(tmp_path / "missing")
+    (folder / "directory.json").mkdir()
+
+    catalog = load_catalog(folder)
+    assert not catalog.precedence_incomplete
+    assert catalog.diagnostics == []
+    inspected = catalog.inspect("linked[agnostic]")
+    assert isinstance(inspected.definition_source, catalog_module.ActionDefinitionSource)
+    assert inspected.to_dict()["definition_source"]["path"] == "<source-1>/readable.json"

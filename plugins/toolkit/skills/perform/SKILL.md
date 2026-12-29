@@ -19,7 +19,7 @@ Preserve the complete text after `$toolkit:perform`.
 4. For a first token matching `^[a-z0-9][a-z0-9._-]*$`, run `scripts/list_perform_actions.py --name='TOKEN' --fallback`. If the result reports `invalid_override` or includes that exact name in `blocked_actions`, stop and show the diagnostic. Otherwise, if the result contains variants for that exact name, consider only those variants. Otherwise use the complete result for general soft selection.
 5. For any other first token, run `scripts/list_perform_actions.py` and use the complete result for general soft selection.
 
-When presenting action choices to the user, display `ACTION` instead of `ACTION[agnostic]` when `agnostic` is that action's only available variant. Display canonical `ACTION[LANGUAGE]` selectors when an action has multiple variants or its only variant is language-specific. This is display-only; retain the canonical selector for selection, inspection, rendering, and execution.
+When presenting action choices to the user, display `ACTION` instead of `ACTION[agnostic]` only when `agnostic` is the action's sole available variant and the action name is absent from `blocked_actions`. Display canonical `ACTION[LANGUAGE]` selectors in every other case, including valid siblings of blocked names. This is display-only; retain the canonical selector for selection, inspection, rendering, and execution.
 
 For a known bare action with one variant, select it. With several variants, use positive language evidence from the invocation and relevant repository/file context; otherwise prefer `agnostic`, or ask when no `agnostic` variant exists. For general soft selection, exclude every name in `blocked_actions`, even when a valid sibling is listed. Compare the remaining names, languages, glosses, prompt-variable descriptions, and explicit scope. Decline weak or incompatible matches. Treat words consumed by selection, such as `find todos`, as selection context rather than an automatic qualification.
 
@@ -33,7 +33,7 @@ Run:
 scripts/get_perform_action.py --inspect='ACTION[LANGUAGE]'
 ```
 
-The response contains the exact prefixed `prompt`, `mode` (`default`, `plan`, or `goal`), `definition_source`, and optional nonempty `prompt_vars` and `notes`. A configured action must have a source with its kind, portable path, and zero-based `source_order`. The source is the latest explicit definition of the variant. Some fields can come from earlier files.
+The response contains the exact prefixed `prompt`, `mode` (`default`, `plan`, or `goal`), `definition_source`, the opaque `definition_revision`, and optional nonempty `prompt_vars` and `notes`. A configured action must have a source with its kind, portable path, and zero-based `source_order`. Require its definition revision before proceeding. The source is the latest explicit definition of the variant. Some fields can come from earlier files.
 
 Before rendering:
 
@@ -45,10 +45,10 @@ Before rendering:
 If there are no prompt variables and no qualification, the inspected `prompt` is final; do not call the renderer. Otherwise run one render command:
 
 ```text
-scripts/get_perform_action.py --render='ACTION[LANGUAGE]' --var='Name=VALUE' --qualification='Compatible adjustment.'
+scripts/get_perform_action.py --render='ACTION[LANGUAGE]' --expected-revision='REVISION' --var='Name=VALUE' --qualification='Compatible adjustment.'
 ```
 
-Use the rendered prompt and source when rendering is needed. If the render source differs from inspection, stop and ask the user to invoke Perform again. If rendering is skipped, use the inspected prompt and source.
+Pass the inspected `definition_revision` as `--expected-revision` on every render. On `action_changed`, stop and ask the user to invoke Perform again. If rendering returns another error, report the error and stop. Use the rendered prompt and source after a successful render with the matching revision. If rendering is skipped, use the inspected prompt and source.
 
 Repeat `--var` once per binding and omit `--qualification` when unused. Pass every dynamic value in `--option='value'` form as one POSIX single-quoted shell argument, replacing each embedded `'` with `'"'"'`; never use unquoted interpolation, `eval`, shell evaluation, or stdin. When a command API accepts an argument vector, prefer that over composing shell text. Values may contain spaces, option-looking text, quotes, Unicode, newlines, dollar signs, backticks, percent signs, and additional equals signs, but not NUL.
 
