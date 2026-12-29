@@ -22,9 +22,9 @@ RESULT_READER_PATH = RUNNER_PATH.with_name("read_review_results.py")
 DEFAULT_SCOPE = "uncommitted changes (staged + unstaged + untracked)"
 
 
-def load_loupe_runner() -> ModuleType:
-    """Load the Loupe runner script as an importable module."""
-    spec = importlib.util.spec_from_file_location("loupe_run_reviewers", RUNNER_PATH)
+def load_loupe_runner(path: pathlib.Path = RUNNER_PATH) -> ModuleType:
+    """Load the source or copied Loupe runner as an importable module."""
+    spec = importlib.util.spec_from_file_location("loupe_run_reviewers", path)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -1756,3 +1756,17 @@ def test_reviewer_elapsed_timer_starts_at_launch(monkeypatch: pytest.MonkeyPatch
 
     assert run.started_at == 100.0
     assert run.elapsed_seconds() == 0.25
+
+
+def test_copied_package_forwards_exact_scope(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Pass the full explicit scope unchanged from arguments to a local reviewer."""
+    package = tmp_path / "la-review"
+    shutil.copytree(RUNNER_PATH.parents[3], package)
+    runner = load_loupe_runner(package / RUNNER_PATH.relative_to(RUNNER_PATH.parents[3]))
+    scope = "HEAD~2..HEAD  with spaces and 'quotes'"
+    reviewer = runner.Reviewer("scope", "printf '%s' {prompt}", "{review_scope}")
+
+    assert runner.main([scope], reviewers=(reviewer,), environment={}) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["review_scope"] == scope
+    assert result["reviewers"][0]["stdout"] == scope
