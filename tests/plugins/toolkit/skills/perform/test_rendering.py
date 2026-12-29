@@ -179,7 +179,7 @@ def test_qualification_placeholder_text_is_literal_and_notes_never_enter_prompt(
     rendered = catalog.render("test[agnostic]", {"X": "value"}, qualification="Keep %X% literal.")
     assert rendered.prompt == "Use value. BUT: Keep %X% literal."
     assert "Follow-up" not in rendered.prompt
-    assert rendered.to_dict() == {"prompt": "Use value. BUT: Keep %X% literal."}
+    assert rendered.to_dict()["prompt"] == "Use value. BUT: Keep %X% literal."
 
 
 def test_goal_mode_final_prompt_includes_every_rendering_transformation(tmp_path, complete, file_data, write_file, load_catalog):

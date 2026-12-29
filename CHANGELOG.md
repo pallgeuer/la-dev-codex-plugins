@@ -49,6 +49,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Perform actions
 
 - Add `finalize-work` to verify task completion, commit and push scoped changes, and finish authorized cleanup.
+- Show the latest defining JSON file and its precedence before running a Perform action in chat.
 
 #### Loupe reviews
 
@@ -94,6 +95,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Development workflow
 
 - Integrate development on `develop` and publish stable updates through checked release pull requests to `main`.
+- Backport reviewed community submission improvements on `develop` and refresh authorized submissions from the next immutable source release.
 
 #### Documentation
 
@@ -106,12 +108,14 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Loupe reviews
 
 - Ask reviewers to keep validation scratch in a private directory and report any files they retain.
+- Document provider data flows, write-capable reviewer permissions, and local result retention in the Loupe package.
 
 #### Perform actions
 
 - Keep the setup and audit inputs bundled and link to the public Watch, development, and Python utility guides for further reading. Updates to those guides no longer change the Toolkit bundle through its setup references.
 - Added optional general `loupe-fixes` planning automation alongside the preferred manual Plan-mode selection of numbered findings and fix options, plus computer-workspace-local task reporting, reboot/login verification and scoped wrap-up definitions with high/high metadata and a shared `actions.json` template preserving existing maintenance behavior.
 - Clarified that optional action notes are startup notices for the user, with empty notes as the default; separated their purpose from selection advice, input guidance and execution instructions, and corrected misleading examples.
+- **Standalone listing compatibility:** A named `codex-perform list --json` request for a blocked action or variant now returns `invalid_override` and exit 2 where earlier Toolkit versions could return a fallback variant with exit 0. Launcher API v1 still loads either Toolkit revision. Use unfiltered `list --json` for the diagnostic inventory and read `blocked_actions` when present.
 
 #### Command approvals
 
@@ -152,6 +156,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - Ordered completed installation procedures before planned/OLD material and established early agent/workspace/documentation bootstrap with a verified temporary-to-canonical handoff.
 
 ### Fixed
+
+#### Perform actions
+
+- Block unsafe action selection and catalogue writes when applicable configuration is invalid, while preserving built-in help and exact valid siblings where precedence is known.
+- Refuse stale inherited Perform fields after an invalid base override, and stop rendering when the effective action changes after inspection.
+- Report action-file metadata and parser depth failures as catalogue diagnostics, and keep exact selectors visible for valid siblings of blocked action names.
 
 #### Python package
 

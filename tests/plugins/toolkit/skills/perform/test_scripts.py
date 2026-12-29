@@ -3,6 +3,7 @@
 import json
 import os
 import pathlib
+import shutil
 import stat
 import subprocess
 import sys
@@ -151,7 +152,7 @@ def test_name_filter_miss_without_fallback_is_empty_success(tmp_path):
     completed = run_script(LIST_SCRIPT, ["--name=missing"], cwd, clean_environment(tmp_path))
     response = parse_stdout(completed)
     assert completed.returncode == 0
-    assert response == {"variants": []}
+    assert response == {"variants": [], "blocked_actions": []}
 
 
 @pytest.mark.parametrize(
@@ -228,13 +229,13 @@ def test_get_accepts_only_canonical_strict_selectors(tmp_path, selector):
     assert parse_stdout(completed)["error"]["code"] == "invalid_selector"
 
 
-def test_inspect_output_contains_only_prompt_mode_variables_and_nonempty_notes(tmp_path):
+def test_inspect_output_includes_source_and_nonempty_optional_fields(tmp_path):
     cwd = tmp_path / "outside"
     cwd.mkdir()
     completed = run_script(GET_SCRIPT, ["--inspect=exec-md-goal[agnostic]"], cwd, clean_environment(tmp_path))
     response = parse_stdout(completed)
     assert completed.returncode == 0
-    assert set(response) == {"prompt", "mode", "prompt_vars", "notes"}
+    assert set(response) == {"prompt", "mode", "definition_source", "definition_revision", "prompt_vars", "notes"}
     assert response["mode"] == "goal"
     assert set(response["prompt_vars"]) == {"MarkdownPlanFile"}
     assert response["notes"]
@@ -245,7 +246,7 @@ def test_inspect_omits_empty_optional_fields(tmp_path):
     cwd = tmp_path / "outside"
     cwd.mkdir()
     response = parse_stdout(run_script(GET_SCRIPT, ["--inspect=find-todos[agnostic]"], cwd, clean_environment(tmp_path)))
-    assert set(response) == {"prompt", "mode"}
+    assert set(response) == {"prompt", "mode", "definition_source", "definition_revision"}
     assert response["mode"] == "default"
 
 
@@ -254,13 +255,13 @@ def test_bundled_cross_platform_action_inspects_and_renders_os_list(tmp_path):
     cwd.mkdir()
     env = clean_environment(tmp_path)
     inspection = parse_stdout(run_script(GET_SCRIPT, ["--inspect=check-cross-platform[agnostic]"], cwd, env))
-    assert set(inspection) == {"prompt", "mode", "prompt_vars"}
+    assert set(inspection) == {"prompt", "mode", "definition_source", "definition_revision", "prompt_vars"}
     assert inspection["mode"] == "default"
     assert inspection["prompt"].startswith("No edits. ")
     assert set(inspection["prompt_vars"]) == {"OSList"}
     os_list = "Linux, macOS, Windows 11 (x86_64)"
     rendered = parse_stdout(run_script(GET_SCRIPT, ["--render=check-cross-platform[agnostic]", "--var=OSList={}".format(os_list)], cwd, env))
-    assert set(rendered) == {"prompt"}
+    assert set(rendered) == {"prompt", "definition_source", "definition_revision"}
     assert rendered["prompt"].startswith("No edits. ")
     assert os_list in rendered["prompt"]
     assert "%OSList%" not in rendered["prompt"]
@@ -277,7 +278,7 @@ def test_direct_render_end_to_end_with_literal_complex_data(tmp_path, complete, 
     completed = run_script(GET_SCRIPT, arguments, cwd, clean_environment(tmp_path, codex_home))
     response = parse_stdout(completed)
     assert completed.returncode == 0
-    assert set(response) == {"prompt"}
+    assert set(response) == {"prompt", "definition_source", "definition_revision"}
     assert response["prompt"] == "Handle {}.\nBUT: Restrict %Value% literally.".format(value)
 
 
@@ -301,7 +302,7 @@ def test_direct_variable_values_remain_literal(tmp_path, complete, file_data, wr
     user_catalog(codex_home, file_data, write_file, {"data": {"agnostic": complete(prompt_vars={"Value": "Value"}, prompt="Value=%Value%")}})
     completed = run_script(GET_SCRIPT, ["--render=data[agnostic]", "--var=Value={}".format(value)], cwd, clean_environment(tmp_path, codex_home))
     assert completed.returncode == 0
-    assert parse_stdout(completed) == {"prompt": "Value=" + value}
+    assert parse_stdout(completed)["prompt"] == "Value=" + value
 
 
 def test_distinct_repeated_variable_arguments_remain_supported(tmp_path, complete, file_data, write_file):
@@ -312,7 +313,7 @@ def test_distinct_repeated_variable_arguments_remain_supported(tmp_path, complet
     user_catalog(codex_home, file_data, write_file, {"data": {"agnostic": complete(prompt_vars={"A": "First", "B": "Second"}, prompt="%A% then %B%")}})
     completed = run_script(GET_SCRIPT, ["--render=data[agnostic]", "--var=A=one", "--var=B=two"], cwd, clean_environment(tmp_path, codex_home))
     assert completed.returncode == 0
-    assert parse_stdout(completed) == {"prompt": "one then two"}
+    assert parse_stdout(completed)["prompt"] == "one then two"
 
 
 def test_shell_like_direct_values_never_execute(tmp_path, complete, file_data, write_file):
@@ -344,7 +345,7 @@ def test_documented_posix_quoting_keeps_shell_like_values_literal(tmp_path, comp
     assert completed.returncode == 0
     assert completed.stderr == b""
     assert marker.exists() is False
-    assert parse_stdout(completed) == {"prompt": "Use {}.\nBUT: {}".format(value, qualification)}
+    assert parse_stdout(completed)["prompt"] == "Use {}.\nBUT: {}".format(value, qualification)
 
 
 def test_option_like_qualification_is_data(tmp_path):
@@ -417,14 +418,16 @@ def test_scripts_reject_lone_surrogates_as_invalid_action_text(tmp_path, complet
     env = clean_environment(tmp_path, codex_home)
     listing = run_script(LIST_SCRIPT, ["--name=surrogate"], cwd, env)
     inspection = run_script(GET_SCRIPT, ["--inspect=surrogate[agnostic]"], cwd, env)
-    assert listing.returncode == 0
+    assert listing.returncode == 2
     listing_payload = parse_stdout(listing)
     assert listing_payload["variants"] == []
+    assert listing_payload["blocked_actions"] == ["surrogate"]
+    assert listing_payload["error"]["code"] == "invalid_override"
     assert "Unicode surrogate" in " ".join(listing_payload["diagnostics"])
     assert inspection.returncode == 2
     assert inspection.stderr == b""
     inspection_payload = parse_stdout(inspection)
-    assert inspection_payload["error"]["code"] == "not_found"
+    assert inspection_payload["error"]["code"] == "invalid_override"
     assert "Unicode surrogate" in " ".join(inspection_payload["diagnostics"])
 
 
@@ -440,8 +443,9 @@ def test_scripts_isolate_lone_surrogates_in_invalid_json_keys(tmp_path, complete
     write_file(action_directory, file_data(actions={"good": {"agnostic": complete(prompt="Good.")}}), "20-good.json")
     completed = run_script(LIST_SCRIPT, ["--name=good"], cwd, clean_environment(tmp_path, codex_home))
     response = parse_stdout(completed)
-    assert completed.returncode == 0
+    assert completed.returncode == 3
     assert completed.stderr == b""
+    assert response["error"]["code"] == "fatal_catalog"
     assert response["variants"] == [{"selector": "good[agnostic]", "name": "good", "language": "agnostic", "gloss": "Test action"}]
     assert len(response["diagnostics"]) == 1
     assert "\\ud800" in response["diagnostics"][0]
@@ -458,7 +462,7 @@ def test_compact_diagnostic_strings_include_file_and_json_location(tmp_path, com
     completed = run_script(GET_SCRIPT, ["--inspect=good[agnostic]"], cwd, clean_environment(tmp_path, codex_home))
     response = parse_stdout(completed)
     assert completed.returncode == 0
-    assert set(response) == {"prompt", "mode", "diagnostics"}
+    assert set(response) == {"prompt", "mode", "definition_source", "definition_revision", "diagnostics"}
     assert len(response["diagnostics"]) == 1
     assert response["diagnostics"][0].startswith("error: ")
     assert "actions.json/actions/bad/agnostic" in response["diagnostics"][0]
@@ -601,10 +605,151 @@ def test_builtin_help_remains_available_when_catalog_precedence_is_fatal(tmp_pat
     response = parse_stdout(completed)
     assert completed.returncode == 0
     assert response["prompt"]
+    assert response["definition_source"] is None
     assert response["diagnostics"]
 
     rendered = run_script(GET_SCRIPT, ["--render=help[agnostic]", "--question=What failed?"], cwd, env)
     rendered_response = parse_stdout(rendered)
     assert rendered.returncode == 0
     assert rendered_response["prompt"].endswith("\n\nUser question: What failed?")
+    assert rendered_response["definition_source"] is None
     assert rendered_response["diagnostics"]
+
+
+def test_copied_package_reports_winning_definition_and_inherited_fields(tmp_path, complete, file_data, write_file):
+    copied = tmp_path / "toolkit"
+    shutil.copytree(SKILL_ROOT.parents[1], copied)
+    script = copied / "skills" / "perform" / "scripts" / GET_SCRIPT.name
+    repository = tmp_path / "repository"
+    (repository / ".git").mkdir(parents=True)
+    env = clean_environment(tmp_path)
+    user_actions = pathlib.Path(env["CODEX_HOME"]) / "toolkit_perform_actions"
+    repo_actions = repository / ".codex" / "toolkit_perform_actions"
+    write_file(user_actions, file_data(actions={"sample": {"agnostic": complete(prompt="Inherited prompt %Value%.", prompt_vars={"Value": "An input"})}}))
+    write_file(repo_actions, file_data(actions={"sample": {"python": {"gloss": "First definition"}}}), "20-local.json")
+    winner = write_file(repo_actions, file_data(actions={"sample": {"python": {"gloss": "Later definition"}}}), "90-local.json")
+    (repository / ".codex" / "config.toml").write_text("", encoding="utf-8")
+
+    inspected = run_script(script, ["--inspect=sample[python]"], repository, env)
+    selected = parse_stdout(inspected)
+    revision = selected["definition_revision"]
+    required = "--expected-revision=" + revision
+    rendered = run_script(script, ["--render=sample[python]", "--var=Value=input", required], repository, env)
+    assert inspected.returncode == rendered.returncode == 0
+    base = parse_stdout(run_script(script, ["--inspect=sample[agnostic]"], repository, env))
+    result = parse_stdout(rendered)
+    assert result["definition_revision"] == revision
+    assert base["definition_source"]["kind"] == "user"
+    assert (
+        selected["definition_source"]
+        == result["definition_source"]
+        == {
+            "kind": "repository",
+            "path": "./" + winner.relative_to(repository).as_posix(),
+            "source_order": base["definition_source"]["source_order"] + 1,
+        }
+    )
+    assert selected["prompt"] == "Inherited prompt %Value%."
+    assert result["prompt"] == "Inherited prompt input."
+
+    write_file(user_actions, file_data(actions={"sample": {"agnostic": complete(prompt="Changed inherited prompt %Value%.", prompt_vars={"Value": "An input"})}}))
+    inherited_change = run_script(script, ["--render=sample[python]", "--var=Value=input", required], repository, env)
+    assert inherited_change.returncode == 2
+    rejected = parse_stdout(inherited_change)
+    assert rejected["error"]["code"] == "action_changed"
+    assert "prompt" not in rejected
+
+    inherited = parse_stdout(run_script(script, ["--inspect=sample[python]"], repository, env))
+    assert inherited["definition_source"] == selected["definition_source"]
+    assert inherited["definition_revision"] != revision
+
+    newer = write_file(repo_actions, file_data(actions={"sample": {"python": {"gloss": "Later definition"}}}), "95-local.json")
+    source_change = run_script(script, ["--render=sample[python]", "--var=Value=input", "--expected-revision=" + inherited["definition_revision"]], repository, env)
+    assert source_change.returncode == 2
+    assert parse_stdout(source_change)["error"]["code"] == "action_changed"
+    changed = run_script(script, ["--render=sample[python]", "--var=Value=input"], repository, env)
+    assert changed.returncode == 0
+    assert parse_stdout(changed)["definition_source"]["path"] == "./" + newer.relative_to(repository).as_posix()
+
+
+@pytest.mark.parametrize("invalid_scope", ["file", "variant"])
+def test_invalid_configuration_leaves_generated_catalogue_untouched(tmp_path, complete, file_data, write_file, invalid_scope):
+    cwd = tmp_path / "outside"
+    cwd.mkdir()
+    env = clean_environment(tmp_path)
+    actions = pathlib.Path(env["CODEX_HOME"]) / "toolkit_perform_actions"
+    output = cwd / "catalogue.md"
+    args = ["--output", str(output)]
+    initial = run_script(CATALOGUE_SCRIPT, args, cwd, env)
+    assert initial.returncode == 0
+    original = output.read_bytes(), output.stat().st_mtime_ns
+
+    if invalid_scope == "file":
+        actions.mkdir()
+        (actions / "invalid.json").write_text("{", encoding="utf-8")
+        expected_code, expected_exit = "fatal_catalog", 3
+    else:
+        write_file(actions, file_data(actions={"bad": {"agnostic": complete(prompt=42)}}))
+        expected_code, expected_exit = "invalid_override", 2
+
+    refused = run_script(CATALOGUE_SCRIPT, args, cwd, env)
+    assert refused.returncode == expected_exit
+    assert parse_stdout(refused)["error"]["code"] == expected_code
+    assert (output.read_bytes(), output.stat().st_mtime_ns) == original
+
+
+def test_invalid_override_listing_reports_block_and_does_not_fall_back(tmp_path, complete, file_data, write_file):
+    cwd = tmp_path / "outside"
+    cwd.mkdir()
+    env = clean_environment(tmp_path)
+    actions = pathlib.Path(env["CODEX_HOME"]) / "toolkit_perform_actions"
+    write_file(actions, file_data(actions={"first": {"agnostic": complete()}, "second": {"agnostic": complete()}}), "10-valid.json")
+    write_file(actions, file_data(actions={"first": {"agnostic": complete(prompt=42)}, "second[agnostic]": {"agnostic": complete()}}), "20-invalid.json")
+    blocked = run_script(LIST_SCRIPT, ["--name=first", "--fallback"], cwd, env)
+    assert blocked.returncode == 2
+    result = parse_stdout(blocked)
+    assert result["blocked_actions"] == ["first"]
+    assert result["variants"] == []
+    assert result["error"]["code"] == "invalid_override"
+    allowed = run_script(GET_SCRIPT, ["--inspect=second[agnostic]"], cwd, env)
+    assert allowed.returncode == 0
+
+
+@pytest.mark.parametrize("changes", [{"notes": "Updated notice."}, {"plan_mode": True, "no_edits": True, "requires_interactive": True}])
+def test_render_rejects_a_changed_effective_action_at_the_same_path(tmp_path, complete, file_data, write_file, changes):
+    cwd = tmp_path / "outside"
+    cwd.mkdir()
+    env = clean_environment(tmp_path)
+    actions = pathlib.Path(env["CODEX_HOME"]) / "toolkit_perform_actions"
+    write_file(actions, file_data(actions={"sample": {"agnostic": complete()}}))
+    inspected = run_script(GET_SCRIPT, ["--inspect=sample[agnostic]"], cwd, env)
+    assert inspected.returncode == 0
+    initial = parse_stdout(inspected)
+
+    write_file(actions, file_data(actions={"sample": {"agnostic": complete(**changes)}}))
+    guarded = run_script(GET_SCRIPT, ["--render=sample[agnostic]", "--expected-revision=" + initial["definition_revision"]], cwd, env)
+    assert guarded.returncode == 2
+    rejected = parse_stdout(guarded)
+    assert rejected["error"]["code"] == "action_changed"
+    assert "prompt" not in rejected
+
+    unguarded = run_script(GET_SCRIPT, ["--render=sample[agnostic]"], cwd, env)
+    assert unguarded.returncode == 0
+    updated = parse_stdout(unguarded)
+    assert updated["definition_source"] == initial["definition_source"]
+    assert updated["definition_revision"] != initial["definition_revision"]
+
+
+def test_blocked_name_listing_preserves_its_runnable_canonical_selector(tmp_path, complete, file_data, write_file):
+    cwd = tmp_path / "outside"
+    cwd.mkdir()
+    env = clean_environment(tmp_path)
+    actions = pathlib.Path(env["CODEX_HOME"]) / "toolkit_perform_actions"
+    write_file(actions, file_data(actions={"sample": {"agnostic": complete(), "python": {"prompt": 42}}}))
+    listed = run_script(LIST_SCRIPT, [], cwd, env)
+    assert listed.returncode == 0
+    inventory = parse_stdout(listed)
+    assert inventory["blocked_actions"] == ["sample"]
+    sample = [item["selector"] for item in inventory["variants"] if item["name"] == "sample"]
+    assert sample == ["sample[agnostic]"]
+    assert run_script(GET_SCRIPT, ["--inspect=" + sample[0]], cwd, env).returncode == 0

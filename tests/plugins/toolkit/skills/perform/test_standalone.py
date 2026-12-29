@@ -29,6 +29,7 @@ def test_facade_lists_shows_and_prepares_actions(tmp_path, complete, file_data, 
         {"test": {"agnostic": complete(prompt_vars={"Target": "Target"}, prompt="Inspect %Target%.", requires_interactive=False)}},
     )
     assert launcher.list_actions("test") == {
+        "blocked_actions": [],
         "variants": [
             {
                 "selector": "test[agnostic]",
@@ -37,7 +38,7 @@ def test_facade_lists_shows_and_prepares_actions(tmp_path, complete, file_data, 
                 "gloss": "Test action",
                 "prompt_vars": {"Target": "Target"},
             }
-        ]
+        ],
     }
     shown = launcher.show_action("test")
     assert shown["selector"] == "test[agnostic]"
@@ -89,7 +90,7 @@ def test_facade_preserves_partial_listing_when_precedence_is_incomplete():
     catalog = catalog_module.ActionCatalog({}, diagnostics, discovery, precedence_incomplete=True)
     launcher = standalone_module.StandaloneLauncher(catalog)
     assert launcher.precedence_incomplete is True
-    assert launcher.list_actions("missing[agnostic]") == {"variants": [], "diagnostics": ["error: The source is broken. (discovery)"]}
+    assert launcher.list_actions("missing[agnostic]") == {"variants": [], "blocked_actions": [], "diagnostics": ["error: The source is broken. (discovery)"]}
     with pytest.raises(diagnostics_module.PerformRequestError) as error:
         launcher.prepare_launch("missing")
     assert error.value.status == "fatal_catalog"
@@ -126,3 +127,65 @@ def test_shared_variable_binding_parser_reports_stable_errors(bindings, status):
     with pytest.raises(diagnostics_module.PerformRequestError) as error:
         validation_module.parse_variable_bindings(bindings)
     assert error.value.status == status
+
+
+def test_invalid_override_stays_blocked_after_valid_replacement(tmp_path, complete, file_data, write_file, load_catalog):
+    write_file(tmp_path, file_data(actions={"sample": {"agnostic": complete(), "python": {"prompt": "Python variant."}}}), "10-base.json")
+    write_file(tmp_path, file_data(actions={"sample": {"agnostic": complete(prompt=42)}}), "20-invalid.json")
+    write_file(tmp_path, file_data(actions={"sample": {"agnostic": complete(prompt="Higher-priority replacement.")}}), "30-replacement.json")
+    launcher = standalone_module.StandaloneLauncher(load_catalog(tmp_path))
+
+    assert launcher.list_actions()["blocked_actions"] == ["sample"]
+    for request in ("sample", "sample[agnostic]"):
+        for operation in (launcher.list_actions, launcher.prepare_launch):
+            with pytest.raises(diagnostics_module.PerformRequestError) as error:
+                operation(request)
+            assert error.value.status == "invalid_override"
+    assert [row["selector"] for row in launcher.list_actions("sample", language="python")["variants"]] == ["sample[python]"]
+    assert launcher.prepare_launch("sample[python]").rendered_prompt == "Python variant."
+
+
+def test_dependent_sibling_blocks_stale_base_but_can_use_a_fresh_one(tmp_path, complete, file_data, write_file, load_catalog):
+    write_file(tmp_path, file_data(actions={"sample": {"agnostic": complete(), "python": {"gloss": "Partial variant"}, "ruby": complete(prompt="Complete sibling.")}}), "10-base.json")
+    write_file(tmp_path, file_data(actions={"sample": {"agnostic": complete(no_edits="invalid")}}), "20-invalid.json")
+    stale = load_catalog(tmp_path)
+    launcher = standalone_module.StandaloneLauncher(stale)
+    assert [row["selector"] for row in launcher.list_actions()["variants"] if row["name"] == "sample"] == ["sample[ruby]"]
+    assert stale.inspect("sample[ruby]").base_prompt == "Complete sibling."
+    for operation in (stale.inspect, launcher.list_actions, launcher.prepare_launch):
+        with pytest.raises(diagnostics_module.PerformRequestError) as error:
+            operation("sample[python]")
+        assert error.value.status == "invalid_override"
+
+    write_file(tmp_path, file_data(actions={"sample": {"agnostic": complete(prompt="Fresh base.")}}), "30-replacement.json")
+    fresh = load_catalog(tmp_path)
+    launcher = standalone_module.StandaloneLauncher(fresh)
+    assert [row["selector"] for row in launcher.list_actions()["variants"] if row["name"] == "sample"] == ["sample[python]", "sample[ruby]"]
+    assert fresh.inspect("sample[python]").base_prompt == "Fresh base."
+    assert launcher.prepare_launch("sample[python]").rendered_prompt == "Fresh base."
+    with pytest.raises(diagnostics_module.PerformRequestError) as error:
+        fresh.inspect("sample[agnostic]")
+    assert error.value.status == "invalid_override"
+
+    write_file(tmp_path, file_data(ignore_actions=["sample"]), "40-ignore.json")
+    ignored = load_catalog(tmp_path)
+    assert [row.selector for row in ignored.list_actions()] == ["help[agnostic]"]
+    assert ignored.blocked_action_names() == ["sample"]
+    with pytest.raises(diagnostics_module.PerformRequestError) as error:
+        ignored.catalogue_entries()
+    assert error.value.status == "invalid_override"
+
+
+def test_facade_resolves_only_once_per_action(tmp_path, complete, file_data, write_file, load_catalog, monkeypatch):
+    launcher = make_launcher(tmp_path, file_data, write_file, load_catalog, {"sample": {"agnostic": complete()}})
+    select_entry = catalog_module.ActionCatalog._select_entry
+    calls = []
+
+    def spy(catalog, name, language=None):
+        calls.append((name, language))
+        return select_entry(catalog, name, language)
+
+    monkeypatch.setattr(catalog_module.ActionCatalog, "_select_entry", spy)
+    assert launcher.show_action("sample[agnostic]")["selector"] == "sample[agnostic]"
+    assert launcher.prepare_launch("sample", language="agnostic").config.selector == "sample[agnostic]"
+    assert calls == [("sample", "agnostic"), ("sample", "agnostic")]

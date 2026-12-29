@@ -152,6 +152,8 @@ Perform discovers direct lowercase `*.json` files from these `toolkit_perform_ac
 
 Files from higher-precedence directories override lower-precedence definitions. Within one directory, filenames are applied in exact UTF-8 byte order, so names such as `10-team.json`, `50-personal.json`, and `90-overrides.json` can make ordering explicit.
 
+Before executing an action in chat, Perform shows the latest defining JSON file, its place in precedence, and the final prompt. Earlier files may still supply inherited fields. An applicable action file with unreadable or malformed contents blocks configured execution while immutable help stays available. A known invalid variant blocks that selector and ambiguous selection of its action name. Unrelated actions and exact valid sibling selectors remain available.
+
 An action is a named workflow and may have several language variants. `ACTION[LANGUAGE]` is the canonical selector, and `agnostic` is the language-independent variant. Language-specific variants inherit omitted fields from `agnostic`; later definitions replace or patch the same exact `(action, language)` identity. Inheritance is shallow: supplied objects and lists replace inherited values rather than merging them.
 
 Use repository or user overrides instead of editing bundled action files. Repository discovery uses the single resolved VCS root containing the current working directory; nested action directories are not loaded unless they belong to that root.
@@ -167,7 +169,7 @@ $toolkit:perform update-action-catalogue
 $toolkit:perform update-action-catalogue docs/action_catalogue.md
 ```
 
-The default output is `<repository-root>/.codex/toolkit_perform_actions/action_catalogue.md`. An explicit relative output is resolved from the repository root, may traverse into parent directories, and is not confined to the repository. Parent-directory symlinks are followed, but a symlink in the final target component is refused. Existing files are replaced only when they contain the generator's ownership marker.
+The default output is `<repository-root>/.codex/toolkit_perform_actions/action_catalogue.md`. An explicit relative output is resolved from the repository root, may traverse into parent directories, and is not confined to the repository. Parent-directory symlinks are followed, but a symlink in the final target component is refused. Nonempty files are replaced only when they contain the generator's ownership marker. If precedence is incomplete or an identifiable invalid action definition remains, the catalogue write is refused.
 
 The standalone equivalent is:
 
