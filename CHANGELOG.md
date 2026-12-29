@@ -6,7 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Release diffs
 
-- **Unreleased:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.6.0...HEAD
+- **Unreleased:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.6.1...HEAD
+- **v0.6.1:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.6.0...v0.6.1
 - **v0.6.0:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.5.5...v0.6.0
 - **v0.5.5:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.5.4...v0.5.5
 - **v0.5.4:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.5.3...v0.5.4
@@ -32,18 +33,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Unreleased
 
+---
+
+## 0.6.1 (2026-12-29)
+
 ### Changed
 
 #### Loupe
 
-- Review from the existing checkout by default and use an isolated export only when explicit access restrictions require one.
-- Select Claude authentication explicitly for isolated reviews, verify transcript recovery within the approved boundary, and recover the credential the failed launch used.
+- Loupe reviews the existing checkout by default, including private repositories and requests for specific diffs. When access restrictions require an isolated export, Loupe verifies the boundary before launching reviewers.
+- For isolated Claude reviews, Loupe verifies the chosen authentication source and transcript location. [Recovery guidance](docs/skills/loupe.md#claude-authentication-recovery) now covers native logins, setup tokens and dedicated profiles.
 
 ### Fixed
 
 #### Python package
 
-- Restore Python 3.8 wheel checks on Ubuntu 26.04 by installing the interpreter with uv.
+- The release workflow uses uv to install Python 3.8 for wheel checks on Ubuntu 26.04.
 
 ---
 

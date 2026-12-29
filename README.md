@@ -1,6 +1,6 @@
 # Language-Agnostic Development Codex Plugins
 
-This repository is a Codex plugin marketplace, version 0.6.0.
+This repository is a Codex plugin marketplace, version 0.6.1.
 
 Use the marketplace plugins to get a second, independently verified perspective on a code change, to turn recurring development work into reusable Codex actions, or to wait independently and return to a chat automatically. Install Loupe, Perform, or Watch according to the work you want to do.
 
