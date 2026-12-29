@@ -33,7 +33,7 @@
 
 - [Published discovery channels](plugins/submissions/published_channels.md) records channel status and update procedures.
 - [Loupe dossier](plugins/submissions/loupe.md) and [Perform dossier](plugins/submissions/perform.md) retain listing fields, release artifacts, review tests, and submitted contribution text.
-- [Community acceptance follow-up](plugins/submissions/community_acceptance_followup.md) tracks the coordinated release and channel updates after acceptance.
+- [Community submission follow-up](plugins/submissions/community_acceptance_followup.md) tracks the source release and the authorized submission updates that follow it.
 
 ## Skills and actions
 

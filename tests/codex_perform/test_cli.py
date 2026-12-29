@@ -242,7 +242,7 @@ def test_help_shorthand_explicit_run_and_question_are_launchable(capsys):
 )
 def test_list_filters_with_no_matches_are_empty_successes(capsys, arguments):
     assert perform.main(local_arguments(*arguments)) == 0
-    assert json.loads(capsys.readouterr().out) == {"variants": []}
+    assert json.loads(capsys.readouterr().out) == {"variants": [], "blocked_actions": []}
 
 
 def test_dry_run_json_reports_complete_noninteractive_invocation(capsys, tmp_path):
@@ -645,7 +645,7 @@ def test_incomplete_catalog_keeps_missing_strict_list_filter_partial():
     discovery = types.SimpleNamespace(diagnostics=[], precedence_incomplete=True)
     catalog = catalog_module.ActionCatalog({}, [], discovery, precedence_incomplete=True)
     launcher = launcher_api.StandaloneLauncher(catalog)
-    assert launcher.list_actions("missing[agnostic]") == {"variants": []}
+    assert launcher.list_actions("missing[agnostic]") == {"variants": [], "blocked_actions": []}
 
 
 def test_complete_catalog_keeps_missing_strict_list_filter_empty():
@@ -655,7 +655,7 @@ def test_complete_catalog_keeps_missing_strict_list_filter_empty():
     discovery = types.SimpleNamespace(diagnostics=[], precedence_incomplete=False)
     catalog = catalog_module.ActionCatalog({}, [], discovery)
     launcher = launcher_api.StandaloneLauncher(catalog)
-    assert launcher.list_actions("missing[agnostic]") == {"variants": []}
+    assert launcher.list_actions("missing[agnostic]") == {"variants": [], "blocked_actions": []}
 
 
 @pytest.mark.parametrize(
@@ -709,3 +709,31 @@ def test_raw_codex_json_is_rejected_in_favor_of_structured_output(capsys, action
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "structured json_output field" in captured.err
+
+
+def test_launcher_accepts_legacy_v1_list_payload_without_blocked_actions(monkeypatch, capsys):
+    payload = {"variants": [{"selector": "sample[agnostic]", "name": "sample", "language": "agnostic", "gloss": "Sample"}]}
+    launcher = types.SimpleNamespace(precedence_incomplete=False, list_actions=lambda **_kwargs: payload)
+    runtime = types.SimpleNamespace(LAUNCHER_API_VERSION=1, load_standalone_launcher=lambda *_args, **_kwargs: launcher)
+
+    def load_legacy_runtime(*_args, **_kwargs):
+        return perform_runtime._validate_runtime_api(runtime), sys.executable
+
+    monkeypatch.setattr(perform_runtime, "load_runtime", load_legacy_runtime)
+    assert perform.main(local_arguments("list", "sample", "--json")) == 0
+    assert json.loads(capsys.readouterr().out) == payload
+
+
+def test_revised_v1_lists_blocked_names_and_returns_exit_two_for_a_blocked_filter(monkeypatch, tmp_path, capsys):
+    home = tmp_path / "codex"
+    actions = home / "toolkit_perform_actions"
+    actions.mkdir(parents=True)
+    (actions / "invalid.json").write_text(json.dumps({"version": 1, "actions": {"sample": {"agnostic": {"prompt": 42}}}}), encoding="utf-8")
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    args = ("--cwd", str(tmp_path), "list")
+    assert perform.main(local_arguments(*args, "--json")) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["blocked_actions"] == ["sample"]
+    assert not any(variant["name"] == "sample" for variant in payload["variants"])
+    assert perform.main(local_arguments(*args, "sample", "--json")) == 2
+    assert json.loads(capsys.readouterr().out)["error"]["code"] == "invalid_override"

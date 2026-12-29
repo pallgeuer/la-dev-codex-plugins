@@ -150,6 +150,11 @@ jobs:
           pytest-isolation-venv/bin/python -m pip install pytest==8.3.5
           pytest-isolation-venv/bin/python tests/python_distribution/smoke_pytest_isolation.py --expected-pytest-version 8.3.5
 
+      - name: Validate the Codex LaunchAgent starter with Apple tooling
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: pytest-isolation-venv/bin/python -m pytest -o addopts= tests/repo/test_workspace_desktop_starters.py -k codex_launchagent
+
       - name: Test interactive completion with system Bash
         env:
           ARGPARSE_COMPLETION_TEST_BASH: /bin/bash
@@ -180,6 +185,11 @@ jobs:
           pytest-isolation-venv/bin/python -m pip install --no-deps .
           pytest-isolation-venv/bin/python -m pip install pytest==9.2.0
           pytest-isolation-venv/bin/python tests/python_distribution/smoke_pytest_isolation.py --expected-pytest-version 9.2.0
+
+      - name: Validate the Codex LaunchAgent starter with Apple tooling
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: pytest-isolation-venv/bin/python -m pytest -o addopts= tests/repo/test_workspace_desktop_starters.py -k codex_launchagent
 
       - name: Test interactive completion with system Bash
         env:

@@ -8,6 +8,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -162,3 +163,11 @@ def test_optional_aptup_tail_marks_only_success(tmp_path):
             if previous is not None:
                 assert stamp.stat().st_mtime_ns > previous
             os.utime(str(stamp), (1, 1))
+
+
+def test_cli_reports_missing_subject_inventory(workspace, capsys, monkeypatch):
+    """Missing canonical inventory is an explicit unknown result."""
+    (workspace / STATUS.INVENTORY).unlink()
+    monkeypatch.setattr(sys, "argv", ["status.py", "--repo", str(workspace), "--as-of", "2028-02-01", "--json"])
+    assert STATUS.main() == 2
+    assert str(STATUS.INVENTORY) in capsys.readouterr().err

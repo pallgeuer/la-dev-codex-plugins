@@ -139,7 +139,9 @@ In Tig, Enter opens a selection, Tab switches focus, `s` opens status, `u` stage
 
 ### Git Cola diff colors
 
-For Git Cola builds that include the [native diff color overrides](https://github.com/git-cola/git-cola/commit/093a34a6025563bf5b6f70bb7db657cd845b9f92), confirm that the installed build supports these keys before setting them. Older builds use the base `cola.color.add`, `cola.color.remove`, and `cola.color.text` settings and their derived colors. Check the [documentation at the merge revision](https://github.com/git-cola/git-cola/blob/093a34a6025563bf5b6f70bb7db657cd845b9f92/docs/git-cola.rst#configuration-variables) or the documentation for your package.
+#### Use native settings in a supporting package
+
+[Git Cola 4.21.0](https://github.com/git-cola/git-cola/releases/tag/v4.21.0) is the first upstream release with the [native diff color overrides](https://github.com/git-cola/git-cola/blob/v4.21.0/docs/git-cola.rst#configuration-variables). Use 4.21.0 or later, or a distribution build that backports these keys. Confirm that the packaged launcher shows the requested colors in a disposable repository. Git can store these keys even when the application ignores them. Builds without the overrides use `cola.color.add`, `cola.color.remove`, and `cola.color.text` and their derived colors.
 
 | Keys under `cola.color`                | Color role                                                               |
 |----------------------------------------|--------------------------------------------------------------------------|
@@ -171,6 +173,17 @@ git config --local cola.color.trailingwhitespace '#FF9F54'
 Open the repository in a fresh Git Cola instance. Compare whole-line additions and deletions and edits that insert, delete, preserve, and replace words. Include trailing spaces on a new line and an edited line, then check word, character, and line-only modes. Check foreground contrast with your active theme before selecting colors for everyday use.
 
 If you want the tested palette as your user-wide default, review existing `cola.color.*` values and apply your chosen settings with `--global` in place of `--local`. Repository-local values override the global defaults. Open another repository without palette overrides in a fresh Git Cola instance to check the result.
+
+#### Use a launcher on older Linux packages
+
+The [fallback files](https://github.com/pallgeuer/la-dev-codex-plugins/tree/develop/docs/guides/git-cola) contain `git-cola-palette.py` and `diff-colors.example.json`. The launcher uses the Python interpreter and Qt bindings supplied by the distribution's Git Cola package. It applies the palette to that process and passes the original arguments to the packaged Python launcher. It was checked with the Linux Git Cola 4.20.1 package and uses its private highlighter interface, so repeat the color check after an upgrade. For a build that cannot use this launcher, the base Git config colors remain available.
+
+1. Inspect the packaged Python launcher and its interpreter. The example uses `/usr/bin/git-cola` and `/usr/bin/python3`; edit `PACKAGED_ENTRY_POINT` and the shebang in your copy if the package uses different absolute paths. Confirm that the package imports `cola` and `qtpy` under that interpreter.
+2. Save the example JSON as `git-cola/diff-colors.json` below `$XDG_CONFIG_HOME` (default `~/.config`). Edit the `#RRGGBB` values for whole lines, spans and trailing whitespace. Span foreground still comes from `cola.color.text`. Use `git config --local cola.color.text '#030303'` in the test repository to try the sample light-background spans. A missing or invalid palette or an incompatible highlighter reported by the launcher uses stock formatting and prints a warning.
+3. Inspect any existing user commands and desktop overrides before installing. Copy the launcher as `~/.local/bin/git-cola` with mode `0755`, and put that directory before the package directory on `PATH`. If you use `cola` as an alternate command, a user symlink to `git-cola` can select the same wrapper. Check `git-cola --version`, `git cola --version`, and the same visual cases as the native example. An explicit invocation of the packaged executable bypasses the wrapper.
+4. For application-menu and folder launches, derive user desktop entries from the current same-named package entries under `/usr/share/applications`. Use the absolute wrapper path in `Exec` and `TryExec` where present. Preserve the package arguments and desktop field codes, including the folder entry's `%f`. Validate the entries with `desktop-file-validate` and check each launch path. Refresh the desktop's application index if needed (on KDE Plasma 6, `kbuildsycoca6 --noincremental`).
+
+When a supporting package is available, first verify the native palette using the packaged executable. After previewing the settings and checking for local edits, retire only the wrapper, symlink, palette file, and desktop overrides you installed for this setup. Recheck the terminal, menu, and folder launches through the package.
 
 ### Authentication and LFS
 

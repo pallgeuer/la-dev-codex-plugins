@@ -1,6 +1,6 @@
 # Software update status
 
-This Python 3.6+ standard-library helper runs from workspace source. It reads the [local cadence policy](../../../config/software-updates.json), the [local inventory and review state](../../../tasks/software-updates.json), and, if enabled for this host, one timestamp from the local APT alias. The [permanent task](../../../tasks/software-updates.md) owns the review workflow and links to the host's operating rules.
+This Python 3.6+ standard-library helper runs from workspace source. It reads the [local cadence policy](../../../config/software-updates.json), the [local inventory and review state](../../../tasks/software/software-updates.json), and, if enabled for this host, one timestamp from the local APT alias. The [permanent task](../../../tasks/software/software-updates.md) owns the review workflow and links to the host's operating rules.
 
 ```bash
 python3 -B automation/scripts/software-updates/status.py

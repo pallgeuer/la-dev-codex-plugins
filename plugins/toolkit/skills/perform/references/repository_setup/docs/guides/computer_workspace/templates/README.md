@@ -7,31 +7,34 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 ## Template conventions
 
 - Preserve literal payload text when it applies. Treat `{{FIELD}}` as an exact substitution, such as a confirmed hostname or path. Preserve the selected spelling and case.
+- For `{{STARTER_REF}}`, use `main` when the starter matches the workspace's adopted layout and the linked heading resolves there. Otherwise use the exact verified upstream commit that contains the compatible starter. Keep the revision adopted by the workspace in its provenance record.
 - Treat `<<instruction>>` as a direction to write the indicated passage using verified facts and approved choices. Resolve required decisions with the user and express unknown or pending facts where applicable.
 - Use the directions outside each payload to select optional blocks and place them in the destination. Check links from the destination and resolve all markers before saving the applied content.
 - Follow each existing template's instructions for legacy placeholders. Use these conventions when revising a payload.
+- In navigation indexes, give each link a short phrase that distinguishes what it covers. Use a descriptive label, a phrase after the link, or a purpose column where the index uses a table. Keep detailed status and procedures in the owning records.
 
 ## Choose a template
 
-| Template group                                           | Workspace destinations / applicability                               |
-|----------------------------------------------------------|----------------------------------------------------------------------|
-| [Instructions](instructions.md)                          | AGENTS.md                                                            |
-| [Navigation](navigation.md)                              | root README.md                                                       |
-| [Paths inventory](paths.md)                              | paths/README.md, workspace locations and populated topic inventories |
-| [Workspace checks](checks.md)                            | optional local hooks, table and language checks, and hosted CI       |
-| [Human overview](../computer_workspace_overview.md)      | overview.md, copied verbatim for a new workspace                     |
-| [System](system.md)                                      | host overview, provenance, system index and optional topic guides    |
-| [Software](software.md)                                  | software index, populated group guides and application topics        |
-| [Automation](automation.md)                              | automation index, optional deployment records and starters           |
-| [Backup and recovery](backup_recovery.md)                | optional backup operation and restore verification records           |
-| [History](history.md)                                    | history index, populated year index and actual work note             |
-| [Tasks](tasks.md)                                        | task index and actual pending tasks                                  |
-| [Artifacts](artifacts.md)                                | local/README.md, .gitignore and task-bundle README when needed       |
-| [Installation](installation.md)                          | maintenance guidance and a starter installation document             |
-| [Configuration](configuration.md)                        | configuration maintenance guide and canonical config/agents.json     |
-| [Project Codex configuration](codex.md)                  | `.codex/config.toml` and optional `.codex/rules/git.rules`           |
-| [Software maintenance](tasks.md#taskssoftware-updatesmd) | permanent task, optional local inventory and read-only checker       |
-| [Workspace actions](maintenance.md)                      | repo Perform `actions.json` when Toolkit is installed and available  |
+| Template group                                                   | Workspace destinations / applicability                                    |
+|------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [Instructions](instructions.md)                                  | `AGENTS.md`                                                               |
+| [Navigation](navigation.md)                                      | Root `README.md`                                                          |
+| [Paths inventory](paths.md)                                      | Paths index, workspace locations, and populated topic inventories         |
+| [Workspace checks](checks.md)                                    | Optional local hooks, table and language checks, and hosted CI            |
+| [Human overview](../computer_workspace_overview.md)              | Verbatim `overview.md` for a new workspace                                |
+| [System](system.md)                                              | Host overview, provenance, system index, and optional topic guides        |
+| [Software](software.md)                                          | Software index, populated group guides, and application topics            |
+| [Automation](automation.md)                                      | Automation index, optional deployment records, and starters               |
+| [Backup and recovery](backup_recovery.md)                        | Optional backup operation and restore verification records                |
+| [History](history.md)                                            | History and subject indexes, dated notes, and topic records               |
+| [Tasks](tasks.md)                                                | Task index and actual pending tasks                                       |
+| [Artifacts](artifacts.md)                                        | Local evidence guidance, `.gitignore`, and an adaptable bundle README     |
+| [Installation](installation.md)                                  | Maintenance guidance and a starter installation document                  |
+| [Configuration](configuration.md)                                | Configuration maintenance guide and canonical `config/agents.json`        |
+| [Project Codex configuration](codex.md)                          | Project `.codex/config.toml` and optional `.codex/rules/git.rules`        |
+| [Software maintenance](tasks.md#taskssoftwaresoftware-updatesmd) | Permanent task, optional local inventory, and read-only checker           |
+| [Workspace actions](maintenance.md)                              | Repository Perform `actions.json` when Toolkit is installed and available |
+| [Codex login startup](automation/codex-login/README.md)          | Optional Linux desktop and macOS per-user login starters                  |
 
 For an external installation document, use a tracked absolute symlink and merge the installation maintenance guidance into the selected note. Unavailable targets stay explicitly pending; preserve existing links and follow the recipe's limited temporary-document handoff without creating a competing canonical record. Include the five workspace actions by default when Toolkit is available; if absent, the recipe asks whether to install it. Preserve existing repository config/action definitions and resolve conflicts instead of overwriting them. The general `loupe-fixes` action comes from Toolkit, while the five administration workflows, including `spring-clean`, belong in the generated workspace's single `actions.json`.
 

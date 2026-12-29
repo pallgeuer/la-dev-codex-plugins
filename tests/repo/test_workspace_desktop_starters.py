@@ -1,8 +1,11 @@
 """Offline behavior and discovery checks for optional workspace starters."""
 
+import configparser
+import html
 import json
 import os
 import pathlib
+import plistlib
 import re
 import runpy
 import shlex
@@ -19,6 +22,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TEMPLATES = pathlib.Path("docs/guides/computer_workspace/templates")
 ASSETS = ROOT / TEMPLATES / "automation/desktop-integrations"
+CODEX_LOGIN = ROOT / TEMPLATES / "automation/codex-login"
 PROFILE = "[remmina]\nprotocol=RDP\nserver=127.0.0.1:12345\nsecurity=tls\ncert_ignore=0\nssh_tunnel_enabled=0\n"
 
 
@@ -379,3 +383,151 @@ def test_optional_sources_are_discoverable_from_bundle_and_exist():
         for destination in re.findall(r"\[[^\]]+\]\(([^)#]+)", document):
             if "://" not in destination:
                 assert (ROOT / path.parent / destination).is_file()
+
+
+def test_codex_login_starters_are_discoverable():
+    recipe = ROOT / TEMPLATES.parent / "computer_workspace_recipe.md"
+    index = ROOT / TEMPLATES / "README.md"
+    guide = CODEX_LOGIN / "README.md"
+    for source in (recipe, index):
+        assert f"]({guide.relative_to(source.parent).as_posix()})" in source.read_text(encoding="utf-8")
+    document = guide.read_text(encoding="utf-8")
+    for name in ("codex-daemon.desktop.in", "codex-daemon.plist.in"):
+        assert f"]({name})" in document
+        assert (CODEX_LOGIN / name).is_file()
+
+
+def assert_codex_desktop_uses_stub(text, stub):
+    assert not any(character in '"\\$`%=' or ord(character) < 32 or ord(character) == 127 for character in str(stub))
+    config = configparser.ConfigParser(interpolation=None)
+    config.optionxform = lambda optionstr: optionstr
+    config.read_string(text)
+    assert config.sections() == ["Desktop Entry"]
+    assert not config.defaults()
+    entry = config["Desktop Entry"]
+    assert entry.keys() <= {"Type", "Name", "Comment", "Exec", "Terminal"}
+    assert entry["Type"] == "Application"
+    assert entry["Exec"] == f'"{stub}" app-server daemon start'
+    assert entry["Terminal"] == "false"
+
+
+@pytest.fixture
+def codex_desktop(tmp_path):
+    stub = executable(tmp_path / "selected Codex", 'printf "%s\\n" "$@" > "$TEST_LOG.pending"\nmv "$TEST_LOG.pending" "$TEST_LOG"\n')
+    template = (CODEX_LOGIN / "codex-daemon.desktop.in").read_text(encoding="utf-8")
+    desktop = tmp_path / "codex-daemon.desktop"
+    desktop.write_text(template.replace("{{CODEX_EXECUTABLE}}", str(stub)), encoding="utf-8")
+    return desktop, stub
+
+
+def test_codex_xdg_login_entry_preserves_absolute_executable_and_arguments(codex_desktop):
+    desktop, stub = codex_desktop
+    assert_codex_desktop_uses_stub(desktop.read_text(encoding="utf-8"), stub)
+
+
+@pytest.mark.parametrize("change", ["executable", "dbus"])
+def test_codex_xdg_fixture_rejects_unexpected_activation(codex_desktop, change):
+    desktop, stub = codex_desktop
+    text = desktop.read_text(encoding="utf-8")
+    if change == "executable":
+        text = text.replace(str(stub), "/unexpected/codex")
+    else:
+        text += "DBusActivatable=true\n"
+    with pytest.raises(AssertionError):
+        assert_codex_desktop_uses_stub(text, stub)
+
+
+def test_codex_xdg_login_entry_passes_desktop_file_validation(codex_desktop):
+    validator = shutil.which("desktop-file-validate")
+    if not validator:
+        pytest.skip("desktop-file-validate unavailable")
+    desktop, _ = codex_desktop
+    subprocess.run([validator, str(desktop)], check=True, timeout=5)
+
+
+def test_codex_xdg_login_entry_passes_arguments_through_gio(tmp_path, codex_desktop):
+    desktop_launcher = shutil.which("gio")
+    if not (sys.platform.startswith("linux") and desktop_launcher):
+        pytest.skip("Linux GIO desktop launcher unavailable")
+    desktop, stub = codex_desktop
+    trace = tmp_path / "arguments"
+    environment = {
+        "DBUS_SESSION_BUS_ADDRESS": f"unix:path={tmp_path / 'unused-bus'}",
+        "HOME": str(tmp_path),
+        "PATH": "/usr/bin:/bin",
+        "TEST_LOG": str(trace),
+        "XDG_CONFIG_HOME": str(tmp_path),
+        "XDG_DATA_HOME": str(tmp_path),
+    }
+    help_result = subprocess.run([desktop_launcher, "help", "launch"], env=environment, capture_output=True, check=False, timeout=5)
+    if help_result.returncode:
+        pytest.skip("GIO launch subcommand unavailable")
+    assert_codex_desktop_uses_stub(desktop.read_text(encoding="utf-8"), stub)
+    subprocess.run([desktop_launcher, "launch", str(desktop)], env=environment, capture_output=True, check=True, timeout=5)
+    deadline = time.monotonic() + 5
+    while not trace.exists() and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert trace.is_file(), "GIO did not launch the disposable Codex stub"
+    assert trace.read_text(encoding="utf-8").splitlines() == ["app-server", "daemon", "start"]
+
+
+def test_codex_xdg_systemd_generator_reveals_fallback_after_removal(tmp_path, codex_desktop):
+    generator_dirs = "/usr/lib/systemd/user-generators:/lib/systemd/user-generators"
+    generator = shutil.which("systemd-xdg-autostart-generator", path=generator_dirs)
+    if not generator:
+        pytest.skip("systemd XDG autostart generator unavailable")
+    desktop, _ = codex_desktop
+    user_config, system_config = tmp_path / "user", tmp_path / "system"
+    user_entry = user_config / "autostart" / desktop.name
+    system_entry = system_config / "autostart" / desktop.name
+    for entry in (user_entry, system_entry):
+        entry.parent.mkdir(parents=True)
+        shutil.copyfile(desktop, entry)
+    environment = {"HOME": str(tmp_path), "XDG_CONFIG_HOME": str(user_config), "XDG_CONFIG_DIRS": str(system_config)}
+
+    def generate(output):
+        directories = [output / phase for phase in ("normal", "early", "late")]
+        for directory in directories:
+            directory.mkdir(parents=True)
+        subprocess.run([generator, *map(str, directories)], env=environment, check=True, timeout=5)
+        units = [unit for directory in directories for unit in directory.glob("*.service")]
+        assert len(units) == 1
+        return units[0].read_text(encoding="utf-8").splitlines()
+
+    assert f"SourcePath={user_entry}" in generate(tmp_path / "installed")
+    user_entry.unlink()
+    assert f"SourcePath={system_entry}" in generate(tmp_path / "rollback")
+
+
+@pytest.fixture(params=["Codex & Tools", "Codex\r & Tools"])
+def codex_launchagent(tmp_path, request):
+    stub = executable(tmp_path / request.param, 'printf "%s\\n" "$@" > "$TEST_LOG"\n')
+    template = (CODEX_LOGIN / "codex-daemon.plist.in").read_text(encoding="utf-8")
+    agent = tmp_path / "org.la-dev.codex-cli-daemon.plist"
+    escaped_path = html.escape(str(stub), quote=False).replace("\r", "&#13;")
+    agent.write_text(template.replace("{{CODEX_EXECUTABLE_XML}}", escaped_path), encoding="utf-8")
+    return agent, stub
+
+
+def test_codex_launchagent_decodes_and_passes_exact_arguments(tmp_path, codex_launchagent):
+    agent, stub = codex_launchagent
+    with agent.open("rb") as stream:
+        job = plistlib.load(stream)
+    assert job["Label"] == agent.stem
+    assert job["LimitLoadToSessionType"] == "Aqua"
+    assert job["RunAtLoad"] is True
+    assert "KeepAlive" not in job
+    assert job["AbandonProcessGroup"] is True
+    assert job["ProgramArguments"] == [str(stub), "app-server", "daemon", "start"]
+
+    trace = tmp_path / "arguments"
+    subprocess.run(job["ProgramArguments"], env={"TEST_LOG": str(trace)}, check=True, timeout=5)
+    assert trace.read_text(encoding="utf-8").splitlines() == ["app-server", "daemon", "start"]
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="requires Apple's plutil")
+def test_codex_launchagent_passes_apple_plutil(codex_launchagent):
+    agent, stub = codex_launchagent
+    subprocess.run(["/usr/bin/plutil", "-lint", str(agent)], check=True, timeout=5)
+    binary = subprocess.check_output(["/usr/bin/plutil", "-convert", "binary1", "-o", "-", str(agent)], timeout=5)
+    assert plistlib.loads(binary)["ProgramArguments"] == [str(stub), "app-server", "daemon", "start"]

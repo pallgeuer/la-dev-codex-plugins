@@ -112,7 +112,7 @@ def test_cleanup_supersedes_setup_without_changing_initialization(workspace):
     assert result["last_completed"] == "2026-02-01"
     assert result["calendar_due"] == "2026-08-01"
     assert result["baseline_commit"] == birth
-    assert json.loads((workspace.path / "tasks/spring-clean.md").read_text().split("```json\n")[1].split("```", 1)[0])["tracking_started"] == "2026-01-31"
+    assert json.loads((workspace.path / "tasks/workspace/spring-clean.md").read_text().split("```json\n")[1].split("```", 1)[0])["tracking_started"] == "2026-01-31"
 
 
 def test_legacy_completed_state_keeps_original_provenance(workspace):
@@ -196,9 +196,11 @@ def test_symlink_policy_and_task_are_rejected(workspace):
         workspace.check()
     original.unlink()
     (workspace.path / "config/original.json").rename(original)
-    task = workspace.path / "tasks/spring-clean.md"
-    task.rename(workspace.path / "tasks/original.md")
-    task.symlink_to("original.md")
+    task = workspace.path / "tasks/workspace/spring-clean.md"
+    target = task.with_name("original.md")
+    task.rename(target)
+    task.symlink_to(target.name)
+    assert task.resolve(strict=True) == target
     with pytest.raises(ValueError, match="recurrence task must be a regular repository file"):
         workspace.check()
 
@@ -303,8 +305,120 @@ def test_edited_tracked_rename_uses_git_mapping(workspace):
 
 @pytest.mark.parametrize("metadata", ["{broken", '{"last_completed":"2026-01-31","last_completed":"2026-01-31","completion_record":"history/setup.md"}'])
 def test_invalid_metadata_is_bounded_unknown_error(workspace, metadata, capsys):
-    workspace.write("tasks/spring-clean.md", "```json\n" + metadata + "\n```\n")
+    workspace.write("tasks/workspace/spring-clean.md", "```json\n" + metadata + "\n```\n")
     assert STATUS.main(["--repo", str(workspace.path), "--json"]) == 2
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "unknown"
     assert metadata not in result["error"]
+
+
+@pytest.mark.parametrize("keep_original", [False, True])
+def test_split_counts_new_headings_and_edits(workspace, keep_original):
+    """Preserve most of an ordinary split across changed and new paths."""
+    first = "\n".join("section{}".format(i) for i in range(100))
+    second = "\n".join("detail{}".format(i) for i in range(100))
+    workspace.write("guide.md", first + "\n" + second + "\n")
+    workspace.commit("setup")
+    if keep_original:
+        workspace.write("guide.md", first + "\n")
+    else:
+        (workspace.path / "guide.md").unlink()
+        workspace.write("guide-part-one.md", first + "\n")
+        workspace.git("add", "guide-part-one.md")
+    workspace.write("guide-part-two.md", "# Part Two\n" + second.replace("detail50", "revised") + "\n")
+
+    result = workspace.check()["volume"]
+    assert (result["added_words"], result["removed_words"]) == (3, 1)
+
+
+def test_split_leaves_copies_and_ambiguous_destinations_counted():
+    """Only unambiguous transfers of removed text are credited."""
+    words = tuple("word{}".format(i) for i in range(80))
+    old = {"original.md": words}
+    new = {"original.md": words, "copy.md": words}
+    assert STATUS.volume(old, new)["changed_words"] == 80
+
+    old = {"removed.md": words}
+    new = {"part-one.md": ("first", *words[:40]), "part-two.md": ("second", *words[:40])}
+    assert STATUS.volume(old, new)["changed_words"] == 162
+
+
+@pytest.mark.parametrize(("length", "changed"), [(31, 63), (32, 1)])
+def test_split_requires_substantial_span(length, changed):
+    prefix = ("unchanged",) * 40
+    moved = tuple("word{}".format(i) for i in range(length))
+    old = {"original.md": prefix + moved}
+    new = {"original.md": prefix, "part.md": ("heading", *moved)}
+    assert STATUS.volume(old, new)["changed_words"] == changed
+
+
+def test_split_credits_nonoverlapping_words():
+    words = tuple("word{}".format(i) for i in range(160))
+    old = {"original.md": words}
+    new = {"part-one.md": words[:80], "part-two.md": words[79:]}
+    metric = STATUS.volume(old, new)
+    assert (metric["added_words"], metric["removed_words"]) == (2, 1)
+
+
+def test_split_credits_passage_around_one_retained_word():
+    prefix = ("prefix",)
+    passage = tuple("word{}".format(i) for i in range(60))
+    old = {"original.md": prefix + passage}
+    new = {"original.md": prefix + passage[30:31], "part.md": passage}
+    metric = STATUS.volume(old, new)
+    assert (metric["added_words"], metric["removed_words"]) == (1, 0)
+
+
+def test_split_preserves_same_path_before_matching_exact_move():
+    passage = tuple("word{}".format(i) for i in range(60))
+    prefix = ("prefix",)
+    old = {"original.md": prefix + passage, "reference.md": passage}
+    new = {"original.md": prefix, "reference.md": (*passage, "edit"), "part.md": passage}
+    metric = STATUS.volume(old, new)
+    assert (metric["added_words"], metric["removed_words"]) == (1, 0)
+
+
+def test_exact_swap_counts_no_changes(workspace):
+    first = "# Procedure\nalpha beta\n"
+    second = "# Procedure\ngamma delta\n"
+    workspace.write("first.md", first)
+    workspace.write("second.md", second)
+    workspace.commit("setup")
+    workspace.write("first.md", second)
+    workspace.write("second.md", first)
+
+    metric = workspace.check()["volume"]
+    assert (metric["added_words"], metric["removed_words"]) == (0, 0)
+
+
+def test_exact_overwrite_counts_only_displaced_text(workspace):
+    workspace.write("source.md", "# Procedure\nkeep this\n")
+    workspace.write("destination.md", "# Procedure\nremove these words\n")
+    workspace.commit("setup")
+    (workspace.path / "source.md").replace(workspace.path / "destination.md")
+    workspace.git("add", "--all")
+
+    metric = workspace.check()["volume"]
+    assert (metric["added_words"], metric["removed_words"]) == (0, 4)
+
+
+@pytest.mark.parametrize("reuse_source", [False, True])
+def test_exact_relocation_chain_preserves_both_documents(reuse_source):
+    first = ("topic", "alpha")
+    second = ("topic", "beta")
+    before = {"first.md": first, "second.md": second}
+    after = {"second.md": first, "third.md": second}
+    if reuse_source:
+        after["first.md"] = ("replacement",)
+
+    metric = STATUS.volume(before, after)
+    assert (metric["added_words"], metric["removed_words"]) == (int(reuse_source), 0)
+
+
+def test_exact_copy_from_edited_source_counts_as_new_text():
+    passage = ("topic", "alpha")
+    before = {"source.md": passage}
+    after = {"source.md": (*passage, "edit"), "copy.md": passage}
+
+    metric = STATUS.volume(before, after)
+    assert (metric["added_words"], metric["removed_words"]) == (3, 0)

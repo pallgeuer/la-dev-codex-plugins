@@ -519,14 +519,18 @@ def test_invalid_ignore_selector_does_not_block_independent_definitions(tmp_path
     assert diagnostic_codes(catalog).count("invalid_ignore_selector") == 2
 
 
-def test_invalid_json_file_does_not_invalidate_valid_sibling_file(tmp_path, complete, file_data, write_file, write_raw, load_catalog):
+def test_invalid_json_file_allows_partial_listing_but_blocks_inspection(tmp_path, complete, file_data, write_file, write_raw, load_catalog):
     source = tmp_path / "source"
     write_raw(source, "{", "10-bad.json")
     write_file(source, file_data(actions={"good": {"agnostic": complete()}}), "20-good.json")
     catalog = load_catalog(source)
     assert selectors(catalog, "good") == ["good[agnostic]"]
     assert "invalid_json" in diagnostic_codes(catalog)
-    assert catalog.precedence_incomplete is False
+    assert catalog.precedence_incomplete is True
+    with pytest.raises(catalog_module.PerformRequestError) as error:
+        catalog.inspect("good[agnostic]")
+    assert error.value.status == "fatal_catalog"
+    assert catalog.inspect("help[agnostic]").to_dict()["definition_source"] is None
 
 
 def test_json_round_trip_preserves_prompt_content(tmp_path, complete, file_data, write_file, load_catalog):
@@ -536,3 +540,52 @@ def test_json_round_trip_preserves_prompt_content(tmp_path, complete, file_data,
     catalog = load_catalog(source)
     assert catalog.inspect("test[agnostic]").action.fields["prompt"] == prompt
     assert json.loads(json.dumps(catalog.inspect("test[agnostic]").to_dict()))["prompt"] == prompt
+
+
+def test_unreadable_applicable_file_blocks_configured_rendering(tmp_path, complete, file_data, write_file, load_catalog, monkeypatch):
+    hidden = write_file(tmp_path, file_data(), "10-unreadable.json")
+    write_file(tmp_path, file_data(actions={"good": {"agnostic": complete()}}), "20-good.json")
+    original_open = pathlib.Path.open
+
+    def open_if_readable(path, *args, **kwargs):
+        if path == hidden:
+            raise PermissionError("fixture denies read access")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(pathlib.Path, "open", open_if_readable)
+    catalog = load_catalog(tmp_path)
+    assert "action_file_unreadable" in diagnostic_codes(catalog)
+    assert "good[agnostic]" in selectors(catalog)
+    with pytest.raises(catalog_module.PerformRequestError) as error:
+        catalog.render("good[agnostic]", {})
+    assert error.value.status == "fatal_catalog"
+
+
+@pytest.mark.parametrize("invalid_map", [None, {"Punctuation!": {}}])
+def test_bad_language_map_blocks_all_variants_but_bad_language_key_allows_valid_siblings(tmp_path, complete, file_data, write_file, load_catalog, invalid_map):
+    write_file(tmp_path, file_data(actions={"sample": {"agnostic": complete()}}), "10-valid.json")
+    write_file(tmp_path, file_data(actions={"sample": invalid_map}), "20-invalid.json")
+    catalog = load_catalog(tmp_path)
+    assert catalog.blocked_action_names() == ["sample"]
+    if invalid_map is None:
+        with pytest.raises(catalog_module.PerformRequestError) as error:
+            catalog.inspect("sample[agnostic]")
+        assert error.value.status == "invalid_override"
+    else:
+        assert catalog.inspect("sample[agnostic]").action.selector == "sample[agnostic]"
+
+
+def test_action_file_scan_loads_readable_links_and_ignores_missing_targets_and_directories(tmp_path, complete, file_data, write_file, load_catalog):
+    folder = tmp_path / "source"
+    original = write_file(tmp_path / "target", file_data(actions={"linked": {"agnostic": complete()}}))
+    folder.mkdir()
+    (folder / "readable.json").symlink_to(original)
+    (folder / "missing.json").symlink_to(tmp_path / "missing")
+    (folder / "directory.json").mkdir()
+
+    catalog = load_catalog(folder)
+    assert not catalog.precedence_incomplete
+    assert catalog.diagnostics == []
+    inspected = catalog.inspect("linked[agnostic]")
+    assert isinstance(inspected.definition_source, catalog_module.ActionDefinitionSource)
+    assert inspected.to_dict()["definition_source"]["path"] == "<source-1>/readable.json"

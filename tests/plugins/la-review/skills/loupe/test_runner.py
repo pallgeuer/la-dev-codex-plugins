@@ -22,9 +22,9 @@ RESULT_READER_PATH = RUNNER_PATH.with_name("read_review_results.py")
 DEFAULT_SCOPE = "uncommitted changes (staged + unstaged + untracked)"
 
 
-def load_loupe_runner() -> ModuleType:
-    """Load the Loupe runner script as an importable module."""
-    spec = importlib.util.spec_from_file_location("loupe_run_reviewers", RUNNER_PATH)
+def load_loupe_runner(path: pathlib.Path = RUNNER_PATH) -> ModuleType:
+    """Load the source or copied Loupe runner as an importable module."""
+    spec = importlib.util.spec_from_file_location("loupe_run_reviewers", path)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -168,9 +168,11 @@ def test_dry_run_uses_expected_json_shape_and_reviewer_commands(capsys: pytest.C
     assert runner.REVIEW_SKILL_PROHIBITION in payload["reviewers"][2]["launched_command"]
     assert runner.REVIEW_SKILL_PROHIBITION in payload["reviewers"][3]["launched_command"]
     assert all(runner.VALIDATION_RECOVERY in reviewer["launched_command"] for reviewer in payload["reviewers"])
+    assert "CODEX_DING_SILENT=1" not in shlex.split(payload["reviewers"][0]["launched_command"])
     for reviewer in payload["reviewers"][1:]:
         argv = shlex.split(reviewer["launched_command"])
         assert argv[:-1] == [
+            "CODEX_DING_SILENT=1",
             "codex",
             "exec",
             "--cd",
@@ -1754,3 +1756,17 @@ def test_reviewer_elapsed_timer_starts_at_launch(monkeypatch: pytest.MonkeyPatch
 
     assert run.started_at == 100.0
     assert run.elapsed_seconds() == 0.25
+
+
+def test_copied_package_forwards_exact_scope(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Pass the full explicit scope unchanged from arguments to a local reviewer."""
+    package = tmp_path / "la-review"
+    shutil.copytree(RUNNER_PATH.parents[3], package)
+    runner = load_loupe_runner(package / RUNNER_PATH.relative_to(RUNNER_PATH.parents[3]))
+    scope = "HEAD~2..HEAD  with spaces and 'quotes'"
+    reviewer = runner.Reviewer("scope", "printf '%s' {prompt}", "{review_scope}")
+
+    assert runner.main([scope], reviewers=(reviewer,), environment={}) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["review_scope"] == scope
+    assert result["reviewers"][0]["stdout"] == scope
