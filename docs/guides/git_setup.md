@@ -141,7 +141,7 @@ In Tig, Enter opens a selection, Tab switches focus, `s` opens status, `u` stage
 
 #### Use native settings in a supporting package
 
-Check the installed package's release notes or [configuration documentation at the merge revision](https://github.com/git-cola/git-cola/blob/093a34a6025563bf5b6f70bb7db657cd845b9f92/docs/git-cola.rst#configuration-variables) for the [native diff color overrides](https://github.com/git-cola/git-cola/commit/093a34a6025563bf5b6f70bb7db657cd845b9f92). Distribution packages can backport features, so confirm that the packaged launcher shows the requested colors in a disposable repository. Git can store these keys even when the application ignores them. Older Git Cola builds use `cola.color.add`, `cola.color.remove`, and `cola.color.text` and their derived colors.
+[Git Cola 4.21.0](https://github.com/git-cola/git-cola/releases/tag/v4.21.0) is the first upstream release with the [native diff color overrides](https://github.com/git-cola/git-cola/blob/v4.21.0/docs/git-cola.rst#configuration-variables). Use 4.21.0 or later, or a distribution build that backports these keys. Confirm that the packaged launcher shows the requested colors in a disposable repository. Git can store these keys even when the application ignores them. Builds without the overrides use `cola.color.add`, `cola.color.remove`, and `cola.color.text` and their derived colors.
 
 | Keys under `cola.color`                | Color role                                                               |
 |----------------------------------------|--------------------------------------------------------------------------|
