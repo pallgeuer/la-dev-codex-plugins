@@ -4,9 +4,11 @@ Bring the reviewed changes into `develop`, then release the source when it is re
 
 ## Integrate on develop
 
-- [ ] Reconcile the reviewed changes with the source using the `v0.5.5` package trees as the baseline. Use the source's current Loupe runner and document its data flows, permissions, and retention. Integrate Perform's definition-source preview and fail-closed configuration handling while preserving newer source actions and bundled setup guides.
-- [ ] Cover source behavior in pytest. Keep Community Plugins' Node tests, root test registration, and CI workflow in that repository. Update each project's tests through its own normal entry points.
-- [ ] Run the affected functional suites, Python compatibility checks, and complete non-mutating pre-commit check in [TESTING.md](../../../TESTING.md). When a shipped plugin script changes, run the required all-files pre-commit check as well.
+- [x] Reconciled the reviewed changes against the `v0.5.5` package trees and merged them to `develop` at [`a8aefe3`](https://github.com/pallgeuer/la-dev-codex-plugins/commit/a8aefe3e498fb879d69995ff1d608c9dacb9e445) in [source PR #25](https://github.com/pallgeuer/la-dev-codex-plugins/pull/25). The backport documents Loupe's data flows, permissions, and retention and adds Perform's definition-source preview and fail-closed configuration handling.
+- [x] Covered source behavior in pytest, including Loupe's review scope and Perform's invalid definitions, valid siblings, and guarded rendering. Community Plugins owns its Node tests, test registration, and CI workflow.
+- [x] Passed the affected functional suites and the all-files pre-commit checks for the default and manual stages. All eight [PR checks](https://github.com/pallgeuer/la-dev-codex-plugins/actions/runs/52425143385) passed, including compatibility checks, on the same Git tree that landed on `develop`.
+
+All eight [post-merge checks on `develop`](https://github.com/pallgeuer/la-dev-codex-plugins/actions/runs/52426163097) passed at `a8aefe3`. Seven jobs passed on the [first attempt](https://github.com/pallgeuer/la-dev-codex-plugins/actions/runs/52426163097/attempts/1). GitHub cancelled `macos_latest` when no hosted runner was available, and the [macOS retry](https://github.com/pallgeuer/la-dev-codex-plugins/actions/runs/52426163097/job/162181930016) passed on the same commit.
 
 ## Release the source
 
