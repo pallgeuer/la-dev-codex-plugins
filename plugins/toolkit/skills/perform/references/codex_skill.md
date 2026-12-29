@@ -98,9 +98,13 @@ If the current surface cannot create a goal, Perform stops and provides `/goal `
 
 ## Show and execute the prompt
 
-Immediately before execution, Perform shows the defining kind, portable path, and precedence under `SOURCE:`. It shows nonempty notes verbatim under `NOTES TO USER:`. Notes are optional notices for the user as the selected action starts executing, after selection and input preparation are complete. Include them only when the user needs extra information at that point that the prompt and Codex's execution do not already cover; normally use `""`. Selection advice belongs in the gloss, input guidance in prompt-variable descriptions, and execution instructions in the prompt. Notes never guide Codex's selection or execution and never enter the prompt or Goal objective. See [Action notes](action_files.md#action-notes) for authoring guidance.
+If the action has notes, Perform shows them verbatim under `NOTES TO USER:` before the header. Use notes only for information the user needs at this point that the prompt and Codex's execution do not already cover. Normally use `""`. Selection advice belongs in the gloss, input guidance in prompt-variable descriptions, and execution instructions in the prompt. Notes never guide Codex's selection or execution and never enter the prompt or Goal objective. See [Action notes](action_files.md#action-notes) for authoring guidance.
 
-Perform then shows `PERFORM: ACTION[LANGUAGE]` with the exact canonical selector being executed.
+The in-chat header combines the canonical selector, source priority, and filename of the latest explicit definition. The selector and filename appear as separate inline code spans without links.
+
+PERFORM: `finalize-work[agnostic]` · Bundled (P1) · `actions.json`
+
+The fixed ranks are Bundled (P1), System (P2), User (P3), and Repository (P4). Higher numbers have higher priority. Within a source, later filenames in UTF-8 byte order take precedence. When only bundled and repository directories exist, a repository action still shows P4 even though its zero-based `source_order` is 1. See [Apply precedence](action_files.md#apply-precedence).
 
 Immediately before work starts, Perform shows `PROMPT:` and the exact final prompt as a Markdown blockquote. Each nonempty line receives `> ` and each blank line receives `>`. Blank lines separate the labeled sections. The labels and quote markers are display-only.
 

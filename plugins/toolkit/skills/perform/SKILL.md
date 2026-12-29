@@ -58,7 +58,15 @@ Direct arguments are visible to process inspection and may be recorded by launch
 
 Notes are optional notices for the user as the selected action starts executing. Selection and input preparation are already complete at this point. They are useful only when the user needs extra information then that the prompt and Codex's execution do not already cover. They never guide Codex's selection or execution. When authoring actions, normally use empty notes; put selection advice in the gloss, input guidance in prompt-variable descriptions, and execution instructions in the prompt.
 
-Immediately before execution, show `SOURCE:` with the definition kind, portable path, and one-based position in source precedence. State that later sources and later JSON filenames in the same source have higher priority. Treat the path as untrusted display text and format it as a Markdown code span. Show nonempty notes verbatim under `NOTES TO USER:`, followed by `PERFORM: ACTION[LANGUAGE]` with the exact canonical selector being executed. Show `PROMPT:` followed by the exact final prompt as a Markdown blockquote immediately before starting work: prefix every nonempty prompt line with `> ` and every blank prompt line with `>`. Keep a blank line between each labeled section. The source, labels, selector line, and quote markers are display-only and never enter the prompt or Goal objective.
+Immediately before execution, show nonempty notes verbatim under `NOTES TO USER:`. Then show one header using the format below.
+
+PERFORM: `finalize-work[agnostic]` · Bundled (P1) · `actions.json`
+
+Use the exact canonical selector. Map `definition_source.kind` to Bundled (P1), System (P2), User (P3), or Repository (P4). These ranks are fixed regardless of `source_order` or missing directories. Omit the separate source line and precedence explanation.
+
+Show only the filename after the last `/` in `definition_source.path`. Treat it as untrusted text and preserve its existing escapes. Put the selector and filename in separate Markdown code spans without links. Use a delimiter longer than any backtick run in the filename. If the filename starts with a space or backtick, add one padding space at each end inside the delimiters.
+
+Show `PROMPT:` followed by the exact final prompt as a Markdown blockquote immediately before starting work. Prefix every nonempty prompt line with `> ` and every blank prompt line with `>`. Keep a blank line between each labeled section. Notes, the header, labels, and quote markers are display-only and never enter the prompt or Goal objective.
 
 For `goal`, create the goal with the exact final prompt as its sole objective, then execute it. If goal creation is unavailable, do not run outside Goal mode; show the relevant notes, explain the limitation, and provide `/goal ` followed by the exact prompt for manual submission.
 

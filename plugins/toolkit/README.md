@@ -6,7 +6,13 @@ Perform requires stable Codex CLI 0.137.0+ and Python 3.6+ using only the standa
 
 ## Action sources and permissions
 
-Perform reads bundled, system, user, and repository action files in that precedence order. Later filenames within a source have higher priority. The packaged Python scripts discover, inspect, and render actions. The active Codex session executes the displayed prompt under its current permissions. An action can read or change files, call tools, and use the network according to its definition and those permissions. Action prompts and repository context may enter the configured provider's model context. Perform shows the latest defining JSON file, its precedence, and the exact prompt before starting the action. Earlier files can still supply inherited fields.
+Before running an action in chat, Perform shows a header identifying the selected variant and the JSON file that last defined it, followed by the exact prompt.
+
+PERFORM: `finalize-work[agnostic]` · Bundled (P1) · `actions.json`
+
+The four fixed priorities, from lowest to highest, are Bundled (P1), System (P2), User (P3), and Repository (P4). Within a source, later filenames have higher priority. Earlier files can still supply inherited fields.
+
+The packaged Python scripts discover, inspect, and render actions. The active Codex session executes the displayed prompt under its current permissions. An action can read or change files, call tools, and use the network according to its definition and those permissions. Action prompts and repository context may enter the configured provider's model context.
 
 Prompt-variable values passed with `--var` are process arguments and may appear in process inspection or audit logs. Use references such as environment-variable names or protected file paths for secrets. Perform has no hosted service, plugin-owned authentication, telemetry collector, or external data store. The optional `codex-perform` Python companion is installed separately.
 

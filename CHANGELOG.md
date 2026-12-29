@@ -33,6 +33,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Unreleased
 
+### Changed
+
+#### Perform
+
+- Perform now shows the selected action, fixed source priority, and defining JSON filename in one compact chat header.
+
 ---
 
 ## 0.6.1 (2026-12-29)
