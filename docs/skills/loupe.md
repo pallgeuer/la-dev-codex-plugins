@@ -22,6 +22,8 @@ The reviewer subprocesses inherit their launch environment and use normal user-l
 
 Private repositories and requests for specific diffs, commits, or paths use the ordinary workflow by default. When your request or repository instructions restrict reviewer access to an approved export, Loupe verifies filesystem isolation for the entire run before sending material. Identify the approved export when requesting an isolated review.
 
+Ordinary Claude reviews use the launch environment's normal authentication, typically the native login. For an isolated review, choose and verify Claude's authentication source before sending material. Provide a setup token through a private secret source in Claude's launch environment only. Keep `--bare` off because it skips `CLAUDE_CODE_OAUTH_TOKEN`. Alternatively, use a dedicated native login with a writable `CLAUDE_CONFIG_DIR` and keep the default profile outside the isolated environment. Claude locks the profile and can atomically replace its credential file during refresh. A read-only single-file bind blocks saving the refresh, and a writable single-file bind can still block replacement or stay attached to an old inode. For text-only review, pair the isolation with an empty tool list and strict empty MCP configuration. [Claude authentication](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token), [CLI reference](https://code.claude.com/docs/en/cli-reference)
+
 The outer Codex session requests escalated sandbox permission to launch the reviewer CLIs with their normal user-level state. See the [optional Loupe allow rule](../plugins/installation.md#optional-auto-allow-the-loupe-review-script) for that launcher approval.
 
 Each child Codex reviewer starts in `workspace-write` with `on-request` approvals routed to Auto-review. Auto-review can approve or deny eligible requests, subject to managed requirements and command rules. These settings apply to the child invocation. Claude uses its own automatic permission mode and inherited permissions. The reviewer prompt describes the review scope, and each provider's permission controls govern file and tool access.
@@ -186,9 +188,17 @@ Loupe keeps two files in a private temporary directory while it works:
 - `review.diff` is the captured verification diff used by the active Codex session.
 - `reviewers.json` contains the exact structured runner results. Loupe reads it with a small summary and bounded evidence pages. It includes a successful reviewer's final response or an incomplete reviewer's ordered partial messages, with annotations for aborted or unknown-origin Claude text. Diagnostics can include the last observed command activity. They record omitted characters and whole entries, and raw stderr excerpts record omitted bytes beyond the 64 KiB budget per reviewer.
 
-Claude also records its assigned reviewer session under its normal local configuration tree so truncated findings can be recovered when necessary. Codex reviewers are launched as ephemeral sessions. Loupe removes its temporary artifacts after an uncomplicated successful review. It retains both artifacts and reports their directory when a reviewer fails to launch or finish, a needed summary or evidence page remains unavailable, or consolidation is otherwise blocked.
+Claude also records its assigned reviewer session under its effective configuration tree so truncated findings can be recovered when necessary. In isolated runs, verify that the runner's login shell and Claude use the same config root, and map that path into the approved private artifacts if the consolidator sees a different path. Read the reported transcript or look for the exact assigned session ID in that profile's projects tree. Codex reviewers are launched as ephemeral sessions. Loupe removes its temporary artifacts after an uncomplicated successful review. It retains both artifacts and reports their directory when a reviewer fails to launch or finish, a needed summary or evidence page remains unavailable, or consolidation is otherwise blocked.
 
-If Loupe reports a Claude sign-in failure, type `/login` in Claude Code or run `claude auth login` from a terminal and finish in the browser. Request the missing review explicitly after signing in. The completed reviewers' results remain available. [Claude Code authentication](https://code.claude.com/docs/en/authentication)
+### Claude authentication recovery
+
+Check the reviewer diagnostics for `authentication_failed`, `api_error_status` and terminal details. HTTP 401 confirms an authentication failure. The reason for the failure may still be unknown. Pause dependent retries and recover the credential selected by the launch:
+
+- Native login: use `/login` or `claude auth login` in the environment that launched Claude.
+- Setup token: replace the token in the configured secret source and verify that the Claude launch uses it.
+- Dedicated profile: sign in with the exact `CLAUDE_CONFIG_DIR` used by the launch and verify that the directory allows atomic credential replacement.
+
+If the source is unclear, check trusted launcher metadata before choosing a recovery step. Completed reviewers' results remain available. Explicitly request the missing review after recovery. [Claude Code authentication](https://code.claude.com/docs/en/authentication)
 
 ## Configure reasoning effort
 

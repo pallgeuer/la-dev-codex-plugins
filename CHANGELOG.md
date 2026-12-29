@@ -108,6 +108,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Loupe reviews
 
 - Review from the existing checkout by default and use an isolated export only when explicit access restrictions require one.
+- Select Claude authentication explicitly for isolated reviews, verify transcript recovery within the approved boundary, and recover the credential the failed launch used.
 - Ask reviewers to keep validation scratch in a private directory and report any files they retain.
 - Document provider data flows, write-capable reviewer permissions, and local result retention in the Loupe package.
 
