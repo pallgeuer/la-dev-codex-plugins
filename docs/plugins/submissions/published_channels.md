@@ -8,27 +8,31 @@ Channel rules and user interfaces can change. Re-read each channel's authoritati
 
 | Channel                          | Loupe                                                                                                         | Perform                                                                                                       | Waiting for                                       | Last checked |
 |----------------------------------|---------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|---------------------------------------------------|--------------|
-| Official OpenAI plugin directory | `0.2.5` approved, published, and discoverable                                                                 | `0.4.5` not approved for the public directory: `plugins_6abd7373e7c48191881e21ff87014f38`                     | Perform eligibility recheck at release            | 2026-10-19   |
-| Codex Plugin Marketplace         | `0.2.5` published: `https://www.codex-marketplace.com/plugins/la-review`                                      | `0.4.5` published: `https://www.codex-marketplace.com/plugins/toolkit`                                        | Browse indexing unconfirmed                       | 2026-12-29   |
-| Hashgraph Awesome Codex Plugins  | `0.2.5` merged, catalogued, and install-verified                                                              | `0.4.5` merged, catalogued, and install-verified                                                              | Perform mirror refresh after release              | 2026-12-29   |
+| Official OpenAI plugin directory | `0.2.5` approved, published, and discoverable                                                                 | `0.4.5` not approved for the public directory: `plugins_6abd7373e7c48191881e21ff87014f38`                     | Loupe approval and explicit Perform eligibility   | 2026-12-29   |
+| Codex Plugin Marketplace         | `0.2.5` published: `https://www.codex-marketplace.com/plugins/la-review`                                      | `0.4.5` published: `https://www.codex-marketplace.com/plugins/toolkit`                                        | Approval for updates and Browse verification      | 2026-12-29   |
+| Hashgraph Awesome Codex Plugins  | `0.2.5` merged, catalogued, and install-verified                                                              | `0.4.5` merged, catalogued, and install-verified                                                              | Approval to request both mirror refreshes         | 2026-12-29   |
 | OpenAI Community Plugins         | PR [#25](https://github.com/openai/community-plugins/pull/25) open with 12 passing checks on its current head | PR [#26](https://github.com/openai/community-plugins/pull/26) open with 12 passing checks on its current head | Conflicts with upstream main and final CDE review | 2026-12-29   |
 
 The Codex Plugin Marketplace is an independent curated marketplace and is not the official OpenAI plugin directory. The OpenAI Community Plugins repository is also a separate Git-backed marketplace; inclusion there does not publish a plugin to OpenAI's universal directory.
 
-The [source backport and submission checklist](community_acceptance_followup.md) tracks integration on `develop`, the source release when ready, and authorized updates from the immutable release tag. Track acceptance separately for each community submission.
+The [source backport and submission checklist](community_acceptance_followup.md) records the completed source release and tracks remaining channel decisions and acceptance. Track acceptance separately for each community submission.
 
 ## Published release baseline
 
-The current release prepared for complete plugin publication is repository release `0.5.5`, annotated tag `v0.5.5`, and release commit `50186b266ec6eaade6a39e1cec120f0984216a3a`.
+The [v0.6.1 release](https://github.com/pallgeuer/la-dev-codex-plugins/releases/tag/v0.6.1) is the source for the next updates. The annotated tag points to [`84b6a6c4a2299804706d77152b12cfea774c6d8f`](https://github.com/pallgeuer/la-dev-codex-plugins/commit/84b6a6c4a2299804706d77152b12cfea774c6d8f). Neither ZIP has been submitted. The table above tracks the versions on each channel.
 
-| Plugin  | Plugin ID   | Published version | Immutable source                                                                  | Dossier                  |
-|---------|-------------|-------------------|-----------------------------------------------------------------------------------|--------------------------|
-| Loupe   | `la-review` | `0.2.5`           | `https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.5.5/plugins/la-review` | [loupe.md](loupe.md)     |
-| Perform | `toolkit`   | `0.4.5`           | `https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.5.5/plugins/toolkit`   | [perform.md](perform.md) |
+| Plugin  | Version | Immutable source                                                                             | Archive and checks                                |
+|---------|---------|----------------------------------------------------------------------------------------------|---------------------------------------------------|
+| Loupe   | `0.2.7` | [la-review](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.1/plugins/la-review) | [Loupe dossier](loupe.md#candidate-from-v061)     |
+| Perform | `0.5.0` | [toolkit](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.1/plugins/toolkit)     | [Perform dossier](perform.md#candidate-from-v061) |
 
-Both release archives were reproduced byte-for-byte, extracted into clean directories, compared with the tagged plugin trees, and exercised through plugin-specific smoke tests. The dossiers record the archive names, SHA-256 digests, complete file lists, portal copy, test cases, and validation details.
+On 2026-12-29 we built each archive twice, once from Git blobs at the peeled commit and once from a clean `git archive` tar export of the tag. Both paths produced identical ZIPs for each plugin. To reproduce them with Python 3.14.4 `zipfile` and zlib 1.3.1, follow these steps.
 
-The first coordinated publication run used repository release `0.5.4`, annotated tag `v0.5.4`, and release commit `5e6c30b27f4be9acccb1fa4cc8d104e2681b3b03`. Those packages remain the immutable sources for the initial Codex Plugin Marketplace submissions and the pending OpenAI Community Plugins contributions. Release `0.5.5` advances Loupe to `0.2.5` and Perform to `0.4.5` with the preferred descriptions and user-facing starter prompts; it is now live on the Codex Plugin Marketplace and prepared for the official OpenAI directory.
+1. Include the plugin directory itself, every subdirectory and all tracked files. Drop only the leading `plugins/` prefix. Use forward slashes and sort the full entry names, including the trailing slash on each directory.
+2. Set each Unix entry timestamp to 1980-01-01 00:00:00. Store directories uncompressed with mode `040755` and the DOS directory bit. Preserve Git file modes `100644` and `100755`. Deflate file bytes at level 9 without comments or extra fields.
+3. Check each digest against its dossier before use. Extract into a clean copy of the tagged repository, restore modes, compare the complete inventory and bytes against Git, validate manifests and run each plugin's focused tests in a Git worktree.
+
+The first publication used [v0.5.4](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.5.4) for the initial Codex Plugin Marketplace and Community Plugins submissions. [v0.5.5](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.5.5) supplied the previous Marketplace updates and official directory submissions. The dossiers retain both earlier ZIP records.
 
 ## Steps taken for the initial publication
 
@@ -50,6 +54,8 @@ On 2026-09-30, the portal replaced that form with the documented complete-packag
 Loupe `0.2.5` was uploaded from the verified archive, passed the package checks with one reviewed non-blocking warning about its accurate optional Claude capability disclosure, and was submitted for review on 2026-09-30. OpenAI approved it, the publisher explicitly published it, and its directory availability was confirmed at `https://chatgpt.com/plugins?search=loupe`. Its portal identity is `plugins_6abd26efa26c8191bfe2f781bdde6ec2`, available to the authenticated publisher at `https://platform.openai.com/plugins/manage/plugins_6abd26efa26c8191bfe2f781bdde6ec2`.
 
 Perform `0.4.5` was uploaded independently from the verified `toolkit-0.4.5.zip`. Its metadata and one bundled skill completed automated checks without issues, and the draft was submitted for review on 2026-09-30. Its portal identity is `plugins_6abd7373e7c48191881e21ff87014f38`, available to the authenticated publisher at `https://platform.openai.com/plugins/manage/plugins_6abd7373e7c48191881e21ff87014f38`. OpenAI subsequently emailed that the submission **was not approved for inclusion in the public directory at this time**. The stated reason was the directory's current focus on plugins with specialized capabilities and connected ChatGPT experiences while broader support for sharing and discovering skills is still being developed. The email offered an appeal by direct reply if the publisher has questions or believes the decision was an error. No appeal or revised official-directory submission is recorded. The decision email's date was not provided; the outcome was recorded on 2026-10-19.
+
+The [Perform eligibility check](perform.md#official-openai-plugin-directory) on 2026-12-29 found no explicit change covering general-purpose action toolkits. Loupe's last verified directory version remains `0.2.5`. No new portal review was requested.
 
 ### Codex Plugin Marketplace
 
@@ -80,6 +86,8 @@ On 2026-09-30, the `v0.5.5` release changed both plugin manifests while the publ
 
 Both direct pages immediately displayed the new version and intended long description. Perform displayed an updated date of 2026-09-30; Loupe retained its original displayed update date despite serving the new version and description. The unpinned install commands resolved the `main` branch packages and retrieved manifests for `0.2.5` and `0.4.5`. Neither plugin appeared in the general `/plugins` response when rechecked, so Browse/search discovery remains an independent indexing state.
 
+On 2026-12-29 both direct pages still displayed their `v0.5.5` versions and the older website paths under `docs/`. Both unpinned install commands still target the correct plugin directories. The default branch now matches `v0.6.1`, with sites under `docs/skills/`. Neither slug appeared among the first 50 links in the public Browse response. Search and installation of an updated listing remain unverified.
+
 ### Hashgraph Awesome Codex Plugins
 
 The [contribution guide](https://github.com/hashgraph-online/awesome-codex-plugins/blob/main/CONTRIBUTING.md) permits separate README entries for separately named nested plugins, each linking to the repository root. [PR #585](https://github.com/hashgraph-online/awesome-codex-plugins/pull/585) merged that clarification on 2026-10-27, resolving the question raised in [issue #430](https://github.com/hashgraph-online/awesome-codex-plugins/issues/430).
@@ -92,7 +100,9 @@ Post-merge verification on 2026-11-23 used Hashgraph main at `9a2ab0090ae040abbc
 
 All 12 Loupe files and 57 Perform files were fetched from the published Git blobs. Their inventories and non-manifest bytes match source commit `148b349e8a46be89fcc18d18cba099f594a87171`; parsed manifests are equal. Both declared dark-logo assets are present. These mirror packages include unreleased source changes and are not immutable `v0.5.5` release archives. A local catalogue copy retaining just the two unchanged entries installed both exact package trees successfully in isolated `CODEX_HOME` with Codex CLI `0.170.0`; `plugin list --json` reported both installed and enabled. All five top-level Python helper entry points passed `--help`. This verifies package installation and offline entry points; provider-backed review/action execution and a separate HOL registry/website listing were not tested.
 
-On 2026-12-29, Hashgraph main at `a911128` mirrored all 13 Loupe files from source main at `169dc60`. Its Perform mirror had 67 of 70 source files and older copies of 15 shared files. The mirrored action list lacked `finalize-work`. Recheck both mirrors against the next source release before requesting a refresh.
+On 2026-12-29 the [catalogue](https://github.com/hashgraph-online/awesome-codex-plugins/blob/3e0d8b2187e70f5d9dee6115b22c593b6fd636a6/.agents/plugins/marketplace.json) still declared both packages independently as `AVAILABLE` at the paths above. Both README entries remain present. Comparing the complete Git tree against `v0.6.1` confirmed both mirrors are stale. The three declared SVG assets per plugin and all shared file modes match. [Loupe differences](loupe.md#hashgraph-awesome-codex-plugins) · [Perform differences](perform.md#hashgraph-awesome-codex-plugins)
+
+Before requesting a refresh on [#599](https://github.com/hashgraph-online/awesome-codex-plugins/pull/599), confirm approval and check the [current contribution rules](https://github.com/hashgraph-online/awesome-codex-plugins/blob/3e0d8b2187e70f5d9dee6115b22c593b6fd636a6/CONTRIBUTING.md). At this check the guide named scanner `3.63.0` and a centralized minimum of 75/100. The mirror comparison did not run a fresh scanner, install a refreshed package or verify a public registry entry.
 
 The earlier source-owner checks and [centralized scanner evidence](https://github.com/hashgraph-online/awesome-codex-plugins/actions/runs/41169480616) remain historical evidence, not a claim of a new security assessment. PRs [#597](https://github.com/hashgraph-online/awesome-codex-plugins/pull/597) and [#586](https://github.com/hashgraph-online/awesome-codex-plugins/pull/586) remain open, but are no longer pending gates for our already merged listing. Verify actual mirror contents after future source releases; do not assume a source push triggers a refresh.
 

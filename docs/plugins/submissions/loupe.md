@@ -4,6 +4,41 @@ This dossier is the source of truth for the independent Loupe Code Review public
 
 ## Release identity and artifact
 
+### Candidate from v0.6.1
+
+Built on 2026-12-29 from the [tagged plugin tree](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.1/plugins/la-review) at [`84b6a6c`](https://github.com/pallgeuer/la-dev-codex-plugins/commit/84b6a6c4a2299804706d77152b12cfea774c6d8f). This ZIP has not been submitted. Existing channel versions are recorded [below](#published-channel-records).
+
+- Plugin `la-review` 0.2.7 · `la-review-0.2.7.zip`
+- SHA-256 `4841710306a458363f2f3be80f50a0acfc6e29b5710eb5bb95e497ab0345c355`
+- 20 entries (13 files and 7 directories), 107,625 bytes uncompressed, 35,018 bytes in the ZIP
+
+[Reproduction procedure](published_channels.md#published-release-baseline) · [Validation record](#validation-record)
+
+```text
+la-review/
+la-review/.codex-plugin/
+la-review/.codex-plugin/plugin.json
+la-review/.codexignore
+la-review/LICENSE
+la-review/README.md
+la-review/SECURITY.md
+la-review/assets/
+la-review/assets/composer-icon.svg
+la-review/assets/logo-dark.svg
+la-review/assets/logo.svg
+la-review/skills/
+la-review/skills/loupe/
+la-review/skills/loupe/SKILL.md
+la-review/skills/loupe/agents/
+la-review/skills/loupe/agents/openai.yaml
+la-review/skills/loupe/scripts/
+la-review/skills/loupe/scripts/collect_review_diff.py
+la-review/skills/loupe/scripts/read_review_results.py
+la-review/skills/loupe/scripts/run_reviewers.py
+```
+
+### Previous archive from v0.5.5
+
 | Field                           | Value                                                                                                   |
 |---------------------------------|---------------------------------------------------------------------------------------------------------|
 | Repository release              | `0.5.5` / tag `v0.5.5`                                                                                  |
@@ -14,8 +49,6 @@ This dossier is the source of truth for the independent Loupe Code Review public
 | SHA-256                         | `a32dfe358b85c200b228e8013192b391cc86ad6b0a0939a62e99c32600a74bb8`                                      |
 | File list and uncompressed size | 19 entries; 57,182 bytes uncompressed; recorded below                                                   |
 | Submission type                 | Skills only through complete plugin ZIP upload                                                          |
-
-Do not upload an archive built from an uncommitted tree or replace an archive after recording its digest.
 
 Archive entries:
 
@@ -41,11 +74,9 @@ la-review/skills/loupe/scripts/collect_review_diff.py
 la-review/skills/loupe/scripts/run_reviewers.py
 ```
 
-Use `la-review-0.2.5.zip` as the complete plugin package for the ZIP-first submission flow and package-level distribution. It contains one `la-review/` plugin root, an accepted `.codex-plugin/plugin.json` compatibility manifest that declares `"skills": "./skills/"`, and no `mcpServers`, `mcp.json`, or `.mcp.json`. The current portal accepts this compatibility layout even though the newer portable layout with root `plugin.json` is recommended for newly authored packages. Do not replace this recorded release archive merely to change formats.
-
 ## Public listing fields
 
-Use the Website value below for future submissions and listing updates. The [v0.5.5 plugin manifest](https://github.com/pallgeuer/la-dev-codex-plugins/blob/v0.5.5/plugins/la-review/.codex-plugin/plugin.json) records the URL shipped in the release archive.
+The [v0.6.1 plugin manifest](https://github.com/pallgeuer/la-dev-codex-plugins/blob/v0.6.1/plugins/la-review/.codex-plugin/plugin.json) supplies the website, policy links, assets and packaged prompts. Keep the portal prompts below separate from the packaged defaults.
 
 | Portal field       | Exact value                                                                                |
 |--------------------|--------------------------------------------------------------------------------------------|
@@ -79,7 +110,7 @@ Loupe runs locally under the user's Codex session and permissions. It has no hos
 
 - Stable Codex CLI 0.137.0 or newer.
 - Python 3.6 or newer using only the standard library for shipped scripts.
-- Bash, Git, and `jq`.
+- Bash and Git.
 - At least one installed and authenticated `codex` or `claude` reviewer executable; install both for provider diversity.
 - Ubuntu 18.04 or newer, or macOS 14 or newer. Native Windows and WSL are not supported.
 
@@ -157,11 +188,19 @@ For submissions or updates to the official OpenAI plugin directory, enter the th
 
 Loupe is a skills-only local developer tool with no MCP server, hosted backend, plugin-owned account, or plugin-owned data store. The active session creates a temporary diff and reviewer-output file, removes them after an uncomplicated successful review, and reports their local directory when diagnostic retention is necessary. Child reviewer CLIs use the user's existing authentication, configuration, quota, and provider policies. The skill never installs missing tools and runs successfully with reduced diversity when only one supported provider is available.
 
-Release notes: Initial public submission of Loupe Code Review 0.2.5 from repository release 0.5.5. The package preserves the existing `$la-review:loupe` workflow and supplies complete directory metadata, user-facing starter prompts, optional Claude reviewer disclosure, standalone package documents, public policies, and distinct SVG branding; it does not add a hosted service or change runtime behavior.
+Loupe 0.2.7 reviews the live checkout by default. Codex reviewers have workspace write access with on-request approvals routed to Auto-review. Claude uses automatic permissions. Review-only instructions do not enforce a read-only filesystem. For restricted disclosures, verify isolation before launching reviewers.
+
+This release improves recovery of partial results and Claude authentication checks for isolated reviews. The runner can store large results in a private artifact and the reader can retrieve selected evidence in pages.
 
 ## Validation record
 
-Completed before draft creation:
+### Release candidate from v0.6.1
+
+Both builds produced identical bytes. The clean extraction matched every tagged path, file byte and executable bit. The single `la-review/` root contains a [skills-only manifest](https://github.com/pallgeuer/la-dev-codex-plugins/blob/v0.6.1/plugins/la-review/.codex-plugin/plugin.json) and no MCP configuration or symlinks. The repository validator checked the extracted manifest, assets and marketplace registration. All three script entry points passed `--help` and all 114 focused Loupe tests passed in the extracted Git fixture. These offline checks did not exercise a live provider or a channel installation.
+
+### Initial submission from v0.5.5
+
+Release notes: Initial public submission of Loupe Code Review 0.2.5 from repository release 0.5.5. The package preserves the existing `$la-review:loupe` workflow and supplies complete directory metadata, user-facing starter prompts, optional Claude reviewer disclosure, standalone package documents, public policies, and distinct SVG branding; it does not add a hosted service or change runtime behavior.
 
 - Release commit `50186b266ec6eaade6a39e1cec120f0984216a3a`, remote annotated tag `v0.5.5`, published GitHub Release, and PyPI `0.5.5` distribution verified.
 - The deterministic archive was reproduced byte-for-byte in two independent builds; its SHA-256, complete file list, and 57,182-byte uncompressed size are recorded above.
@@ -191,6 +230,8 @@ The verified `la-review-0.2.5.zip` was uploaded as a skills-only package on 2026
 
 ### Codex Plugin Marketplace
 
+The [direct listing](https://www.codex-marketplace.com/plugins/la-review) still showed the previous version and old website path on 2026-12-29. Use the [v0.6.1 tree](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.1/plugins/la-review) for an authorized update. [Marketplace checks](published_channels.md#codex-plugin-marketplace)
+
 - Initial source: `https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.5.4/plugins/la-review`
 - Initial submission ID: `18247881-7092-45da-921b-47841d9f0ee4`
 - Initial displayed submission time: 2026-09-29 15:36
@@ -206,6 +247,8 @@ The verified `la-review-0.2.5.zip` was uploaded as a skills-only package on 2026
 The direct public page was live on 2026-09-29. On 2026-09-30, submitting the new immutable tag tree updated the existing listing to `0.2.5` with the intended expanded description, including optional Claude reviewer diversity. The page retained its original displayed update date despite serving the new version and copy. The unpinned install source retrieved the `0.2.5` manifest from `main`; the general Browse response still had not indexed the entry.
 
 ### Hashgraph Awesome Codex Plugins
+
+On 2026-12-29 the [mirror](https://github.com/hashgraph-online/awesome-codex-plugins/tree/3e0d8b2187e70f5d9dee6115b22c593b6fd636a6/plugins/pallgeuer/la-dev-codex-plugins/plugins/la-review) differed from `v0.6.1`. The mirror still serves `0.2.5`. It has all 13 paths, but the manifest, README, skill instructions and `run_reviewers.py` differ from `0.2.7`. See the [refresh checkpoint](published_channels.md#hashgraph-awesome-codex-plugins).
 
 - Status on 2026-11-23: **Initial submission complete**, merged into the README and available marketplace catalogue; installation verified.
 - Listing: [HOL-authored PR #599](https://github.com/hashgraph-online/awesome-codex-plugins/pull/599), merged 2026-11-21 at `82bfc1d4fe96c7ce834a5fe9e2824022769d22d1`. The dark-logo correction [#624](https://github.com/hashgraph-online/awesome-codex-plugins/pull/624) merged 2026-11-19.
