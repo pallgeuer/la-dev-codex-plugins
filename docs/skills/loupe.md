@@ -14,13 +14,13 @@ The consolidated result includes a diff summary, each eligible reviewer's status
 
 ## Data and trust boundary
 
-Loupe can send repository information to more than one external provider. The Codex reviewer processes use the installed Codex CLI and OpenAI services; the Claude reviewer uses the installed Claude CLI and Anthropic services. Run Loupe only when you are authorized to disclose the review material to every available provider.
+An explicit Loupe invocation requests an ordinary review from the existing Git checkout by all available reviewers. The Codex reviewer processes use the installed Codex CLI and OpenAI services. The Claude reviewer uses the installed Claude CLI and Anthropic services. Invoke Loupe when you are authorized to disclose the review material to every available provider and specify any restrictions that apply to the run.
 
 The explicit input passed to each reviewer is the textual review scope, such as `uncommitted changes` or `HEAD~2..HEAD`. Each reviewer starts at the repository's Git root and may inspect the working tree, full files, Git metadata and history, and output from local validation commands. The reviewer processes are not technically restricted to the captured diff or to files changed within it. Depending on the child CLI's controls, other host-readable files may also be technically accessible. Loupe does not redact secrets or establish a file allowlist.
 
 The reviewer subprocesses inherit their launch environment and use normal user-level authentication and configuration state under locations such as `~/.codex/` and `~/.claude/`. Loupe does not add environment-variable values to reviewer prompts, but the review-only prompt is a behavioral instruction rather than a confidentiality boundary. Repository files, command output, or other context that a reviewer reads can enter that provider's model context. Provider-side storage and retention follow the applicable account, CLI, and service policies rather than a Loupe-specific policy.
 
-If you intend to share only sanitized material, identify the approved export when you request the review and ask for verified filesystem isolation of the entire run before any material is sent.
+Private repositories and requests for specific diffs, commits, or paths use the ordinary workflow by default. When your request or repository instructions restrict reviewer access to an approved export, Loupe verifies filesystem isolation for the entire run before sending material. Identify the approved export when requesting an isolated review.
 
 The outer Codex session requests escalated sandbox permission to launch the reviewer CLIs with their normal user-level state. See the [optional Loupe allow rule](../plugins/installation.md#optional-auto-allow-the-loupe-review-script) for that launcher approval.
 

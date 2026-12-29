@@ -13,6 +13,8 @@ Keep manual validation scratch in one private, review-named temporary directory 
 
 ## Workflow
 
+An explicit Loupe invocation requests an ordinary review from the target Git root. Run the bundled reviewer script directly from the existing checkout by default, using the requested scope and normal provider configuration. Private repositories and requests for a particular diff, commit, or path use this same workflow. Follow explicit disclosure and access requirements in the request or applicable instructions. If they require filesystem isolation, use the [isolated review workflow](#isolated-reviews) before launching.
+
 For multiple reviews, resolve the approved scope in each Git root and keep separate review artifacts.
 
 1. Based on the user's specific request, resolve what string you need to pass to `scripts/run_reviewers.py` in order to precisely specify the target review scope:
@@ -49,7 +51,6 @@ For multiple reviews, resolve the approved scope in each Git root and keep separ
      The helper supports only that exact default scope. It writes to `review.diff` the concatenated diffs of the staged tracked changes, unstaged tracked changes, and untracked non-ignored files (meaning that files can appear more than once in `review.diff`). It does not request binary patch payloads; binary changes appear only as compact Git diff markers.
 
    - For any other custom review scope, choose the matching Git diff command yourself, write the result to `$LOUPE_ARTIFACT_DIR/review.diff`, and record its byte count with `wc -c`. Avoid `--binary` and `--text`. Include untracked non-ignored file diffs automatically when the user's custom scope simply asks for `unstaged changes`.
-   - If the disclosure approval limits which files reviewers may read, use the approved snapshot in a read-only export. Verify its scope and fingerprint. Put the runner, its login shell, and its reviewer processes inside the same verified filesystem boundary. The runner uses `bash -lc`, which can reset `PATH`. Verify provider executable resolution and file access from that actual login-shell environment. Check that the real checkout, linked documents, and unrelated home data cannot be reached. Give each provider process only the authentication it needs and keep credentials outside reviewer tool access. Pause before sending review material if you cannot verify the boundary. If the boundary fails during review, stop the run and report the confirmed access and remaining uncertainties.
 
 4. Run the bundled reviewer script exactly once per approved scope with escalated sandbox permissions. Save the results directly to the artifact:
 
@@ -81,6 +82,10 @@ For multiple reviews, resolve the approved scope in each Git root and keep separ
    - Strictly the sole exception to the preceding rule: omit a finding entirely when its only claim is that untracked repository-root files/directories like `.bashrc`, `.zshrc`, `.gitconfig`, `.mcp.json`, or `.claude` may be accidentally staged, but the claimed paths are absent from the captured review diff and final Git status. Claude reviewers can create these transient sandbox-configuration artifacts themselves and then observe them during review; their disappearance after that sandbox exits is not an uncertainty or a repository finding. This exception does not apply when a claimed path is present in the captured review scope or the finding identifies a separate substantive problem.
 
 7. Organize all eligible reviewers' results in chat, then follow step 2 for artifact cleanup or retention. Do not edit repository files or write a persistent report file.
+
+## Isolated reviews
+
+When the request or applicable instructions explicitly restrict reviewer access to approved material, use that snapshot in a read-only export and verify its scope and fingerprint. Put the runner, its login shell, and its reviewer processes inside the same verified filesystem boundary. The runner uses `bash -lc`, which can reset `PATH`. Verify provider executable resolution and file access from that actual login-shell environment. Check that the real checkout, linked documents, and unrelated home data cannot be reached. Give each provider process only the authentication it needs and keep credentials outside reviewer tool access. Pause before sending review material if you cannot verify the boundary. If the boundary fails during review, stop the run and report the confirmed access and remaining uncertainties.
 
 ## Final review
 
