@@ -39,6 +39,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - Review from the existing checkout by default and use an isolated export only when explicit access restrictions require one.
 - Select Claude authentication explicitly for isolated reviews, verify transcript recovery within the approved boundary, and recover the credential the failed launch used.
 
+### Fixed
+
+#### Python package
+
+- Restore Python 3.8 wheel checks on Ubuntu 26.04 by installing the interpreter with uv.
+
 ---
 
 ## 0.6.0 (2026-12-29)
