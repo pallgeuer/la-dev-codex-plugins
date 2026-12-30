@@ -161,7 +161,8 @@ Examples:
 - Adding one action to an existing plugin is normally an enhancement unless it changes the plugin's core runtime or interaction contract.
 - Adding recovery behavior to an existing workflow is normally an enhancement unless it substantially expands or changes that workflow's public contract.
 - A substantial public workflow in one plugin and a patch fix in another bump those plugins by minor and patch respectively, and apply a minor bump to the repository.
-- README-only corrections leave all plugin versions unchanged and apply a patch bump to the repository when those corrections are intentionally released.
+- Correcting only the repository root `README.md` bumps the repository patch version and leaves all plugin versions unchanged.
+- Correcting only `plugins/<plugin-name>/README.md` bumps the patch versions of both that plugin and the repository.
 - A breaking change to a `0.2.1` plugin changes it to `0.3.0` and applies a minor bump to a repository that is also below `1.0.0`.
 - A breaking change to a stable plugin changes it from `1.4.2` to `2.0.0`; if the repository is `0.5.3`, its effective contribution is a repository minor bump to `0.6.0`.
 - A breaking repository-only CLI change and a plugin patch apply a breaking repository bump rather than allowing the plugin patch to lower the repository bump.

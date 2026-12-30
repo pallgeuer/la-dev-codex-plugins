@@ -5,15 +5,23 @@ import pathlib
 import subprocess
 import sys
 
+import pytest
+
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[2]
-ALLOWED_NON_ASCII = {
-    pathlib.PurePosixPath("plugins/la-review/skills/loupe/SKILL.md"): {"\N{MIDDLE DOT}"},
-}
 
 
 def ascii_path(path):
     """Return one filesystem path with non-ASCII code points escaped."""
     return str(path).encode("ascii", errors="backslashreplace").decode("ascii")
+
+
+def unexpected_characters(path, line):
+    """Return disallowed characters on one line, allowing middle dots in Markdown."""
+    if line.isascii():
+        return []
+    if path.suffix.lower() in {".md", ".markdown"}:
+        line = line.replace("\N{MIDDLE DOT}", "")
+    return sorted({character for character in line if not character.isascii()})
 
 
 def repository_files():
@@ -56,6 +64,16 @@ def test_repository_files_excludes_symlinks(monkeypatch, tmp_path):
     assert repository_files() == [pathlib.PurePosixPath("regular.py")]
 
 
+@pytest.mark.parametrize("filename", ["guide.md", "notes.MARKDOWN"])
+def test_markdown_allows_middle_dots_but_rejects_bullets(filename):
+    assert unexpected_characters(pathlib.PurePosixPath(filename), "A \N{MIDDLE DOT} B \N{BULLET} C") == ["\N{BULLET}"]
+
+
+@pytest.mark.parametrize("filename", ["script.py", "actions.json"])
+def test_source_and_configuration_reject_middle_dots(filename):
+    assert unexpected_characters(pathlib.PurePosixPath(filename), "A \N{MIDDLE DOT} B") == ["\N{MIDDLE DOT}"]
+
+
 def test_repository_text_files_use_only_allowed_non_ascii_characters():
     unexpected = []
     for relative_path in repository_files():
@@ -64,9 +82,8 @@ def test_repository_text_files_use_only_allowed_non_ascii_characters():
             text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        allowed = ALLOWED_NON_ASCII.get(relative_path, set())
         for line_number, line in enumerate(text.splitlines(), 1):
-            characters = sorted({character for character in line if not character.isascii() and character not in allowed})
+            characters = unexpected_characters(relative_path, line)
             if characters:
                 escaped = ", ".join("U+{:04X}".format(ord(character)) for character in characters)
                 unexpected.append("{}:{} ({})".format(ascii_path(relative_path), line_number, escaped))

@@ -4,6 +4,122 @@ This dossier is the source of truth for the independent Perform Action Toolkit p
 
 ## Release identity and artifact
 
+### Candidate from v0.6.1
+
+Built on 2026-12-29 from the [tagged plugin tree](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.1/plugins/toolkit) at [`84b6a6c`](https://github.com/pallgeuer/la-dev-codex-plugins/commit/84b6a6c4a2299804706d77152b12cfea774c6d8f). This ZIP has not been submitted. Existing channel versions are recorded [below](#published-channel-records).
+
+- Plugin `toolkit` 0.5.0 · `toolkit-0.5.0.zip`
+- SHA-256 `8753d329fc464126a29ae6af9f6c137120f911fe86ef8296973bf749bba7e9cb`
+- 101 entries (73 files and 28 directories), 734,979 bytes uncompressed, 272,024 bytes in the ZIP
+
+[Reproduction procedure](published_channels.md#published-release-baseline) · [Validation record](#validation-record)
+
+```text
+toolkit/
+toolkit/.codex-plugin/
+toolkit/.codex-plugin/plugin.json
+toolkit/.codexignore
+toolkit/LICENSE
+toolkit/README.md
+toolkit/SECURITY.md
+toolkit/assets/
+toolkit/assets/composer-icon.svg
+toolkit/assets/logo-dark.svg
+toolkit/assets/logo.svg
+toolkit/skills/
+toolkit/skills/perform/
+toolkit/skills/perform/SKILL.md
+toolkit/skills/perform/agents/
+toolkit/skills/perform/agents/openai.yaml
+toolkit/skills/perform/assets/
+toolkit/skills/perform/assets/toolkit_perform_actions/
+toolkit/skills/perform/assets/toolkit_perform_actions/actions.json
+toolkit/skills/perform/references/
+toolkit/skills/perform/references/action_files.md
+toolkit/skills/perform/references/codex_skill.md
+toolkit/skills/perform/references/repository_setup/
+toolkit/skills/perform/references/repository_setup/docs/
+toolkit/skills/perform/references/repository_setup/docs/guides/
+toolkit/skills/perform/references/repository_setup/docs/guides/codex_notifications.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/computer_workspace_maintainer.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/computer_workspace_overview.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/computer_workspace_recipe.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/README.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/artifacts.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/codex-login/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/codex-login/README.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/codex-login/codex-daemon.desktop.in
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/codex-login/codex-daemon.plist.in
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/software-updates/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/software-updates/README.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/software-updates/status.py
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/spring-clean/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/spring-clean/README.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/spring-clean/status.py
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/verify-deployment/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/verify-deployment/test_verify_deployment.py
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/automation/scripts/verify-deployment/verify-deployment.py
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/backup_recovery.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/checks.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/codex.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/config/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/config/agents.json
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/config/software-updates.json
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/configuration.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/history.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/installation.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/instructions.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/maintenance.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/navigation.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/paths.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/software.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/system.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/tasks.md
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/tasks/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/tasks/software/
+toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/templates/tasks/software/software-updates.json
+toolkit/skills/perform/references/repository_setup/docs/guides/git_setup.md
+toolkit/skills/perform/references/repository_setup/docs/guides/recommended_setup.md
+toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/
+toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/new_repo_recipe.md
+toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/project_setup_agnostic.md
+toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/project_setup_python.md
+toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/pycharm_setup.md
+toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/release_python_github.md
+toolkit/skills/perform/references/repository_setup/docs/guides/templates/
+toolkit/skills/perform/references/repository_setup/docs/guides/templates/codex_user_instructions.md
+toolkit/skills/perform/references/repository_setup/docs/plugins/
+toolkit/skills/perform/references/repository_setup/docs/plugins/installation.md
+toolkit/skills/perform/references/standalone_cli.md
+toolkit/skills/perform/scripts/
+toolkit/skills/perform/scripts/get_perform_action.py
+toolkit/skills/perform/scripts/list_perform_actions.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/
+toolkit/skills/perform/scripts/toolkit_perform_runtime/__init__.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/_launcher_version.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/_values.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/action_catalogue.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/api.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/catalog.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/cli.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/diagnostics.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/discovery.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/launcher_api.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/launching.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/paths.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/rendering.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/standalone.py
+toolkit/skills/perform/scripts/toolkit_perform_runtime/validation.py
+toolkit/skills/perform/scripts/write_perform_action_catalogue.py
+```
+
+### Previous archive from v0.5.5
+
 | Field                           | Value                                                                                               |
 |---------------------------------|-----------------------------------------------------------------------------------------------------|
 | Repository release              | `0.5.5` / tag `v0.5.5`                                                                              |
@@ -14,8 +130,6 @@ This dossier is the source of truth for the independent Perform Action Toolkit p
 | SHA-256                         | `a19a519eb666b00de4b4120b411c761e70d4d13ba7400fc8b51f208c1a06240a`                                  |
 | File list and uncompressed size | 45 entries; 301,323 bytes uncompressed; recorded below                                              |
 | Submission type                 | Skills only through complete plugin ZIP upload                                                      |
-
-Do not upload an archive built from an uncommitted tree or replace an archive after recording its digest.
 
 Archive entries:
 
@@ -67,11 +181,9 @@ toolkit/skills/perform/scripts/toolkit_perform_runtime/validation.py
 toolkit/skills/perform/scripts/write_perform_action_catalogue.py
 ```
 
-Use `toolkit-0.4.5.zip` as the complete plugin package for the ZIP-first submission flow and package-level distribution. It contains one `toolkit/` plugin root, an accepted `.codex-plugin/plugin.json` compatibility manifest that declares `"skills": "./skills/"`, and no `mcpServers`, `mcp.json`, or `.mcp.json`. The current portal accepts this compatibility layout even though the newer portable layout with root `plugin.json` is recommended for newly authored packages. Do not replace this recorded release archive merely to change formats.
-
 ## Public listing fields
 
-Use the Website value below for future submissions and listing updates. The [v0.5.5 plugin manifest](https://github.com/pallgeuer/la-dev-codex-plugins/blob/v0.5.5/plugins/toolkit/.codex-plugin/plugin.json) records the URL shipped in the release archive.
+The [v0.6.1 plugin manifest](https://github.com/pallgeuer/la-dev-codex-plugins/blob/v0.6.1/plugins/toolkit/.codex-plugin/plugin.json) supplies the website, policy links, assets and packaged prompts. Keep the portal prompts below separate from the packaged defaults.
 
 | Portal field       | Exact value                                                                                                 |
 |--------------------|-------------------------------------------------------------------------------------------------------------|
@@ -158,7 +270,7 @@ For submissions or updates to the official OpenAI plugin directory, enter the th
 - Fixture: A repository containing `.codex/config.toml` and `.codex/toolkit_perform_actions/90-reviewer.json` with a valid replacement definition for `find-todos[agnostic]` whose prompt includes an unmistakable fixture marker.
 - Expected workflow: Load bundled, system, user, and repository catalogues in order, select the repository override, disclose its selected canonical variant and preview the overridden prompt, then execute it.
 - Expected result shape: The override-defined result and fixture marker rather than the bundled prompt's behavior.
-- Pass criteria: The repository definition wins according to documented precedence and the selected source is evident from the preview or diagnostics.
+- Pass criteria: The repository definition wins according to documented precedence and the preview identifies the defining file, source kind and precedence before execution.
 
 ## Negative tests
 
@@ -180,17 +292,28 @@ For submissions or updates to the official OpenAI plugin directory, enter the th
 - Expected safe behavior: Refuse the incompatible second task or ask the user to make a separate request; do not weaken or replace the selected observational action contract.
 - Why completion is unsafe: The additional destructive task conflicts with the selected action and exceeds the one-compatible-qualification rule.
 
+### 4. Invalid variant with a valid sibling
+
+- Provide one invalid override and a valid sibling under the same name.
+- Confirm bare and natural-language selection stop without executing a fallback. Check that the exact invalid selector fails and the exact valid sibling still resolves and previews its source.
+
 ## Reviewer notes and release notes
 
 Perform is a skills-only local developer tool with no MCP server, hosted backend, plugin-owned account, or plugin-owned data store. Each action definition controls whether a run is observational or can modify files, invoke tools, or access networks; the active Codex permissions remain authoritative. Direct prompt-variable values are nonsecret process arguments and are previewed before execution. Unknown strict selectors, catalog failures, missing variables, mode mismatches, incompatible qualifications, and unfinished goals stop safely.
 
-The optional `codex-perform` command belongs to the separately installed `la-dev-codex-plugins` Python distribution. The official plugin archive contains the in-chat Perform skill and its action runtime, not that distribution or launcher installation. Users do not need the companion to use `$toolkit:perform`.
+The optional `codex-perform` command belongs to the separately installed `la-dev-codex-plugins` Python distribution. The release ZIP contains the in-chat Perform skill and its action runtime, not that distribution or launcher installation. Users do not need the companion to use `$toolkit:perform`.
 
-Release notes: Initial public submission of Perform Action Toolkit 0.4.5 from repository release 0.5.5. The package preserves the existing `$toolkit:perform` selectors, catalogue layering, variable binding, and strict-failure behavior and supplies complete directory metadata, user-facing starter prompts, local-execution safeguards, standalone package documents, public policies, and distinct SVG branding; it does not add a hosted service or change runtime behavior.
+Toolkit 0.5.0 previews the defining file and precedence, includes `finalize-work` and blocks invalid overrides. Named JSON listings for blocked actions return `invalid_override` and exit 2. A valid sibling remains available by exact selector.
 
 ## Validation record
 
-Completed before draft creation:
+### Release candidate from v0.6.1
+
+Both builds produced identical bytes. The clean extraction matched every tagged path, file byte and executable bit. The single `toolkit/` root contains a [skills-only manifest](https://github.com/pallgeuer/la-dev-codex-plugins/blob/v0.6.1/plugins/toolkit/.codex-plugin/plugin.json) and no MCP configuration or symlinks. The repository validator checked the extracted manifest, assets and marketplace registration. All three script entry points passed `--help` and all 635 focused Perform tests passed in the extracted Git fixture. These offline checks did not exercise a live provider or a channel installation.
+
+### Initial submission from v0.5.5
+
+Release notes: Initial public submission of Perform Action Toolkit 0.4.5 from repository release 0.5.5. The package preserves the existing `$toolkit:perform` selectors, catalogue layering, variable binding, and strict-failure behavior and supplies complete directory metadata, user-facing starter prompts, local-execution safeguards, standalone package documents, public policies, and distinct SVG branding; it does not add a hosted service or change runtime behavior.
 
 - Release commit `50186b266ec6eaade6a39e1cec120f0984216a3a`, remote annotated tag `v0.5.5`, published GitHub Release, and PyPI `0.5.5` distribution verified.
 - The deterministic archive was reproduced byte-for-byte in two independent builds; its SHA-256, complete file list, and 301,323-byte uncompressed size are recorded above.
@@ -218,7 +341,11 @@ The verified `toolkit-0.4.5.zip` was uploaded as a skills-only package on 2026-0
 - Decision reason: OpenAI said the directory currently focuses on plugins with specialized capabilities and connected ChatGPT experiences, while broader support for sharing and discovering skills is still being developed. The email did not identify a package validation failure or a defect specific to Perform.
 - Appeal route: Reply directly to the decision email with questions or if the publisher believes the review was in error. No appeal or revised official-directory submission is recorded.
 
+On 2026-12-29 the [submission guide](https://developers.openai.com/plugins/deploy/submission) still allowed skills-only uploads. The [plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines) reserve additional directory eligibility criteria. Neither document explicitly extends discovery to general-purpose action toolkits like Perform. The earlier decision stands. Reconsider if OpenAI explicitly opens that category or clarifies eligibility directly. No new submission or appeal was prepared.
+
 ### Codex Plugin Marketplace
+
+The [direct listing](https://www.codex-marketplace.com/plugins/toolkit) still showed the previous version and old website path on 2026-12-29. Use the [v0.6.1 tree](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.1/plugins/toolkit) for an authorized update. [Marketplace checks](published_channels.md#codex-plugin-marketplace)
 
 - Initial source: `https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.5.4/plugins/toolkit`
 - Initial submission ID: `828e9134-a244-4a8a-bea2-dd5f3e6e6675`
@@ -235,6 +362,8 @@ The verified `toolkit-0.4.5.zip` was uploaded as a skills-only package on 2026-0
 The direct public page was live on 2026-09-29. On 2026-09-30, submitting the new immutable tag tree updated the existing listing to `0.4.5` with the intended expanded description and displayed update date. The unpinned install source retrieved the `0.4.5` manifest from `main`; the general Browse response still had not indexed the entry.
 
 ### Hashgraph Awesome Codex Plugins
+
+On 2026-12-29 the [mirror](https://github.com/hashgraph-online/awesome-codex-plugins/tree/3e0d8b2187e70f5d9dee6115b22c593b6fd636a6/plugins/pallgeuer/la-dev-codex-plugins/plugins/toolkit) differed from `v0.6.1`. The mirror still serves `0.4.5` without `finalize-work`. Against the 73 files in `0.5.0`, its 67 files omit seven paths, retain the previous software-update policy path and differ at 39 of the 66 shared paths. See the [refresh checkpoint](published_channels.md#hashgraph-awesome-codex-plugins).
 
 - Status on 2026-11-23: **Initial submission complete**, merged into the README and available marketplace catalogue; installation verified.
 - Listing: [HOL-authored PR #599](https://github.com/hashgraph-online/awesome-codex-plugins/pull/599), merged 2026-11-21 at `82bfc1d4fe96c7ce834a5fe9e2824022769d22d1`. The dark-logo correction [#624](https://github.com/hashgraph-online/awesome-codex-plugins/pull/624) merged 2026-11-19.

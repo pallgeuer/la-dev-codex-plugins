@@ -691,37 +691,30 @@ def test_stream_stderr_uses_a_rolling_tail(watch):
 
 
 def test_stream_clock_shift_has_no_fixed_monotonic_lifetime(watch, store, tools, manager, monkeypatch):
+    # Freeze only Watch's wall clock before arming so worker startup cannot consume the deadline.
+    start = time.time()
+    wall_time = start
+    monkeypatch.setattr(watch, "time", types.SimpleNamespace(time=lambda: wall_time, monotonic=time.monotonic, sleep=time.sleep))
     generation = reserved(watch, store, tools, manager, monkeypatch, "--after", "1s", "--stream-argv", watch.compact([sys.executable, "-c", "pass"]))
-    original = watch.command
-    now = time.time()
     timeouts = []
 
     def command(argv, **kwargs):
+        nonlocal wall_time
         if "queue" in argv:
             return {"stop": None, "returncode": 0, "stderr": ""}
+        assert kwargs["stream"]
         timeouts.append(kwargs["timeout"])
-        with monkeypatch.context() as patch:
-            patch.setattr(watch.time, "time", lambda: now - 3600)
-            assert kwargs["control"]() is None
-            patch.setattr(watch.time, "time", lambda: now + 3600)
-            assert kwargs["control"]() == "deadline"
+        wall_time = start - 3600
+        assert kwargs["control"]() is None
+        wall_time = start + 3600
+        assert kwargs["control"]() == "deadline"
         return {"stop": "deadline"}
 
     monkeypatch.setattr(watch, "command", command)
     monkeypatch.setattr(watch, "notify", lambda *_args, **_kwargs: None)
-
-    # Advance only the wall clock after the subscriber returns, so the worker takes its deadline branch.
-    def move_clock(argv, **kwargs):
-        result = command(argv, **kwargs)
-        if "queue" not in argv:
-            monkeypatch.setattr(watch.time, "time", lambda: now + 3600)
-        return result
-
-    monkeypatch.setattr(watch, "command", move_clock)
     watch.worker(store, manager, generation)
     assert timeouts == [None]
     assert store.run(generation)["trigger"] == "deadline"
-    assert original is not watch.command
 
 
 def test_idle_worker_checks_cancellation_at_five_second_intervals(watch, store, tools, manager, monkeypatch):

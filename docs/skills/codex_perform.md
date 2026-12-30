@@ -143,16 +143,20 @@ For task reporting, transition checks, maintenance planning and workspace closeo
 
 ## Discover and customize actions
 
-Perform discovers direct lowercase `*.json` files from these `toolkit_perform_actions` directories, from lowest to highest precedence:
+Before running an action in chat, Perform shows any notes, a one-line header, and the exact final prompt. The header identifies the selected variant and the last JSON file to define it. Earlier files may still supply inherited fields.
 
-1. The directory bundled with the installed skill: `/PATH/TO/skills/perform/assets/toolkit_perform_actions/`.
-2. The system Codex configuration: `/etc/codex/toolkit_perform_actions/` on Unix.
-3. The user Codex configuration: `$CODEX_HOME/toolkit_perform_actions/`, defaulting to `~/.codex/toolkit_perform_actions/` when `CODEX_HOME` is unset or empty.
-4. The repository configuration: `<repository-root>/.codex/toolkit_perform_actions/`, enabled only when `<repository-root>/.codex/config.toml` exists.
+PERFORM: `finalize-work[agnostic]` · Bundled (P1) · `actions.json`
 
-Files from higher-precedence directories override lower-precedence definitions. Within one directory, filenames are applied in exact UTF-8 byte order, so names such as `10-team.json`, `50-personal.json`, and `90-overrides.json` can make ordering explicit.
+Perform reads files ending in lowercase `.json` directly inside these directories. Each source has a fixed priority even when other directories are missing.
 
-Before executing an action in chat, Perform shows the latest defining JSON file, its place in precedence, and the final prompt. Earlier files may still supply inherited fields. An applicable action file with unreadable or malformed contents blocks configured execution while immutable help stays available. A known invalid variant blocks that selector and ambiguous selection of its action name. Unrelated actions and exact valid sibling selectors remain available.
+- **Bundled (P1)** uses `/PATH/TO/skills/perform/assets/toolkit_perform_actions/` in the installed skill.
+- **System (P2)** uses `/etc/codex/toolkit_perform_actions/` on Unix.
+- **User (P3)** uses `$CODEX_HOME/toolkit_perform_actions/`, defaulting to `~/.codex/toolkit_perform_actions/` when `CODEX_HOME` is unset or empty.
+- **Repository (P4)** uses `<repository-root>/.codex/toolkit_perform_actions/` only when `<repository-root>/.codex/config.toml` is a file.
+
+Higher numbers take precedence. Within one directory, later filenames in exact UTF-8 byte order have higher priority. Names such as `10-team.json`, `50-personal.json`, and `90-overrides.json` make that order explicit.
+
+An applicable action file with unreadable or malformed contents blocks configured execution while immutable help stays available. A known invalid variant blocks that selector and ambiguous selection of its action name. Unrelated actions and exact valid sibling selectors remain available.
 
 An action is a named workflow and may have several language variants. `ACTION[LANGUAGE]` is the canonical selector, and `agnostic` is the language-independent variant. Language-specific variants inherit omitted fields from `agnostic`; later definitions replace or patch the same exact `(action, language)` identity. Inheritance is shallow: supplied objects and lists replace inherited values rather than merging them.
 
