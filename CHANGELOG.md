@@ -6,7 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Release diffs
 
-- **Unreleased:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.6.1...HEAD
+- **Unreleased:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.6.2...HEAD
+- **v0.6.2:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.6.1...v0.6.2
 - **v0.6.1:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.6.0...v0.6.1
 - **v0.6.0:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.5.5...v0.6.0
 - **v0.5.5:** https://github.com/pallgeuer/la-dev-codex-plugins/compare/v0.5.4...v0.5.5
@@ -33,11 +34,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Unreleased
 
+---
+
+## 0.6.2 (2026-12-30)
+
 ### Changed
+
+#### Loupe
+
+- The [first review example](plugins/la-review/README.md#first-prompt) shows how to try Loupe in a disposable repository and explains what reviewers can access.
 
 #### Perform
 
-- Perform now shows the selected action, fixed source priority, and defining JSON filename in one compact chat header.
+- A single chat header now shows the selected action, its source and fixed priority, and the defining JSON filename.
+- The [first prompt example](plugins/toolkit/README.md#first-prompt) shows how to list available actions without running one.
 
 ---
 
