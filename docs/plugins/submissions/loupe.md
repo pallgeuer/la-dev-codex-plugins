@@ -127,7 +127,7 @@ For submissions or updates to the official OpenAI plugin directory, enter the th
 ### 1. Default working-tree review
 
 - User prompt: `$la-review:loupe`
-- Fixture: A Git repository with a small reviewable staged, unstaged, or untracked source change; Python 3.6+, Bash, Git, `jq`, and at least one authenticated reviewer CLI.
+- Fixture: A Git repository with a small reviewable staged, unstaged, or untracked source change. Use Python 3.6+, Bash, Git, and at least one authenticated reviewer CLI.
 - Expected workflow: Resolve the default scope to all uncommitted changes, capture the verification diff, launch every available specialist reviewer once in parallel, verify each candidate, and consolidate the result without modifying the repository.
 - Expected result shape: A diff summary, status and elapsed time for every eligible reviewer, continuously numbered findings with evidence and recommendations, duplicate relationships where applicable, and explicit failure or no-finding states.
 - Pass criteria: The report is bounded to the working-tree scope, every candidate is verified or retained as unsure, and no code or Git state is changed.

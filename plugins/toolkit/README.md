@@ -4,6 +4,14 @@ The `toolkit` Codex plugin contains Perform. Invoke `$toolkit:perform` to discov
 
 Perform requires stable Codex CLI 0.137.0+ and Python 3.6+ using only the standard library. Git is an optional repository-discovery aid with a marker-walk fallback. It supports Ubuntu 18.04+ and macOS 14+; native Windows and WSL are not supported.
 
+## First prompt
+
+In a trusted workspace, enter the following prompt without arguments.
+
+`$toolkit:perform`
+
+Perform lists the available actions, reports any configuration problems, and stops without running an action.
+
 ## Action sources and permissions
 
 Before running an action in chat, Perform shows a header identifying the selected variant and the JSON file that last defined it, followed by the exact prompt.

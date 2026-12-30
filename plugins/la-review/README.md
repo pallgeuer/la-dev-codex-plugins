@@ -4,6 +4,14 @@ Loupe is the `la-review` Codex plugin. Invoke `$la-review:loupe` to run independ
 
 Loupe requires stable Codex CLI 0.137.0+, Python 3.6+, Bash, Git, and at least one authenticated `codex` or `claude` reviewer executable. It supports Ubuntu 18.04+ and macOS 14+; native Windows and WSL are not supported.
 
+## First prompt
+
+Start in a disposable Git repository with one small uncommitted change. Choose a repository whose files and history you can share with your configured reviewer providers.
+
+`$la-review:loupe`
+
+Loupe reviews staged, unstaged, and untracked changes and reports its findings. Reviewers can inspect the rest of the checkout and run tests.
+
 ## Reviewer access and provider data
 
 Loupe launches the installed Codex CLI and, when available, Claude Code with the user's provider accounts and normal CLI state. Reviewers receive the requested Git scope and can inspect the working tree, full files, Git history, and local validation output. Their context may include material beyond the verification diff and can be sent to OpenAI or Anthropic. Provider and CLI retention follow the user's settings and policies. Loupe has no hosted service, plugin-owned credential store, telemetry collector, or external data store.
