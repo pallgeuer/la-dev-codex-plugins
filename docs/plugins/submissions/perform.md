@@ -4,6 +4,16 @@ This dossier is the source of truth for the independent Perform Action Toolkit p
 
 ## Release identity and artifact
 
+### Candidate from v0.6.2
+
+Built on 2026-12-31 from the [tagged plugin tree](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.2/plugins/toolkit) at [`61d22d1`](https://github.com/pallgeuer/la-dev-codex-plugins/commit/61d22d198f00e784b8c661acdb17d6d75ec9f1f4). See the [channel records](#published-channel-records) for the status of each submission.
+
+- Plugin `toolkit` 0.5.1 · `toolkit-0.5.1.zip`
+- SHA-256 `50534097d46e073e3f15cd886915d946df4067efc10fc20a6b077fa1fd141196`
+- 101 entries (73 files and 28 directories), 736,060 bytes uncompressed, 272,554 bytes in the ZIP
+
+The [complete path inventory](#candidate-from-v061) is unchanged from `v0.6.1`. Use the sizes and digest above for this release. [Reproduction procedure](published_channels.md#published-release-baseline) · [Validation record](#release-candidate-from-v062)
+
 ### Candidate from v0.6.1
 
 Built on 2026-12-29 from the [tagged plugin tree](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.1/plugins/toolkit) at [`84b6a6c`](https://github.com/pallgeuer/la-dev-codex-plugins/commit/84b6a6c4a2299804706d77152b12cfea774c6d8f). This ZIP has not been submitted. Existing channel versions are recorded [below](#published-channel-records).
@@ -183,7 +193,7 @@ toolkit/skills/perform/scripts/write_perform_action_catalogue.py
 
 ## Public listing fields
 
-The [v0.6.1 plugin manifest](https://github.com/pallgeuer/la-dev-codex-plugins/blob/v0.6.1/plugins/toolkit/.codex-plugin/plugin.json) supplies the website, policy links, assets and packaged prompts. Keep the portal prompts below separate from the packaged defaults.
+The [v0.6.2 plugin manifest](https://github.com/pallgeuer/la-dev-codex-plugins/blob/v0.6.2/plugins/toolkit/.codex-plugin/plugin.json) supplies the website, policy links, assets and packaged prompts. Keep the portal prompts below separate from the packaged defaults.
 
 | Portal field       | Exact value                                                                                                 |
 |--------------------|-------------------------------------------------------------------------------------------------------------|
@@ -303,9 +313,13 @@ Perform is a skills-only local developer tool with no MCP server, hosted backend
 
 The optional `codex-perform` command belongs to the separately installed `la-dev-codex-plugins` Python distribution. The release ZIP contains the in-chat Perform skill and its action runtime, not that distribution or launcher installation. Users do not need the companion to use `$toolkit:perform`.
 
-Toolkit 0.5.0 previews the defining file and precedence, includes `finalize-work` and blocks invalid overrides. Named JSON listings for blocked actions return `invalid_override` and exit 2. A valid sibling remains available by exact selector.
+Toolkit 0.5.1 shows the action, defining JSON file and source priority in a single header before execution. The first example lists actions without running one. The update includes `finalize-work` and blocks invalid overrides. Named JSON listings for blocked actions return `invalid_override` and exit 2. An exact, independently valid sibling remains available. A variant that inherits an invalid base is blocked.
 
 ## Validation record
+
+### Release candidate from v0.6.2
+
+Independent builds from Git blobs and the tag export matched byte for byte. The extracted `toolkit/` root matched all 73 tagged files and executable modes, with no symlinks or MCP configuration. Manifest, asset and catalogue checks passed. All three helper entry points passed `--help` and all 635 focused tests passed in the extracted Git fixture. These checks used no live provider.
 
 ### Release candidate from v0.6.1
 
@@ -341,11 +355,11 @@ The verified `toolkit-0.4.5.zip` was uploaded as a skills-only package on 2026-0
 - Decision reason: OpenAI said the directory currently focuses on plugins with specialized capabilities and connected ChatGPT experiences, while broader support for sharing and discovering skills is still being developed. The email did not identify a package validation failure or a defect specific to Perform.
 - Appeal route: Reply directly to the decision email with questions or if the publisher believes the review was in error. No appeal or revised official-directory submission is recorded.
 
-On 2026-12-29 the [submission guide](https://developers.openai.com/plugins/deploy/submission) still allowed skills-only uploads. The [plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines) reserve additional directory eligibility criteria. Neither document explicitly extends discovery to general-purpose action toolkits like Perform. The earlier decision stands. Reconsider if OpenAI explicitly opens that category or clarifies eligibility directly. No new submission or appeal was prepared.
+On 2026-12-29 the [submission guide](https://developers.openai.com/plugins/deploy/submission) still allowed skills-only uploads. The [plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines) reserve additional directory eligibility criteria. Neither document explicitly extends discovery to general-purpose action toolkits like Perform. The earlier decision stands. Reconsider if OpenAI explicitly opens that category or clarifies eligibility directly. The 2026-12-31 refresh excludes an official-directory resubmission or appeal.
 
 ### Codex Plugin Marketplace
 
-The [direct listing](https://www.codex-marketplace.com/plugins/toolkit) still showed the previous version and old website path on 2026-12-29. Use the [v0.6.1 tree](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.1/plugins/toolkit) for an authorized update. [Marketplace checks](published_channels.md#codex-plugin-marketplace)
+On 2026-12-31 the [direct listing](https://www.codex-marketplace.com/plugins/toolkit) still showed `0.4.5`. The unpinned install command fetched `0.5.1` with all 73 files matching the release. The signed-in form was unavailable. [Submit](https://www.codex-marketplace.com/submit) the [v0.6.2 tree](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.2/plugins/toolkit) as **PLUGIN**, then verify the existing slug, install and [Browse visibility](published_channels.md#codex-plugin-marketplace-1).
 
 - Initial source: `https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.5.4/plugins/toolkit`
 - Initial submission ID: `828e9134-a244-4a8a-bea2-dd5f3e6e6675`
@@ -363,7 +377,11 @@ The direct public page was live on 2026-09-29. On 2026-09-30, submitting the new
 
 ### Hashgraph Awesome Codex Plugins
 
-On 2026-12-29 the [mirror](https://github.com/hashgraph-online/awesome-codex-plugins/tree/3e0d8b2187e70f5d9dee6115b22c593b6fd636a6/plugins/pallgeuer/la-dev-codex-plugins/plugins/toolkit) differed from `v0.6.1`. The mirror still serves `0.4.5` without `finalize-work`. Against the 73 files in `0.5.0`, its 67 files omit seven paths, retain the previous software-update policy path and differ at 39 of the 66 shared paths. See the [refresh checkpoint](published_channels.md#hashgraph-awesome-codex-plugins).
+On 2026-12-31 [main](https://github.com/hashgraph-online/awesome-codex-plugins/tree/9fc317aa64bbd517797c849c90500a222ea807fa/plugins/pallgeuer/la-dev-codex-plugins/plugins/toolkit) still served `0.4.5`. The 67 files omitted seven paths, retained one obsolete path and differed at 39 shared paths. [Sync PR #1127](https://github.com/hashgraph-online/awesome-codex-plugins/pull/1127) already contained [the complete 0.5.1 package](https://github.com/hashgraph-online/awesome-codex-plugins/tree/79eace94da84566e545f55393cdf9d1a14598e97/plugins/pallgeuer/la-dev-codex-plugins/plugins/toolkit). All 73 files passed the [mirror and installation checks](published_channels.md#hashgraph-awesome-codex-plugins). Verify again on main after merge.
+
+The [HOL owner lookup](https://hol.org/api/v1/plugin-data/owner-next-steps?repo=pallgeuer%2Fla-dev-codex-plugins) returned `philipp-allgeuer/toolkit`. Its [trust badge](https://hol.org/api/registry/badges/plugin?slug=philipp-allgeuer%2Ftoolkit&metric=trust) reported **partial scan** without a revision. Local scanner `3.64.0a42` scored 96 and passed both default and `public-marketplace` profiles. Verify a complete registry scan and its revision separately.
+
+On 2026-12-29 the [mirror](https://github.com/hashgraph-online/awesome-codex-plugins/tree/3e0d8b2187e70f5d9dee6115b22c593b6fd636a6/plugins/pallgeuer/la-dev-codex-plugins/plugins/toolkit) differed from `v0.6.1`. The mirror then served `0.4.5` without `finalize-work`. Against the 73 files in `0.5.0`, its 67 files omit seven paths, retain the previous software-update policy path and differ at 39 of the 66 shared paths. See the [refresh checkpoint](published_channels.md#hashgraph-awesome-codex-plugins).
 
 - Status on 2026-11-23: **Initial submission complete**, merged into the README and available marketplace catalogue; installation verified.
 - Listing: [HOL-authored PR #599](https://github.com/hashgraph-online/awesome-codex-plugins/pull/599), merged 2026-11-21 at `82bfc1d4fe96c7ce834a5fe9e2824022769d22d1`. The dark-logo correction [#624](https://github.com/hashgraph-online/awesome-codex-plugins/pull/624) merged 2026-11-19.
@@ -372,6 +390,10 @@ On 2026-12-29 the [mirror](https://github.com/hashgraph-online/awesome-codex-plu
 - [Source-owner confirmation](https://github.com/hashgraph-online/awesome-codex-plugins/pull/599#issuecomment-6542661494) and the approved [November 16 follow-up](https://github.com/hashgraph-online/awesome-codex-plugins/pull/599#issuecomment-6915901746) are retained as history. Future source releases need actual mirror/installation verification; see the [shared channel record](published_channels.md#hashgraph-awesome-codex-plugins).
 
 ### OpenAI Community Plugins
+
+On 2026-12-31 [PR #26](https://github.com/openai/community-plugins/pull/26) was updated to `0.5.1` at [`3b2cd37`](https://github.com/openai/community-plugins/pull/26/commits/3b2cd37f3ca776a36cf8955eabe54528da5cfb58). The contributed plugin tree matches `v0.6.2`, including modes. The [focused workflow](https://github.com/openai/community-plugins/actions/runs/53005034097) and 11 other workflows awaited maintainer approval. [CLA Assistant](https://github.com/openai/community-plugins/actions/runs/53005029708) failed before starting. See the [shared check results](published_channels.md#openai-community-plugins). Verify CI, non-author CDE approval, merge and installation on community main.
+
+#### Earlier revisions
 
 - Prepared upstream base: `62844ca1cd865b76c7fed7180fc1ffef16e9167b`
 - Contributor fork: `https://github.com/pallgeuer/community-plugins`
@@ -385,15 +407,15 @@ On 2026-12-29 the [mirror](https://github.com/hashgraph-online/awesome-codex-plu
 - Current status on 2026-11-23: open at `117b0b82f675d630f31c34073b3cb76ecb28b5ac`; all 12 reported checks pass, including Fusion and ReviewOps. Final CDE review and merge remain pending. No maintainer response or formal review followed the approved [November 16 ping](https://github.com/openai/community-plugins/pull/26#issuecomment-6915901212). The [shared record](published_channels.md#openai-community-plugins) explains the superseded approval-expiry failure emails.
 - Current status on 2026-12-29: the PR remains open at the same head with 12 passing checks and no formal reviews. It conflicts with community main in the shared marketplace catalogue and root test registration. See the [source backport and submission checklist](community_acceptance_followup.md) for the release-tag refresh.
 
-On 2026-10-13, the CDE collaborator requested that Perform show the selected action source and precedence before execution, make invalid-override/fallback behavior explicit, document permission and file/data boundaries in its packaged README, and add isolated tests for overrides, malformed configuration, strict selection, and safe catalog writes. The 2026-10-19 response at `cb0c0505398cfe279a0502419928c44f21f243fd` adds selected-definition source and precedence to inspection and rendering, blocks configured actions on malformed files, blocks ambiguous selection and invalid strict selectors when a parseable variant is invalid, and preserves unrelated actions and exact valid siblings. It documents the boundaries and adds offline cold-package integration coverage. The response also aligns the proposed community package with the current source baseline, version `0.4.6`, while retaining explicit `$toolkit:perform` starter prompts. Its [maintainer reply](https://github.com/openai/community-plugins/pull/26#issuecomment-6267116889) summarizes the changes. `npm run test:toolkit` passed all nine tests; marketplace validation, Ruff, ty, Vermin, and `git diff --check` passed locally. The full marketplace dispatcher passed its marketplace and Grafana suites, then stopped at the unrelated ReviewOps build because `ajv` was unavailable in the clean clone. The revised workflows subsequently ran; their October 21 results are summarized below. Use the [source backport and submission checklist](community_acceptance_followup.md) to integrate the reviewed behavior on `develop` and refresh this submission from the eventual source release.
+On 2026-10-13, the CDE collaborator requested that Perform show the selected action source and precedence before execution, make invalid-override/fallback behavior explicit, document permission and file/data boundaries in its packaged README, and add isolated tests for overrides, malformed configuration, strict selection, and safe catalog writes. The 2026-10-19 response at `cb0c0505398cfe279a0502419928c44f21f243fd` adds selected-definition source and precedence to inspection and rendering, blocks configured actions on malformed files, blocks ambiguous selection and invalid strict selectors when a parseable variant is invalid, and preserves unrelated actions and exact valid siblings. It documents the boundaries and adds offline cold-package integration coverage. The response also aligns the proposed community package with the current source baseline, version `0.4.6`, while retaining explicit `$toolkit:perform` starter prompts. Its [maintainer reply](https://github.com/openai/community-plugins/pull/26#issuecomment-6267116889) summarizes the changes. `npm run test:toolkit` passed all nine tests; marketplace validation, Ruff, ty, Vermin, and `git diff --check` passed locally. The full marketplace dispatcher passed its marketplace and Grafana suites, then stopped at the unrelated ReviewOps build because `ajv` was unavailable in the clean clone. The revised workflows subsequently ran; their October 21 results are summarized below.
 
 The original contribution contained the exact `v0.5.4` Perform package plus its matching marketplace entry, root master test command, unit/integration/security tests, and single-job workflow. `npm run validate:marketplace`, `npm run test:toolkit` with five tests, and `npm run validate` passed. The complete marketplace dispatcher reached a pre-existing Autodesk Fusion storage check that rejects the managed sandbox's service-owned `/` ancestry; clean-host CI remains authoritative for that upstream-wide gate. The existing repository-wide CLA signature from Loupe PR #25 was recognized automatically, so no duplicate signature comment was posted.
 
 On 2026-10-31, the PR remained open without reviews or new maintainer feedback, and its head was unchanged. [Perform E2E](https://github.com/openai/community-plugins/actions/runs/39251622985), CLA, dependency review, marketplace catalogue/dispatcher, and all runner-matrix jobs passed. Autodesk Fusion and ReviewOps jobs fail at dependency audits outside this package; workflow approval is no longer the blocker.
 
-The source has since added `setup-new-repo` and relocated/expanded its bundled setup references. Reconcile accepted provenance and invalid-configuration behavior with current source using a three-way merge; do not replace the newer source payload with this older reviewed package.
-
 Posted a [CDE follow-up](https://github.com/openai/community-plugins/pull/26#issuecomment-6542657988) on 2026-10-31 requesting review and maintainer guidance on the unrelated failing checks. The latest dated status above supersedes those historical check failures.
+
+#### Submitted revision from v0.6.2
 
 Submitted pull-request title: `Add Perform Action Toolkit plugin`
 
@@ -402,32 +424,32 @@ Submitted pull-request body:
 ```markdown
 ## Summary
 
-Add Perform Action Toolkit 0.4.4 for developers who want to discover reusable Codex actions, select an exact variant, bind required variables, preview the final workflow, and execute it with strict failure behavior.
-
-The installable package is copied from `pallgeuer/la-dev-codex-plugins` release `v0.5.4` without package-content changes.
+Add Perform Action Toolkit for developers who want to inspect and run reusable Codex workflows. This revision replaces the earlier 0.4.6 candidate with **[toolkit 0.5.1](https://github.com/pallgeuer/la-dev-codex-plugins/tree/v0.6.2/plugins/toolkit)** from [v0.6.2](https://github.com/pallgeuer/la-dev-codex-plugins/commit/61d22d198f00e784b8c661acdb17d6d75ec9f1f4). The complete package matches the released Git tree, including file modes. This branch incorporates upstream `a90599f` and registers one catalogue entry, one master suite and one workflow for Toolkit.
 
 ## Plugin impact
 
-Users explicitly invoke `$toolkit:perform`. Bundled Python scripts use only the standard library to discover bundled, system, user, and repository action catalogues; list variants; inspect exact selectors; and render prompts. The skill previews the canonical selector, notes, and exact prompt before Codex executes the chosen action. The scripts do not themselves execute an action.
-
-The selected action definition and the active Codex session determine which repository files, local tools, or network destinations a run may access. Perform itself has no hosted service, plugin-owned account, authentication flow, telemetry collector, credential store, or external data store. Direct prompt-variable values are nonsecret process arguments and may be visible to process or audit tooling; users are instructed to pass references to protected values rather than secrets.
-
-Runtime prerequisites are Python 3.6+ using only the standard library and Codex 0.137.0+; Git is an optional repository-discovery aid. This contribution adds no npm or other third-party runtime dependency. The package is MIT licensed and includes its license and security policy.
-
-The contribution adds offline cold-package tests for catalogue listing, strict selection, missing-variable failure, and rendering. Unknown strict selectors, missing variables, catalogue failures, incompatible qualifications, and unavailable goal mode stop without substituting or executing another workflow.
+- Explicitly invoke `$toolkit:perform` with no arguments to list actions without executing one. For a selected action the skill shows the selector, defining file and priority, then the exact prompt. Priority increases from bundled (P1) to system (P2), user (P3) and repository (P4). Later filenames within a source win. Fields can be inherited. A changed definition between inspection and guarded rendering requires a new inspection.
+- Malformed or unreadable applicable files block configured actions while built-in help remains available. An invalid override blocks that selector and ambiguous selection of the same name. An exact, independently valid sibling remains usable. A variant relying on invalidated inherited fields is blocked.
+- The Python scripts read configuration and prepare prompts. The active Codex session executes actions within its permissions, potentially changing files, calling tools or using the network. Repository context and prompts can reach the configured model provider. Use references for secrets because variable values passed as arguments may be visible to local processes.
+- The optional catalogue writer can write to a requested path, including outside the repository. It refuses final-path symlinks and unmarked nonempty files. No plugin account, hosted service, telemetry collector, credential store or new npm dependency. Requires Codex CLI 0.137.0+ and standard-library Python 3.6+. Git is optional. The package uses the MIT license.
 
 ## Verification
 
-- `npm run validate:marketplace` - passed
-- `npm run test:toolkit` - passed, 5 tests
-- `npm run validate` - passed
-- The complete marketplace dispatcher passed all suites reached in the local sandbox. Its pre-existing Autodesk Fusion storage test cannot run under the sandbox service-owned `/` ancestry; the authoritative clean-host CI run remains required.
-- The copied `plugins/toolkit` tree exactly matches tag `v0.5.4`.
-- Source release archive SHA-256: `3f76504358c65c071dcdd873d55a7dc38a482cdebf2e9f03e66a77aaa484a704`
-
-No credentials, customer data, private URLs, personal paths, dependency changes, or third-party-notice changes are included.
+- Run `npm run test:toolkit` for copied-package examples of precedence, guarded rendering, malformed files, blocked overrides, valid siblings and safe catalogue writes. A strict unknown selector fails without falling back. No configured action is executed by the suite.
+- `npm run test:toolkit` passed on Node 22.19.0, 24.24.0 and 26.15.0. All 635 focused source tests passed after extracting the ZIP. Verified installation from this branch in an isolated Codex home.
+- `npm run validate:marketplace` and `npm run validate` passed. On Linux, `npm run test:marketplace` stopped at Physical Engineering. Its [Whoop demo test](https://github.com/openai/community-plugins/blob/a90599f63c069bc34bc3898c8c6ac907962a6961/tests/physical-engineering/integration/test_whoop_demo.py#L33) failed `print-canopy` on this branch and in isolation on unmodified upstream `a90599f`. `npm run test:pcba-engineering` passed separately with explicit skips in dataset verification. The combined catalogue passed validation in both local merge orders. Local checks excluded native macOS, Windows and licensed integrations.
+- Locally reproduced `toolkit-0.5.1.zip` from the tag. SHA-256 `50534097d46e073e3f15cd886915d946df4067efc10fc20a6b077fa1fd141196`.
+- Reviewed first-run guidance, packaged files, policy links, license and third-party notices. No private paths, credentials, customer data or new third-party notices were added.
 
 ## Reviewer notes
 
-Please review the per-action permission boundary carefully: Perform selects and previews actions, while each action definition and the active Codex permissions govern its eventual read, write, tool, and network behavior. The automated contribution tests do not execute configured actions or contact external services.
+Please review the pre-execution source display and the distinction between an independent exact variant and one that depends on an invalid base. The packaged README describes configuration, data exposure and local writes.
+
+The upstream signature verifier recognized both contributors locally. Please review the pending fork workflows and check the [CLA Assistant startup failure](https://github.com/openai/community-plugins/actions/runs/53005029708) on this revision.
+
+## Maintainer merge requirements
+
+- [ ] Verify the applicable CLA and required checks on this revision.
+- [ ] Obtain non-author CDE code-owner approval on this revision.
+- [ ] Review execution, file access, off-machine data flows, dependencies and secret handling.
 ```
